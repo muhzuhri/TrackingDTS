@@ -1,0 +1,159 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PublicController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CsController;
+use App\Http\Controllers\Dashboard\AdminController;
+use App\Http\Controllers\Dashboard\ManagerController;
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes - PT Dinamik Transindo Solusi (DTS) Batam
+|--------------------------------------------------------------------------
+*/
+
+// 1. Halaman Publik Multi-Halaman
+Route::get('/', [PublicController::class, 'home'])->name('public.home');
+Route::get('/tentang', [PublicController::class, 'about'])->name('public.about');
+Route::get('/layanan', [PublicController::class, 'services'])->name('public.services');
+Route::get('/cek-tarif', [PublicController::class, 'rates'])->name('public.rates');
+Route::get('/kontak', [PublicController::class, 'contact'])->name('public.contact');
+Route::get('/lacak-resi', [PublicController::class, 'tracking'])->name('public.tracking');
+
+// Alias untuk kompatibilitas tautan lama jika ada
+Route::redirect('/public', '/')->name('public.index');
+
+// 2. Otentikasi Pegawai (CS, Admin, Manager)
+Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::get('/login/demo/{role}', [AuthController::class, 'demoLogin'])->name('login.demo');
+Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
+
+// 3. Modul Customer Service (CS) - Berfungsi Penuh
+Route::prefix('dashboard/cs')->name('dashboard.cs')->group(function () {
+    // Menu 1: Dashboard
+    Route::get('/', [CsController::class, 'index'])->name('');
+
+    // Menu 2: Input Booking Baru
+    Route::get('/booking/create', [CsController::class, 'createBooking'])->name('.booking.create');
+    Route::post('/booking', [CsController::class, 'storeBooking'])->name('.booking.store');
+    Route::get('/booking', fn() => redirect()->route('dashboard.cs.booking.create'))->name('.booking');
+
+    // Menu 3: Lacak Resi
+    Route::get('/lacak', [CsController::class, 'tracking'])->name('.tracking');
+    Route::get('/tracking', fn() => redirect()->route('dashboard.cs.tracking'));
+
+    // Menu 4: Data Pengiriman
+    Route::get('/pengiriman', [CsController::class, 'shipments'])->name('.shipments');
+    Route::get('/shipments', fn() => redirect()->route('dashboard.cs.shipments'));
+    Route::get('/pengiriman/{id}/edit', [CsController::class, 'editShipment'])->name('.edit');
+    Route::put('/pengiriman/{id}', [CsController::class, 'updateShipment'])->name('.update');
+    Route::delete('/pengiriman/{id}', [CsController::class, 'destroyShipment'])->name('.destroy');
+    Route::put('/pengiriman/{id}/price', [CsController::class, 'updatePrice'])->name('.updatePrice');
+
+    // Menu 5: Pengajuan Perubahan Data (3-Level Approval Workflow)
+    Route::post('/pengiriman/{id}/change-request', [CsController::class, 'storeChangeRequest'])->name('.change-request.store');
+    Route::get('/change-requests', [CsController::class, 'changeRequests'])->name('.change-requests');
+    Route::get('/pengajuan', fn() => redirect()->route('dashboard.cs.change-requests'))->name('.pengajuan');
+
+    // Menu 6: Ganti Password
+    Route::get('/password', [CsController::class, 'passwordForm'])->name('.password');
+    Route::put('/password', [CsController::class, 'updatePassword'])->name('.password.update');
+});
+
+// Halaman Cetak Surat Jalan & Invoice & Lembar Kepabeanan
+Route::get('/print/resi/{id}', [CsController::class, 'printResi'])->name('print.resi');
+Route::get('/print/invoice/{id}', [CsController::class, 'printInvoice'])->name('print.invoice');
+Route::get('/print/customs/{id}', [CsController::class, 'printCustoms'])->name('print.customs');
+
+// 4. Dashboard Admin Operasional & Bea Cukai
+Route::prefix('dashboard/admin')->name('dashboard.admin')->group(function () {
+    // Menu 1: Dashboard
+    Route::get('/', [AdminController::class, 'index'])->name('');
+
+    // Menu 2: Semua Pengiriman & Operasional
+    Route::get('/shipments', [AdminController::class, 'shipments'])->name('.shipments');
+    Route::get('/pengiriman', fn() => redirect()->route('dashboard.admin.shipments'))->name('.pengiriman');
+    Route::put('/shipments/{id}/status', [AdminController::class, 'updateStatus'])->name('.shipments.updateStatus');
+    Route::put('/pengiriman/{id}/status', [AdminController::class, 'updateStatus']);
+    Route::post('/shipments/{id}/rollback', [AdminController::class, 'rollbackStatus'])->name('.shipments.rollback');
+    Route::post('/pengiriman/{id}/rollback', [AdminController::class, 'rollbackStatus']);
+
+    // Menu 3: Manajemen Armada
+    Route::get('/fleet', [AdminController::class, 'fleet'])->name('.fleet');
+    Route::get('/armada', fn() => redirect()->route('dashboard.admin.fleet'))->name('.armada');
+    Route::post('/fleet', [AdminController::class, 'storeFleet'])->name('.fleet.store');
+    Route::post('/armada', [AdminController::class, 'storeFleet']);
+    Route::put('/fleet/{id}/status', [AdminController::class, 'updateFleetStatus'])->name('.fleet.updateStatus');
+    Route::put('/armada/{id}/status', [AdminController::class, 'updateFleetStatus']);
+    Route::delete('/fleet/{id}', [AdminController::class, 'destroyFleet'])->name('.fleet.destroy');
+    Route::delete('/armada/{id}', [AdminController::class, 'destroyFleet']);
+
+    // Menu 4: Dokumen & B/L
+    Route::get('/documents', [AdminController::class, 'documents'])->name('.documents');
+    Route::get('/dokumen', fn() => redirect()->route('dashboard.admin.documents'))->name('.dokumen');
+    Route::post('/documents', [AdminController::class, 'storeDocument'])->name('.documents.store');
+    Route::post('/dokumen', [AdminController::class, 'storeDocument']);
+    Route::delete('/documents/{id}', [AdminController::class, 'destroyDocument'])->name('.documents.destroy');
+    Route::delete('/dokumen/{id}', [AdminController::class, 'destroyDocument']);
+
+    // Menu 5: Keuangan & Invoice
+    Route::get('/finance', [AdminController::class, 'finance'])->name('.finance');
+    Route::get('/keuangan', fn() => redirect()->route('dashboard.admin.finance'))->name('.keuangan');
+    Route::put('/finance/{id}/status', [AdminController::class, 'updatePaymentStatus'])->name('.finance.updateStatus');
+    Route::put('/keuangan/{id}/status', [AdminController::class, 'updatePaymentStatus']);
+
+    // Menu 6: Pengajuan Perubahan CS (Verifikasi & Eskalasi ke Manager)
+    Route::get('/change-requests', [AdminController::class, 'changeRequests'])->name('.change-requests');
+    Route::get('/pengajuan', fn() => redirect()->route('dashboard.admin.change-requests'))->name('.pengajuan');
+    Route::post('/change-requests/{id}/escalate', [AdminController::class, 'escalateChangeRequest'])->name('.change-requests.escalate');
+
+    // Menu 7: Ganti Password
+    Route::get('/password', [AdminController::class, 'password'])->name('.password');
+    Route::put('/password', [AdminController::class, 'updatePassword'])->name('.password.update');
+});
+
+// 5. Dashboard Manager - Eksekutif & Pengendalian Sistem
+Route::prefix('dashboard/manager')->name('dashboard.manager')->group(function () {
+    // Menu 1: Overview
+    Route::get('/', [ManagerController::class, 'index'])->name('');
+
+    // Menu 2: Laporan Pengiriman & Export
+    Route::get('/reports', [ManagerController::class, 'reports'])->name('.reports');
+    Route::get('/laporan', fn() => redirect()->route('dashboard.manager.reports'))->name('.laporan');
+    Route::get('/reports/export-csv', [ManagerController::class, 'exportCsv'])->name('.reports.exportCsv');
+    Route::get('/laporan/export-csv', [ManagerController::class, 'exportCsv']);
+    Route::delete('/reports/{id}', [ManagerController::class, 'destroyShipment'])->name('.reports.destroy');
+    Route::delete('/laporan/{id}', [ManagerController::class, 'destroyShipment']);
+
+    // Menu 3: Kinerja Layanan & Rute
+    Route::get('/performance', [ManagerController::class, 'performance'])->name('.performance');
+    Route::get('/kinerja', fn() => redirect()->route('dashboard.manager.performance'))->name('.kinerja');
+
+    // Menu 4: Konfirmasi & Persetujuan Perubahan Data (Final Approval)
+    Route::get('/approvals', [ManagerController::class, 'approvals'])->name('.approvals');
+    Route::get('/persetujuan', fn() => redirect()->route('dashboard.manager.approvals'))->name('.persetujuan');
+    Route::post('/approvals/{id}/approve', [ManagerController::class, 'approveChangeRequest'])->name('.approvals.approve');
+    Route::post('/approvals/{id}/reject', [ManagerController::class, 'rejectChangeRequest'])->name('.approvals.reject');
+
+    // Menu 5: Backup Database
+    Route::get('/backup', [ManagerController::class, 'backup'])->name('.backup');
+    Route::match(['get', 'post'], '/backup/download', [ManagerController::class, 'downloadSqlBackup'])->name('.backup.download');
+
+    // Menu 6: Tambah Staf & Manajemen Pegawai
+    Route::get('/staff', [ManagerController::class, 'staff'])->name('.staff');
+    Route::get('/staf', fn() => redirect()->route('dashboard.manager.staff'))->name('.staf');
+    Route::post('/staff', [ManagerController::class, 'storeStaff'])->name('.staff.store');
+    Route::post('/staf', [ManagerController::class, 'storeStaff']);
+    Route::put('/staff/{id}/toggle-status', [ManagerController::class, 'toggleStaffStatus'])->name('.staff.toggleStatus');
+    Route::put('/staf/{id}/toggle-status', [ManagerController::class, 'toggleStaffStatus']);
+    Route::put('/staff/{id}/reset-password', [ManagerController::class, 'resetStaffPassword'])->name('.staff.resetPassword');
+    Route::put('/staf/{id}/reset-password', [ManagerController::class, 'resetStaffPassword']);
+    Route::delete('/staff/{id}', [ManagerController::class, 'destroyStaff'])->name('.staff.destroy');
+    Route::delete('/staf/{id}', [ManagerController::class, 'destroyStaff']);
+
+    // Menu 7: Ganti Password
+    Route::get('/password', [ManagerController::class, 'password'])->name('.password');
+    Route::put('/password', [ManagerController::class, 'updatePassword'])->name('.password.update');
+});

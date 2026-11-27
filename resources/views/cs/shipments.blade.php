@@ -1,0 +1,311 @@
+@extends('layouts.dashboard')
+
+@section('title', 'Data Semua Pengiriman - CS DTS')
+@section('page_title', 'Data Pengiriman Logistik')
+@section('page_subtitle', 'Arsip lengkap pengiriman, status pembayaran, cetak dokumen & manajemen kargo')
+
+@section('content')
+<div class="space-y-6" x-data="{ 
+    changeModalOpen: false, 
+    selectedShipment: null, 
+    requestType: 'update', 
+    csMessage: '',
+    openChangeModal(shipment) {
+        this.selectedShipment = shipment;
+        this.requestType = 'update';
+        this.csMessage = '';
+        this.changeModalOpen = true;
+    }
+}">
+
+    <!-- Top Action Bar & Filter -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Filter & Arsip Data Kargo</h2>
+                <p class="text-xs text-slate-500">Semua data kargo yang telah disimpan terkunci demi integritas kepabeanan & logistik.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('dashboard.cs.change-requests') }}" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors">
+                    <i data-lucide="git-pull-request" class="w-3.5 h-3.5 text-amber-600"></i>
+                    <span>Status Pengajuan Saya</span>
+                </a>
+                <a href="{{ route('dashboard.cs.booking.create') }}" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>+ Booking Baru</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Filter Form -->
+        <form action="{{ route('dashboard.cs.shipments') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <!-- Search Text -->
+            <div class="sm:col-span-7 relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </span>
+                <input type="text" 
+                       name="q" 
+                       value="{{ request('q') }}" 
+                       placeholder="Cari No. Resi, Pengirim, Penerima, Tujuan, atau No. Kontainer..." 
+                       class="w-full pl-9 pr-3.5 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+
+            <!-- Status Dropdown -->
+            <div class="sm:col-span-3">
+                <select name="status" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <option value="All" {{ request('status') === 'All' ? 'selected' : '' }}>Semua Status Kargo</option>
+                    <option value="Booking" {{ request('status') === 'Booking' ? 'selected' : '' }}>Booking Baru</option>
+                    <option value="Diproses" {{ request('status') === 'Diproses' ? 'selected' : '' }}>Diproses Gudang</option>
+                    <option value="Dalam Perjalanan" {{ request('status') === 'Dalam Perjalanan' ? 'selected' : '' }}>Dalam Perjalanan</option>
+                    <option value="Terkirim" {{ request('status') === 'Terkirim' ? 'selected' : '' }}>Terkirim (Delivered)</option>
+                </select>
+            </div>
+
+            <!-- Submit Filter Button -->
+            <div class="sm:col-span-2 flex items-center gap-2">
+                <button type="submit" class="w-full py-2 px-3 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition-colors">
+                    Filter Data
+                </button>
+                @if(request('q') || request('status'))
+                    <a href="{{ route('dashboard.cs.shipments') }}" title="Reset Filter" class="p-2 text-slate-400 hover:text-slate-600 bg-white border border-slate-200 rounded-xl">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </a>
+                @endif
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabel Pengiriman Lengkap -->
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-800 font-bold uppercase tracking-wider text-[11px]">
+                    <tr>
+                        <th class="py-3.5 px-4">No. Resi</th>
+                        <th class="py-3.5 px-4">Pengirim & Penerima</th>
+                        <th class="py-3.5 px-4">Rute & Moda</th>
+                        <th class="py-3.5 px-4">Koli / Berat</th>
+                        <th class="py-3.5 px-4">Biaya Tarif</th>
+                        <th class="py-3.5 px-4">Status Pengiriman</th>
+                        <th class="py-3.5 px-4">Bayar</th>
+                        <th class="py-3.5 px-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white">
+                    @forelse($shipments as $item)
+                        <tr class="hover:bg-slate-50/70 transition-colors">
+                            <!-- No. Resi -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <a href="{{ route('dashboard.cs.tracking', ['resi' => $item->no_resi]) }}" class="font-extrabold text-blue-700 hover:underline tabular-nums">
+                                    {{ $item->no_resi }}
+                                </a>
+                                <span class="block text-[10px] text-slate-400 mt-0.5">
+                                    {{ $item->created_at->format('d M Y') }}
+                                </span>
+                            </td>
+
+                            <!-- Pengirim & Penerima -->
+                            <td class="py-3.5 px-4 max-w-[200px]">
+                                <p class="font-bold text-slate-900 truncate">{{ $item->pengirim_nama }}</p>
+                                <p class="text-[11px] text-slate-500 truncate flex items-center gap-1">
+                                    <i data-lucide="arrow-right" class="w-2.5 h-2.5 text-slate-400"></i>
+                                    <span>{{ $item->penerima_nama }}</span>
+                                </p>
+                            </td>
+
+                            <!-- Rute & Moda -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <p class="font-semibold text-slate-800">{{ $item->kota_asal }} &rarr; <span class="font-bold text-blue-700">{{ $item->kota_tujuan }}</span></p>
+                                <p class="text-[10px] text-slate-500">{{ $item->moda_layanan }}</p>
+                                @if($item->ukuran_kontainer || $item->jumlah_kontainer)
+                                    <p class="text-[10px] font-semibold text-indigo-700">📦 {{ $item->jumlah_kontainer ? $item->jumlah_kontainer.'x ' : '' }}{{ $item->ukuran_kontainer }}</p>
+                                @endif
+                            </td>
+
+                            <!-- Koli & Berat -->
+                            <td class="py-3.5 px-4 whitespace-nowrap font-bold text-slate-800 tabular-nums">
+                                {{ number_format($item->total_berat, 2) }} Kg
+                                <span class="block text-[10px] text-slate-400 font-normal">{{ $item->total_pcs }} Pcs ({{ $item->total_volume }} m³)</span>
+                            </td>
+
+                            <!-- Tarif -->
+                            <td class="py-3.5 px-4 whitespace-nowrap font-extrabold text-slate-900 tabular-nums">
+                                Rp {{ number_format($item->total_tarif, 0, ',', '.') }}
+                            </td>
+
+                            <!-- Status Pengiriman -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                @if($item->status === 'Terkirim')
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <i data-lucide="check-circle" class="w-3 h-3"></i> Terkirim
+                                    </span>
+                                @elseif($item->status === 'Dalam Perjalanan')
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                                        <i data-lucide="truck" class="w-3 h-3"></i> Dalam Perjalanan
+                                    </span>
+                                @elseif($item->status === 'Diproses')
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                        <i data-lucide="refresh-cw" class="w-3 h-3"></i> Diproses
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        <i data-lucide="sparkles" class="w-3 h-3"></i> Booking
+                                    </span>
+                                @endif
+                            </td>
+
+                            <!-- Bayar -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                @if(optional($item->payment)->status_pembayaran === 'Paid')
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Paid</span>
+                                @else
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Unpaid</span>
+                                @endif
+                            </td>
+
+                            <!-- Tombol Aksi (Edit & Hapus Terkunci - Menggunakan Alur Pengajuan) -->
+                            <td class="py-3.5 px-4 whitespace-nowrap text-right">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <!-- Cetak Resi -->
+                                    <a href="{{ route('print.resi', $item->id) }}" 
+                                       target="_blank" 
+                                       title="Cetak Surat Jalan / Resi"
+                                       class="p-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-slate-100 border border-slate-200 transition-colors">
+                                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                    </a>
+
+                                    <!-- Cetak Invoice -->
+                                    <a href="{{ route('print.invoice', $item->id) }}" 
+                                       target="_blank" 
+                                       title="Cetak Invoice Tagihan"
+                                       class="p-1.5 rounded-lg text-slate-600 hover:text-emerald-600 hover:bg-slate-100 border border-slate-200 transition-colors">
+                                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                    </a>
+
+                                    <!-- Cetak Lembar Kepabeanan BM, PPH, PPN -->
+                                    <a href="{{ route('print.customs', $item->id) }}" 
+                                       target="_blank" 
+                                       title="Cetak Dokumen Pajak & Kepabeanan (BM, PPH, PPN)"
+                                       class="p-1.5 rounded-lg text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors">
+                                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                    </a>
+
+                                    <!-- Tombol Ajukan Perubahan (Workflow Berjenjang) -->
+                                    <button type="button" 
+                                            @click="openChangeModal({{ json_encode($item) }})"
+                                            title="Ajukan Perubahan Data / Pembatalan ke Admin"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition-colors shadow-2xs">
+                                        <i data-lucide="git-pull-request" class="w-3.5 h-3.5"></i>
+                                        <span>Ajukan Perubahan</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="py-12 text-center text-slate-400">
+                                <i data-lucide="inbox" class="w-8 h-8 mx-auto text-slate-300 mb-2"></i>
+                                <p class="font-medium">Tidak ada data pengiriman yang cocok dengan filter Anda.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        @if($shipments->hasPages())
+            <div class="p-4 border-t border-slate-200 bg-slate-50/50">
+                {{ $shipments->links() }}
+            </div>
+        @endif
+    </div>
+
+    <!-- Modal Form Pengajuan Perubahan Data CS (Workflow 3-Level Approval) -->
+    <div x-show="changeModalOpen" 
+         x-cloak 
+         class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200"
+             @click.outside="changeModalOpen = false">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="git-pull-request" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Form Pengajuan Perubahan / Pembatalan</h3>
+                        <p class="text-xs text-slate-500" x-text="'Resi: ' + (selectedShipment ? selectedShipment.no_resi : '')"></p>
+                    </div>
+                </div>
+                <button type="button" @click="changeModalOpen = false" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Notice Informasi Kebijakan Integritas -->
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                <div class="flex items-center gap-1.5 font-bold">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-700"></i>
+                    <span>Sistem Kontrol Integritas Data (3-Level Workflow)</span>
+                </div>
+                <p class="text-[11px] text-amber-800 leading-relaxed">
+                    Data kargo yang telah disimpan terkunci secara resmi. Pengajuan ini akan diteruskan ke <strong>Admin Operasional</strong> untuk penyusunan draft, kemudian diverifikasi dan dieksekusi setelah mendapat persetujuan final dari <strong>General Manager</strong>.
+                </p>
+            </div>
+
+            <form :action="'{{ url('dashboard/cs/pengiriman') }}/' + (selectedShipment ? selectedShipment.id : '') + '/change-request'" 
+                  method="POST" 
+                  class="space-y-4">
+                @csrf
+
+                <!-- Jenis Pengajuan -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Pengajuan *</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all"
+                               :class="requestType === 'update' ? 'bg-indigo-50/60 border-indigo-300 ring-2 ring-indigo-500/20' : 'bg-slate-50 border-slate-200 hover:bg-slate-100/50'">
+                            <input type="radio" name="cs_request_type" value="update" x-model="requestType" class="text-indigo-600 focus:ring-indigo-500">
+                            <div>
+                                <span class="text-xs font-bold text-slate-900 block">Perubahan Data</span>
+                                <span class="text-[10px] text-slate-500">Revisi berat, tarif, rute, dll</span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all"
+                               :class="requestType === 'delete' ? 'bg-rose-50/60 border-rose-300 ring-2 ring-rose-500/20' : 'bg-slate-50 border-slate-200 hover:bg-slate-100/50'">
+                            <input type="radio" name="cs_request_type" value="delete" x-model="requestType" class="text-rose-600 focus:ring-rose-500">
+                            <div>
+                                <span class="text-xs font-bold text-rose-900 block">Pembatalan Kargo</span>
+                                <span class="text-[10px] text-rose-600">Batalkan / hapus booking</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Pesan / Rincian Perubahan -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pesan Rincian Perubahan ke Admin *</label>
+                    <textarea name="cs_message" 
+                              rows="4" 
+                              required 
+                              x-model="csMessage"
+                              placeholder="Tuliskan secara jelas data yang perlu diubah. Contoh: Mohon ubah berat barang dari 570 Kg menjadi 620 Kg dan revisi tarif menjadi Rp 15.000.000 sesuai PO pelanggan terbaru..." 
+                              class="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 leading-relaxed"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click="changeModalOpen = false" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-2xs flex items-center gap-1.5">
+                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                        <span>Kirim ke Admin Operasional</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+@endsection
