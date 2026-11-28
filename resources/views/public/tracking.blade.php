@@ -1,1 +1,0 @@
-@include('public.tracking.index')

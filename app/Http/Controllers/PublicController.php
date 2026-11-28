@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Shipment;
+use App\Services\ShipmentService;
 use Illuminate\Http\Request;
 
 class PublicController extends Controller
 {
+    public function __construct(protected ShipmentService $shipmentService)
+    {
+    }
     /**
      * Beranda (Home)
      */
@@ -30,7 +35,7 @@ class PublicController extends Controller
             'PT McDermott Indonesia',
         ];
 
-        return view('public.home.index', compact('defaultResi', 'sampleResis', 'featuredClients'));
+        return view('public.beranda.beranda', compact('defaultResi', 'sampleResis', 'featuredClients'));
     }
 
     /**
@@ -87,7 +92,7 @@ class PublicController extends Controller
             ],
         ];
 
-        return view('public.about.index', compact('corporateStats', 'certifications', 'portfolio'));
+        return view('public.tentang.tentang', compact('corporateStats', 'certifications', 'portfolio'));
     }
 
     /**
@@ -188,7 +193,7 @@ class PublicController extends Controller
             ],
         ];
 
-        return view('public.services.index', compact('services'));
+        return view('public.layanan.layanan', compact('services'));
     }
 
     /**
@@ -209,7 +214,7 @@ class PublicController extends Controller
             'Banjarmasin (Trisakti / BDJ)',
         ];
 
-        return view('public.rates.index', compact('cityDestinations'));
+        return view('public.cek-tarif.cek-tarif', compact('cityDestinations'));
     }
 
     /**
@@ -247,167 +252,65 @@ class PublicController extends Controller
             ],
         ];
 
-        return view('public.contact.index', compact('offices'));
+        return view('public.kontak.kontak', compact('offices'));
     }
 
     /**
-     * Lacak Resi (Smart Resi Search & Realtime Database)
+     * Lacak Resi (Smart Resi Search & Realtime Database).
      */
     public function tracking(Request $request)
     {
-        $trackingNumber = trim($request->query('resi') ?: $request->query('q') ?: '');
-        $cleaned = preg_replace('/[^a-zA-Z0-9]/', '', $trackingNumber);
+        $trackingNumber = trim((string) ($request->query('resi') ?: $request->query('q') ?: ''));
+        $result = $this->shipmentService->smartTrackingLookup($trackingNumber, true);
 
-        // 1. Smart Search ke Database MySQL (shipments)
-        $dbShipment = null;
-        if (!empty($trackingNumber)) {
-            $dbShipment = \App\Models\Shipment::with([
-                'items',
-                'history' => fn($q) => $q->orderBy('created_at', 'desc'),
-                'payment'
-            ])
-            ->where('no_resi', $trackingNumber)
-            ->orWhere('no_resi', 'DTS-' . $trackingNumber)
-            ->orWhere('no_resi', 'like', '%' . $trackingNumber . '%')
-            ->orWhere('no_bl', 'like', '%' . $trackingNumber . '%')
-            ->orWhere('no_kontainer', 'like', '%' . $trackingNumber . '%')
-            ->orWhere('no_po_pelanggan', 'like', '%' . $trackingNumber . '%')
-            ->first();
+        return view('public.lacak-resi.lacak-resi', [
+            'shipment'       => $result['shipment'],
+            'trackingNumber' => $result['trackingNumber'],
+            'sampleResiList' => $result['sampleResiList'],
+        ]);
+    }
 
-            // Fallback: pencarian tanpa tanda hubung / whitespace
-            if (!$dbShipment && !empty($cleaned)) {
-                $dbShipment = \App\Models\Shipment::with([
-                    'items',
-                    'history' => fn($q) => $q->orderBy('created_at', 'desc'),
-                    'payment'
-                ])
-                ->whereRaw("REPLACE(REPLACE(no_resi, '-', ''), ' ', '') LIKE ?", ['%' . $cleaned . '%'])
-                ->first();
-            }
-        }
+    /**
+     * Simpan cache koordinat/polyline rute peta ke database untuk menghindari rate-limit API eksternal
+     */
+    public function cacheRoute(Request $request)
+    {
+        $validated = $request->validate([
+            'shipment_id' => 'required|integer|exists:shipments,id',
+            'route_geojson' => 'required|array',
+            'route_geojson.origin' => 'required|array|size:2',
+            'route_geojson.origin.*' => 'numeric',
+            'route_geojson.destination' => 'required|array|size:2',
+            'route_geojson.destination.*' => 'numeric',
+            'route_geojson.coordinates' => 'required|array|min:2|max:5000',
+            'route_geojson.coordinates.*' => 'array|size:2',
+            'route_geojson.coordinates.*.*' => 'numeric',
+            'route_geojson.origin_name' => 'nullable|string|max:255',
+            'route_geojson.destination_name' => 'nullable|string|max:255',
+            'route_geojson.mode' => 'nullable|string|max:50',
+        ]);
 
-        // Jika tidak ada parameter pencarian, ambil kargo terbaru sebagai showcase interaktif
-        if (!$dbShipment && empty($trackingNumber)) {
-            $dbShipment = \App\Models\Shipment::with([
-                'items',
-                'history' => fn($q) => $q->orderBy('created_at', 'desc'),
-                'payment'
-            ])->latest()->first();
-        }
+        $shipment = \App\Models\Shipment::findOrFail($validated['shipment_id']);
+        $geojson = $validated['route_geojson'];
 
-        // Ambil daftar resi sampel aktif langsung dari database untuk tombol cepat
-        $sampleResiList = \App\Models\Shipment::latest()->take(4)->pluck('no_resi')->toArray();
-        if (empty($sampleResiList)) {
-            $sampleResiList = ['DTS-01112026001', 'DTS-01112026002', 'DTS-01112026003'];
-        }
+        $payload = [
+            'origin' => array_map('floatval', $geojson['origin']),
+            'destination' => array_map('floatval', $geojson['destination']),
+            'coordinates' => array_map(
+                fn ($point) => [floatval($point[0]), floatval($point[1])],
+                $geojson['coordinates']
+            ),
+            'origin_name' => $geojson['origin_name'] ?? $shipment->kota_asal,
+            'destination_name' => $geojson['destination_name'] ?? $shipment->kota_tujuan,
+            'mode' => $geojson['mode'] ?? strtolower((string) $shipment->moda_layanan),
+            'cached_at' => now()->toIso8601String(),
+        ];
 
-        if ($dbShipment) {
-            $stageMap = [
-                'Booking' => 1, 'Booking Diterima' => 1,
-                'Pick Up' => 2, 'Penjemputan' => 2,
-                'On Process' => 3, 'Konsolidasi' => 3,
-                'Customs Clearance' => 4, 'Pemeriksaan Bea Cukai' => 4,
-                'In Transit' => 5, 'Dalam Perjalanan' => 5,
-                'Berthing' => 6, 'Sandar Pelabuhan' => 6,
-                'Delivery' => 7, 'Pengantaran' => 7,
-                'Delivered' => 8, 'Selesai Diterima' => 8, 'Tiba di Tujuan' => 8, 'Terkirim' => 8,
-            ];
-            $currentStage = $stageMap[$dbShipment->status] ?? 3;
+        $shipment->update(['cached_route_geojson' => $payload]);
 
-            $stages = [
-                ['step' => 1, 'name' => 'Booking Diterima', 'desc' => 'Order terkonfirmasi', 'done' => $currentStage >= 1, 'current' => $currentStage === 1],
-                ['step' => 2, 'name' => 'Pick Up Kargo', 'desc' => 'Gudang shipper Batam', 'done' => $currentStage >= 2, 'current' => $currentStage === 2],
-                ['step' => 3, 'name' => 'Warehouse Batam', 'desc' => 'Timbang & stuffing', 'done' => $currentStage >= 3, 'current' => $currentStage === 3],
-                ['step' => 4, 'name' => 'PPFTZ-03 Cleared', 'desc' => 'Bea Cukai Batam', 'done' => $currentStage >= 4, 'current' => $currentStage === 4],
-                ['step' => 5, 'name' => 'Pemuatan Armada', 'desc' => $dbShipment->port_of_loading ?: 'Hub Pelabuhan Asal', 'done' => $currentStage >= 5, 'current' => $currentStage === 5],
-                ['step' => 6, 'name' => 'Sandar Pelabuhan', 'desc' => $dbShipment->port_of_discharge ?: 'Pelabuhan Tujuan', 'done' => $currentStage >= 6, 'current' => $currentStage === 6],
-                ['step' => 7, 'name' => 'Langsir Delivery', 'desc' => 'Armada last-mile', 'done' => $currentStage >= 7, 'current' => $currentStage === 7],
-                ['step' => 8, 'name' => 'Selesai (POD)', 'desc' => 'Diterima konsinyee', 'done' => $currentStage >= 8, 'current' => $currentStage === 8],
-            ];
-
-            $checkpoints = [];
-            foreach ($dbShipment->history as $idx => $h) {
-                $checkpoints[] = [
-                    'time' => $h->created_at->format('d M Y, H:i') . ' WIB',
-                    'location' => $h->lokasi ?: 'Hub Logistik Batam',
-                    'title' => $h->status,
-                    'desc' => $h->keterangan ?: 'Status pengiriman kargo tercatat dalam sistem terintegrasi.',
-                    'pic' => $h->petugas ?: $h->updated_by ?: 'Operasional Logistik DTS',
-                    'is_current' => $idx === 0,
-                ];
-            }
-
-            if (empty($checkpoints)) {
-                $checkpoints[] = [
-                    'time' => $dbShipment->created_at->format('d M Y, H:i') . ' WIB',
-                    'location' => $dbShipment->port_of_loading ?: 'Warehouse Batu Ampar Batam',
-                    'title' => 'Booking Kargo Diterima',
-                    'desc' => 'Surat muatan resmi dan manifes kargo telah diterbitkan.',
-                    'pic' => 'Customer Service DTS',
-                    'is_current' => true,
-                ];
-            }
-
-            $shipment = [
-                'raw' => $dbShipment,
-                'resi' => $dbShipment->no_resi,
-                'no_bl' => $dbShipment->no_bl ?: 'BL-DTS/' . date('Y/m/') . str_replace('DTS-', '', $dbShipment->no_resi),
-                'no_container' => $dbShipment->no_kontainer ?: '-',
-                'ukuran_kontainer' => $dbShipment->ukuran_kontainer,
-                'jumlah_kontainer' => $dbShipment->jumlah_kontainer,
-                'container_spec' => ($dbShipment->jumlah_kontainer ? $dbShipment->jumlah_kontainer . 'x ' : '') . ($dbShipment->ukuran_kontainer ?: ''),
-                'no_po' => $dbShipment->no_po_pelanggan ?: '-',
-                'no_invoice' => $dbShipment->no_invoice_pelanggan ?: '-',
-                'sender' => $dbShipment->pengirim_nama,
-                'sender_address' => $dbShipment->pengirim_alamat . ', ' . $dbShipment->pengirim_kota,
-                'sender_pic' => $dbShipment->pengirim_pic ?: '-',
-                'sender_npwp' => $dbShipment->pengirim_npwp ?: '-',
-                'receiver' => $dbShipment->penerima_nama,
-                'receiver_address' => $dbShipment->penerima_alamat . ', ' . $dbShipment->penerima_kota,
-                'receiver_pic' => $dbShipment->penerima_pic ?: '-',
-                'receiver_npwp' => $dbShipment->penerima_npwp ?: '-',
-                'origin' => $dbShipment->port_of_loading ?: $dbShipment->kota_asal,
-                'destination' => $dbShipment->port_of_discharge ?: $dbShipment->kota_tujuan,
-                'origin_city' => $dbShipment->kota_asal,
-                'destination_city' => $dbShipment->kota_tujuan,
-                'service_mode' => $dbShipment->moda_layanan,
-                'fleet_name' => ($dbShipment->nama_kapal ?: 'Armada Logistik DTS') . ($dbShipment->no_voyage ? ' (' . $dbShipment->no_voyage . ')' : ''),
-                'weight' => number_format($dbShipment->total_berat, 2) . ' Kg (Gross Weight)',
-                'volume' => number_format($dbShipment->total_volume, 3) . ' CBM',
-                'pkg_total' => ($dbShipment->items->sum('qty_pkg') ?: $dbShipment->total_pcs) . ' PKG',
-                'booking_date' => $dbShipment->tanggal_rencana ? \Carbon\Carbon::parse($dbShipment->tanggal_rencana)->format('d M Y') : $dbShipment->created_at->format('d M Y'),
-                'estimated_arrival' => $dbShipment->eta ? \Carbon\Carbon::parse($dbShipment->eta)->format('d M Y') : 'Estimasi Sesuai Jadwal',
-                'etd' => $dbShipment->etd ? \Carbon\Carbon::parse($dbShipment->etd)->format('d M Y') : null,
-                'eta' => $dbShipment->eta ? \Carbon\Carbon::parse($dbShipment->eta)->format('d M Y') : null,
-                'current_stage_number' => $currentStage,
-                'current_status' => $dbShipment->status . ' - ' . (optional($dbShipment->history->first())->keterangan ?: 'Dalam penanganan operasional.'),
-                'status' => $dbShipment->status,
-                'status_badge' => $dbShipment->status,
-                'created_at_raw' => $dbShipment->created_at ? $dbShipment->created_at->toIso8601String() : null,
-                'etd_raw' => $dbShipment->etd ? \Carbon\Carbon::parse($dbShipment->etd)->toIso8601String() : ($dbShipment->created_at ? $dbShipment->created_at->toIso8601String() : null),
-                'eta_raw' => $dbShipment->eta ? \Carbon\Carbon::parse($dbShipment->eta)->toIso8601String() : null,
-                'badge_color' => $currentStage === 8 ? 'emerald' : ($currentStage >= 5 ? 'indigo' : 'amber'),
-                'fasilitas_ftz' => (bool)$dbShipment->fasilitas_ftz,
-                'customs_doc' => $dbShipment->fasilitas_ftz ? 'PPFTZ-03 Fasilitas FTZ (Kode 070)' : ($dbShipment->status_bea_cukai ?? 'Dokumen Pabean'),
-                'customs_status' => $dbShipment->status_bea_cukai ?? 'Pemeriksaan Selesai',
-                'stages' => $stages,
-                'checkpoints' => $checkpoints,
-                'pod_foto' => $dbShipment->pod_foto,
-                'pod_penerima' => $dbShipment->pod_penerima,
-                'pod_tanggal' => $dbShipment->pod_tanggal ? \Carbon\Carbon::parse($dbShipment->pod_tanggal)->format('d M Y, H:i') : null,
-                'pod' => [
-                    'recipient_name' => $dbShipment->pod_penerima ?: ($currentStage === 8 ? 'Petugas Penerima Konsinyee' : 'Dalam Perjalanan'),
-                    'received_time' => $currentStage === 8 ? ($dbShipment->pod_tanggal ? \Carbon\Carbon::parse($dbShipment->pod_tanggal)->format('d M Y, H:i') . ' WIB' : 'Telah Diterima Resmi') : 'Estimasi: ' . ($dbShipment->eta ? \Carbon\Carbon::parse($dbShipment->eta)->format('d M Y') : 'Sesuai Jadwal'),
-                    'status' => $currentStage === 8 ? 'Selesai Serah Terima (POD Sah)' : 'Dalam Proses Distribusi',
-                    'photo' => $dbShipment->pod_foto,
-                ],
-                'items' => $dbShipment->items,
-            ];
-            $trackingNumber = $dbShipment->no_resi;
-        } else {
-            $shipment = null;
-        }
-
-        return view('public.tracking.index', compact('shipment', 'trackingNumber', 'sampleResiList'));
+        return response()->json([
+            'status' => 'ok',
+            'cached' => true,
+        ]);
     }
 }

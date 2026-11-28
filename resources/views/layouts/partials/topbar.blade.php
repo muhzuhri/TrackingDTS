@@ -55,8 +55,16 @@
                     </span>
                 </div>
 
+                @php
+                    $topbarRole = session('auth_user.role', request()->segment(2) ?? 'cs');
+                    $passwordRoute = match ($topbarRole) {
+                        'admin' => route('dashboard.admin.password'),
+                        'manager', 'manajer' => route('dashboard.manager.password'),
+                        default => route('dashboard.cs.password'),
+                    };
+                @endphp
                 <div class="py-1">
-                    <a href="{{ route('dashboard.cs.password') }}" class="flex items-center gap-2 px-4 py-2 text-slate-700 hover:bg-slate-50 transition-colors">
+                    <a href="{{ $passwordRoute }}" class="flex items-center gap-2 px-4 py-2 text-slate-700 hover:bg-slate-50 transition-colors">
                         <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400"></i>
                         <span>Ubah Password Akun</span>
                     </a>

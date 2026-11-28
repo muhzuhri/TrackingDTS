@@ -1,1 +1,0 @@
-@include('cs.create-booking')

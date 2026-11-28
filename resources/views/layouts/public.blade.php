@@ -4,66 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'PT Dinamik Transindo Solusi (DTS) | Freight Forwarding & Logistics Batam')</title>
 
-    <!-- Google Fonts: Plus Jakarta Sans -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS (Play CDN) -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        slate: {
-                            50: '#f8fafc',
-                            100: '#f1f5f9',
-                            200: '#e2e8f0',
-                            300: '#cbd5e1',
-                            400: '#94a3b8',
-                            500: '#64748b',
-                            600: '#475569',
-                            700: '#334155',
-                            800: '#1e293b',
-                            900: '#0f172a',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- Alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
-
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <style>
-        [x-cloak] { display: none !important; }
-        .tabular-nums { font-variant-numeric: tabular-nums; }
-
-        /* Architectural Crisp Grid Lines (40px x 40px, tegas & rapi) */
-        .architectural-grid {
-            background-size: 40px 40px;
-            background-image: 
-                linear-gradient(to right, rgba(148, 163, 184, 0.45) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(148, 163, 184, 0.45) 1px, transparent 1px);
-        }
-
-        .architectural-grid-subtle {
-            background-size: 40px 40px;
-            background-image: 
-                linear-gradient(to right, rgba(203, 213, 225, 0.5) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(203, 213, 225, 0.5) 1px, transparent 1px);
-        }
-    </style>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-blue-100 selection:text-blue-900 min-h-screen flex flex-col justify-between"

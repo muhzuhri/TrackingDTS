@@ -2,9 +2,259 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Dashboard\ManagerController as BaseManagerController;
+use App\Models\Fleet;
+use App\Models\Payment;
+use App\Models\Shipment;
+use App\Models\ShipmentDocument;
+use App\Models\ShipmentHistory;
+use App\Models\ShipmentItem;
+use App\Models\User;
+use App\Services\ApprovalWorkflowService;
+use App\Services\DatabaseBackupService;
+use App\Services\ShipmentService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class ManagerController extends BaseManagerController
+class ManagerController extends Controller
 {
-    // Inherits all methods from Dashboard\ManagerController
+    public function __construct(
+        protected ShipmentService $shipmentService,
+        protected ApprovalWorkflowService $approvalWorkflow
+    ) {
+    }
+
+    /**
+     * Menu 1: Overview Eksekutif & Analitik.
+     */
+    public function index(): View
+    {
+        return view('manager.dashboard.dashboard', $this->shipmentService->getExecutiveOverview());
+    }
+
+    /**
+     * Menu 2: Laporan Pengiriman & Filter.
+     */
+    public function reports(Request $request): View
+    {
+        $query = $this->shipmentService->buildReportQuery($request->only(['search', 'moda', 'status', 'start_date', 'end_date']));
+        $shipments = $query->paginate(15)->withQueryString();
+        $totalTarifFilter = (clone $query)->sum('total_tarif');
+        $totalKoliFilter = (clone $query)->sum('total_pcs');
+        $totalBeratFilter = (clone $query)->sum('total_berat');
+
+        return view('manager.laporan.laporan', compact('shipments', 'totalTarifFilter', 'totalKoliFilter', 'totalBeratFilter'));
+    }
+
+    /**
+     * Ekspor Laporan Pengiriman ke File CSV.
+     */
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        return $this->shipmentService->streamReportsCsv(
+            $request->only(['search', 'moda', 'status', 'start_date', 'end_date'])
+        );
+    }
+
+    /**
+     * Hapus Data Pengiriman secara Permanen oleh Manager.
+     */
+    public function destroyShipment(int $id): RedirectResponse
+    {
+        $shipment = Shipment::findOrFail($id);
+        $resi = $shipment->no_resi;
+        $shipment->delete();
+
+        return redirect()->back()
+            ->with('success', "Data pengiriman resi {$resi} berhasil dihapus secara permanen dari sistem.");
+    }
+
+    /**
+     * Menu 3: Kinerja Layanan & Analitik Rute.
+     */
+    public function performance(): View
+    {
+        return view('manager.kinerja.kinerja', $this->shipmentService->getServicePerformance());
+    }
+
+    /**
+     * Menu 4: Halaman Konfirmasi & Persetujuan Perubahan Data.
+     */
+    public function approvals(Request $request): View
+    {
+        $queue = $this->approvalWorkflow->getQueueData((string) $request->query('status', 'all'), 'manager');
+
+        return view('manager.persetujuan.persetujuan', [
+            'approvals'           => $queue['items'],
+            'pendingManagerCount' => $queue['pendingManagerCount'],
+            'pendingAdminCount'   => $queue['pendingAdminCount'],
+            'approvedCount'       => $queue['approvedCount'],
+            'rejectedCount'       => $queue['rejectedCount'],
+            'status'              => $queue['status'],
+        ]);
+    }
+
+    /**
+     * Setujui Perubahan Data / Pembatalan Kargo oleh Manager.
+     */
+    public function approveChangeRequest(Request $request, int $id): RedirectResponse
+    {
+        try {
+            $changeRequest = $this->approvalWorkflow->approveChangeRequest($id, $request->input('manager_notes'));
+            $ticketCode = '#CR-' . str_pad($changeRequest->id, 4, '0', STR_PAD_LEFT);
+
+            return redirect()->route('dashboard.manager.approvals')
+                ->with('success', "Pengajuan perubahan data tiket {$ticketCode} berhasil disetujui & diterapkan ke database!");
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Gagal menerapkan persetujuan: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Tolak Pengajuan Perubahan oleh Manager.
+     */
+    public function rejectChangeRequest(Request $request, int $id): RedirectResponse
+    {
+        $validated = $request->validate(['manager_notes' => 'required|string|max:1000']);
+        $changeRequest = $this->approvalWorkflow->rejectChangeRequest($id, $validated['manager_notes']);
+        $ticketCode = '#CR-' . str_pad($changeRequest->id, 4, '0', STR_PAD_LEFT);
+
+        return redirect()->route('dashboard.manager.approvals')
+            ->with('info', "Pengajuan perubahan tiket {$ticketCode} telah ditolak dengan catatan alasan resmi.");
+    }
+
+    /**
+     * Menu 5: Status & Info Backup Database.
+     */
+    public function backup(): View
+    {
+        $dbName = config('database.connections.mysql.database');
+        $dbHost = config('database.connections.mysql.host');
+        $dbPort = config('database.connections.mysql.port');
+
+        $tableCounts = [
+            'users'              => User::count(),
+            'shipments'          => Shipment::count(),
+            'shipment_items'     => ShipmentItem::count(),
+            'payments'           => Payment::count(),
+            'shipment_history'   => ShipmentHistory::count(),
+            'fleets'             => Fleet::count(),
+            'shipment_documents' => ShipmentDocument::count(),
+        ];
+
+        return view('manager.backup.backup', compact('dbName', 'dbHost', 'dbPort', 'tableCounts'));
+    }
+
+    /**
+     * Download Backup Database (.sql murni via PHP/PDO Service).
+     */
+    public function downloadSqlBackup(DatabaseBackupService $backupService): StreamedResponse
+    {
+        return $backupService->streamDownload();
+    }
+
+    /**
+     * Menu 6: Manajemen Pegawai & Akun Staf.
+     */
+    public function staff(Request $request): View
+    {
+        $search = trim((string) $request->input('search', ''));
+        $users = User::query()
+            ->when($search !== '', fn ($q) => $q->where(function ($sq) use ($search) {
+                $sq->where('name', 'like', "%{$search}%")
+                    ->orWhere('username', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            }))
+            ->when($request->filled('role'), fn ($q) => $q->where('role', $request->role))
+            ->orderBy('id', 'desc')->paginate(15)->withQueryString();
+
+        $counts = [
+            'total'   => User::count(),
+            'cs'      => User::where('role', 'cs')->count(),
+            'admin'   => User::where('role', 'admin')->count(),
+            'manager' => User::where('role', 'manager')->count(),
+            'active'  => User::where('is_active', true)->count(),
+        ];
+
+        return view('manager.staf.staf', compact('users', 'counts'));
+    }
+
+    /**
+     * Daftarkan Akun Pegawai Baru.
+     */
+    public function storeStaff(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name'     => 'required|string|max:150',
+            'username' => 'required|string|max:50|unique:users,username',
+            'email'    => 'required|email|max:150|unique:users,email',
+            'role'     => 'required|in:cs,admin,manager',
+            'password' => 'required|string|min:8',
+        ], [
+            'username.unique' => 'Username ini sudah digunakan oleh pegawai lain.',
+            'email.unique'    => 'Email ini sudah terdaftar di sistem.',
+            'password.min'    => 'Password minimal terdiri dari 8 karakter.',
+        ]);
+
+        User::create([
+            'name'      => $validated['name'],
+            'username'  => $validated['username'],
+            'email'     => $validated['email'],
+            'role'      => $validated['role'],
+            'password'  => Hash::make($validated['password']),
+            'is_active' => true,
+        ]);
+
+        return redirect()->back()
+            ->with('success', "Akun pegawai '{$validated['name']}' ({$validated['role']}) berhasil didaftarkan!");
+    }
+
+    /**
+     * Aktifkan / Nonaktifkan Status Akun Pegawai.
+     */
+    public function toggleStaffStatus(int $id): RedirectResponse
+    {
+        $user = User::findOrFail($id);
+        if (Auth::id() === $user->id) {
+            return redirect()->back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri yang sedang aktif.');
+        }
+
+        $user->is_active = !$user->is_active;
+        $user->save();
+        $statusText = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return redirect()->back()->with('success', "Akun pegawai '{$user->name}' berhasil {$statusText}.");
+    }
+
+    /**
+     * Reset Password Pegawai ke Default atau Input Baru.
+     */
+    public function resetStaffPassword(Request $request, int $id): RedirectResponse
+    {
+        $user = User::findOrFail($id);
+        $newPass = (string) $request->input('new_password', 'password123');
+        $user->update(['password' => Hash::make($newPass)]);
+
+        return redirect()->back()
+            ->with('success', "Password akun '{$user->name}' berhasil di-reset menjadi: {$newPass}");
+    }
+
+    /**
+     * Hapus Akun Pegawai.
+     */
+    public function destroyStaff(int $id): RedirectResponse
+    {
+        $user = User::findOrFail($id);
+        if (Auth::id() === $user->id) {
+            return redirect()->back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        $name = $user->name;
+        $user->delete();
+
+        return redirect()->back()->with('success', "Akun pegawai '{$name}' berhasil dihapus dari sistem.");
+    }
 }
