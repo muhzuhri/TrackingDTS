@@ -300,6 +300,8 @@ class AdminController extends Controller
             'approvedCount'       => $queue['approvedCount'],
             'rejectedCount'       => $queue['rejectedCount'],
             'status'              => $queue['status'],
+            'provincesList'       => config('wilayah.provinces', []),
+            'batamZonesConfig'    => \App\Models\Shipment::BATAM_FCL_ZONES,
         ]);
     }
 

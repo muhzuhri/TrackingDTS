@@ -316,6 +316,10 @@ class ApprovalWorkflowService
             ? filter_var($data['fasilitas_ftz'] ?? false, FILTER_VALIDATE_BOOLEAN)
             : (bool) $shipment->fasilitas_ftz;
 
+        $isVendor = array_key_exists('has_vendor_input', $data)
+            ? filter_var($data['is_vendor'] ?? false, FILTER_VALIDATE_BOOLEAN)
+            : (bool) $shipment->is_vendor;
+
         $tarifFreight = (float) ($data['tarif_freight'] ?? $shipment->tarif_freight);
         $jasaDokumen = (float) ($data['jasa_dokumen'] ?? $shipment->jasa_dokumen);
         $totalTarif = isset($data['total_tarif']) && $data['total_tarif'] !== ''
@@ -347,6 +351,7 @@ class ApprovalWorkflowService
             'penerima_kelurahan'   => $data['penerima_kelurahan'] ?? $shipment->penerima_kelurahan,
             'penerima_kodepos'     => $data['penerima_kodepos'] ?? $shipment->penerima_kodepos,
 
+            'is_vendor'            => $isVendor,
             'vendor_nama'          => $data['vendor_nama'] ?? $shipment->vendor_nama,
             'vendor_npwp'          => $data['vendor_npwp'] ?? $shipment->vendor_npwp,
             'vendor_pic'           => $data['vendor_pic'] ?? $shipment->vendor_pic,

@@ -5,63 +5,66 @@
         <p class="text-xs text-slate-500">Pilih moda layanan — form akan menyesuaikan field Kapal, Kontainer, dan lainnya secara otomatis.</p>
     </div>
 
-    <!-- Toggle Pengiriman Khusus Wilayah Batam (Origin Batu Ampar) -->
-    <div class="p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-         :class="isBatamLocal ? 'bg-blue-50/70 border-blue-200' : 'bg-slate-50 border-slate-200'">
-        <div class="flex items-start sm:items-center gap-3">
-            <input type="checkbox"
-                   id="is_batam_local"
-                   name="is_batam_local"
-                   value="1"
-                   x-model="isBatamLocal"
-                   @change="onBatamLocalToggle()"
-                   class="w-4 h-4 mt-0.5 sm:mt-0 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer">
-            <div>
-                <label for="is_batam_local" class="text-xs font-bold text-slate-800 cursor-pointer select-none flex items-center gap-1.5">
-                    <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 shrink-0"></i>
-                    <span>Pengiriman Khusus Wilayah Batam (Berangkat dari Batu Ampar)</span>
-                </label>
-                <p class="text-[11px] text-slate-500 mt-0.5">
-                    Mengunci titik keberangkatan ke Pelabuhan Batu Ampar (Batam) &amp; mengaktifkan tarif zona otomatis untuk moda Laut FCL.
-                </p>
+    <!-- SECTION KHUSUS: PENGIRIMAN LOKAL BATAM (Hanya untuk Moda Laut FCL) -->
+    <div x-show="isFcl" x-cloak class="space-y-4">
+        <!-- Toggle Pengiriman Khusus Wilayah Batam (Origin Batu Ampar) -->
+        <div class="p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+             :class="isBatamLocal ? 'bg-blue-50/70 border-blue-200' : 'bg-slate-50 border-slate-200'">
+            <div class="flex items-start sm:items-center gap-3">
+                <input type="checkbox"
+                       id="is_batam_local"
+                       name="is_batam_local"
+                       value="1"
+                       x-model="isBatamLocal"
+                       @change="onBatamLocalToggle()"
+                       class="w-4 h-4 mt-0.5 sm:mt-0 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer">
+                <div>
+                    <label for="is_batam_local" class="text-xs font-bold text-slate-800 cursor-pointer select-none flex items-center gap-1.5">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                        <span>Pengiriman Khusus Wilayah Batam (Berangkat dari Batu Ampar)</span>
+                    </label>
+                    <p class="text-[11px] text-slate-500 mt-0.5">
+                        Mengunci titik keberangkatan ke Pelabuhan Batu Ampar (Batam) &amp; mengaktifkan tarif zona otomatis untuk moda Laut FCL.
+                    </p>
+                </div>
             </div>
-        </div>
-        <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg border shrink-0 self-start sm:self-center"
-              :class="isBatamLocal ? 'bg-blue-100 text-blue-800 border-blue-200' : 'bg-white text-slate-500 border-slate-200'"
-              x-text="isBatamLocal ? 'Lokal Batam Aktif' : 'Reguler / Antar-Pulau'">
-        </span>
-    </div>
-
-    <!-- Dropdown Zona Tujuan Batam (Hanya muncul saat isBatamLocal == true DAN Moda == Laut FCL) -->
-    <div x-show="isBatamLocal && isFcl" x-cloak
-         class="p-4 rounded-xl bg-slate-50 border border-blue-200 space-y-2">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-            <label for="zona_batam" class="block text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <i data-lucide="navigation" class="w-4 h-4 text-blue-600"></i>
-                <span>Zona Tujuan Batam (Tarif Round Trip FCL) *</span>
-            </label>
-            <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded tabular-nums"
-                  x-show="zonaBatam && batamZoneUnitRate > 0"
-                  x-text="'Tarif Zona: Rp ' + batamZoneUnitRate.toLocaleString('id-ID') + ' / Kontainer'">
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg border shrink-0 self-start sm:self-center"
+                  :class="isBatamLocal ? 'bg-blue-100 text-blue-800 border-blue-200' : 'bg-white text-slate-500 border-slate-200'"
+                  x-text="isBatamLocal ? 'Lokal Batam Aktif' : 'Reguler / Antar-Pulau'">
             </span>
         </div>
-        <select id="zona_batam"
-                name="zona_batam"
-                x-model="zonaBatam"
-                :disabled="!(isBatamLocal && isFcl)"
-                :required="isBatamLocal && isFcl"
-                @change="recalculateBatamFclTariff()"
-                class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
-            <option value="">-- Pilih Zona Tujuan Batam (Tarif Round Trip FCL) --</option>
-            @foreach(\App\Models\Shipment::BATAM_FCL_ZONES as $zoneKey => $zoneMeta)
-                <option value="{{ $zoneKey }}">
-                    {{ $zoneMeta['label'] }} — 20FT: Rp {{ number_format($zoneMeta['rate_20'], 0, ',', '.') }} | 40FT/HC: Rp {{ number_format($zoneMeta['rate_40'], 0, ',', '.') }}
-                </option>
-            @endforeach
-        </select>
-        <p class="text-[11px] text-slate-500">
-            Otomatis mengisi Port of Discharge &amp; Tarif Dasar / DPP sesuai rumus Tarif Zona &times; Jumlah Kontainer.
-        </p>
+
+        <!-- Dropdown Zona Tujuan Batam (Hanya muncul saat isBatamLocal == true DAN Moda == Laut FCL) -->
+        <div x-show="isBatamLocal" x-cloak
+             class="p-4 rounded-xl bg-slate-50 border border-blue-200 space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <label for="zona_batam" class="block text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <i data-lucide="navigation" class="w-4 h-4 text-blue-600"></i>
+                    <span>Zona Tujuan Batam (Tarif Round Trip FCL) *</span>
+                </label>
+                <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded tabular-nums"
+                      x-show="zonaBatam && batamZoneUnitRate > 0"
+                      x-text="'Tarif Zona: Rp ' + batamZoneUnitRate.toLocaleString('id-ID') + ' / Kontainer'">
+                </span>
+            </div>
+            <select id="zona_batam"
+                    name="zona_batam"
+                    x-model="zonaBatam"
+                    :disabled="!(isBatamLocal && isFcl)"
+                    :required="isBatamLocal && isFcl"
+                    @change="recalculateBatamFclTariff()"
+                    class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="">-- Pilih Zona Tujuan Batam (Tarif Round Trip FCL) --</option>
+                @foreach(\App\Models\Shipment::BATAM_FCL_ZONES as $zoneKey => $zoneMeta)
+                    <option value="{{ $zoneKey }}">
+                        {{ $zoneMeta['label'] }} — 20FT: Rp {{ number_format($zoneMeta['rate_20'], 0, ',', '.') }} | 40FT/HC: Rp {{ number_format($zoneMeta['rate_40'], 0, ',', '.') }}
+                    </option>
+                @endforeach
+            </select>
+            <p class="text-[11px] text-slate-500">
+                Otomatis mengisi Port of Discharge &amp; Tarif Dasar / DPP sesuai rumus Tarif Zona &times; Jumlah Kontainer.
+            </p>
+        </div>
     </div>
 
     {{-- Baris 1: Moda Layanan, Port of Loading/Discharge, Hub Asal & Hub Tujuan --}}

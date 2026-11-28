@@ -39,6 +39,90 @@ class ChangeRequest extends Model
     ];
 
     /**
+     * Pastikan changed_fields selalu mengembalikan array JSON yang valid
+     */
+    public function getChangedFieldsAttribute($value): array
+    {
+        if (is_array($value)) {
+            return array_values($value);
+        }
+        if (is_string($value) && $value !== '') {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded)) {
+                return array_values($decoded);
+            }
+            if (is_string($decoded)) {
+                $secondDecoded = json_decode($decoded, true);
+                if (is_array($secondDecoded)) {
+                    return array_values($secondDecoded);
+                }
+            }
+        }
+        return [];
+    }
+
+    /**
+     * Pastikan previous_data selalu mengembalikan array atau null
+     */
+    public function getPreviousDataAttribute($value): ?array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+        if (is_string($value) && $value !== '') {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+            if (is_string($decoded)) {
+                $secondDecoded = json_decode($decoded, true);
+                if (is_array($secondDecoded)) {
+                    return $secondDecoded;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Pastikan proposed_data selalu mengembalikan array atau null
+     */
+    public function getProposedDataAttribute($value): ?array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+        if (is_string($value) && $value !== '') {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+            if (is_string($decoded)) {
+                $secondDecoded = json_decode($decoded, true);
+                if (is_array($secondDecoded)) {
+                    return $secondDecoded;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Normalisasi penyimpanan changed_fields ke JSON murni
+     */
+    public function setChangedFieldsAttribute($value): void
+    {
+        if (is_string($value) && $value !== '') {
+            $decoded = json_decode($value, true);
+            $this->attributes['changed_fields'] = json_encode(is_array($decoded) ? array_values($decoded) : []);
+        } elseif (is_array($value)) {
+            $this->attributes['changed_fields'] = json_encode(array_values($value));
+        } else {
+            $this->attributes['changed_fields'] = json_encode([]);
+        }
+    }
+
+    /**
      * Relasi ke data Shipment
      */
     public function shipment()
@@ -220,14 +304,14 @@ class ChangeRequest extends Model
                 continue;
             }
 
-            $oStr = trim((string)$oldVal);
-            $nStr = trim((string)$newVal);
+            $oStr = trim(strip_tags((string)$oldVal));
+            $nStr = trim(strip_tags((string)$newVal));
             if ($oStr !== $nStr) {
                 $diffs[] = [
                     'field' => $field,
                     'label' => $label,
-                    'old' => $oStr !== '' ? $oStr : '-',
-                    'new' => $nStr !== '' ? $nStr : '-',
+                    'old' => $oStr !== '' ? (mb_strlen($oStr) > 250 ? mb_substr($oStr, 0, 247) . '...' : $oStr) : '-',
+                    'new' => $nStr !== '' ? (mb_strlen($nStr) > 250 ? mb_substr($nStr, 0, 247) . '...' : $nStr) : '-',
                 ];
             }
         }

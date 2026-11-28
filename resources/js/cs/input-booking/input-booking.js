@@ -142,6 +142,7 @@ export function bookingApp() {
                 }
             } else {
                 this.zonaBatam = '';
+                this.tarifFreight = 0;
                 this.portOfDischarge = 'Pelabuhan Tanjung Priok';
                 this.kotaTujuan = 'JAKARTA';
                 this.senderSearchQuery = '';
@@ -155,7 +156,10 @@ export function bookingApp() {
 
         recalculateBatamFclTariff() {
             if (!this.isBatamLocal || !this.isFcl) return;
-            if (!this.zonaBatam || !this.batamZonesConfig[this.zonaBatam]) return;
+            if (!this.zonaBatam || !this.batamZonesConfig[this.zonaBatam]) {
+                this.tarifFreight = 0;
+                return;
+            }
 
             const zone = this.batamZonesConfig[this.zonaBatam];
             this.portOfDischarge = zone.port_of_discharge;
@@ -163,6 +167,8 @@ export function bookingApp() {
             if (unitRate > 0) {
                 const qty = Math.max(1, parseInt(this.jumlahKontainer, 10) || 1);
                 this.tarifFreight = unitRate * qty;
+            } else {
+                this.tarifFreight = 0;
             }
         },
 
@@ -211,10 +217,21 @@ export function bookingApp() {
         onModaChange() {
             if (this.modaLayanan === 'Laut FCL (Full Container)') {
                 this.withContainer = true;
-                this.recalculateBatamFclTariff();
+                if (this.isBatamLocal && this.zonaBatam) {
+                    this.recalculateBatamFclTariff();
+                }
             } else {
                 this.withContainer = false;
                 this.zonaBatam = '';
+                this.tarifFreight = 0;
+                if (this.isBatamLocal) {
+                    this.isBatamLocal = false;
+                    this.onBatamLocalToggle();
+                } else {
+                    if (this.senderMarkerInstance) {
+                        this.senderMarkerInstance.dragging.enable();
+                    }
+                }
             }
             refreshIcons(this);
         },
