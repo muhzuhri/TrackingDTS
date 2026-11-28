@@ -17,12 +17,41 @@ export function csChangeRequestModal() {
         },
 
         openDetailModal(crOrId) {
-            this.activeCr =
+            let cr =
                 crOrId && typeof crOrId === 'object'
                     ? crOrId
                     : this.changeRequests[crOrId] || window.dtsCsChangeRequests?.[crOrId] || null;
+
+            if (cr) {
+                if (typeof cr.changed_fields === 'string') {
+                    try { cr.changed_fields = JSON.parse(cr.changed_fields); } catch (e) { cr.changed_fields = []; }
+                }
+                cr.changed_fields = Array.isArray(cr.changed_fields) ? cr.changed_fields : [];
+
+                if (typeof cr.previous_data === 'string') {
+                    try { cr.previous_data = JSON.parse(cr.previous_data); } catch (e) { cr.previous_data = null; }
+                }
+                cr.previous_data = cr.previous_data && typeof cr.previous_data === 'object' ? cr.previous_data : null;
+
+                if (typeof cr.proposed_data === 'string') {
+                    try { cr.proposed_data = JSON.parse(cr.proposed_data); } catch (e) { cr.proposed_data = null; }
+                }
+                cr.proposed_data = cr.proposed_data && typeof cr.proposed_data === 'object' ? cr.proposed_data : null;
+            }
+
+            this.activeCr = cr;
             this.detailModalOpen = true;
             refreshIcons(this);
+        },
+
+        getChangedFields(cr) {
+            const target = cr || this.activeCr;
+            if (!target || !target.changed_fields) return [];
+            let cf = target.changed_fields;
+            if (typeof cf === 'string') {
+                try { cf = JSON.parse(cf); } catch (e) { cf = []; }
+            }
+            return Array.isArray(cf) ? cf : [];
         },
 
         formatDt(val) {

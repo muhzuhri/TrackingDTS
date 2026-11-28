@@ -31,11 +31,15 @@ Route::post('/api/tracking/cache-route', [PublicController::class, 'cacheRoute']
 // Alias untuk kompatibilitas tautan lama jika ada
 Route::redirect('/public', '/')->name('public.index');
 
-// 2. Otentikasi Pegawai (CS, Admin, Manager)
+// 2. Otentikasi Pegawai & Pelanggan
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:login')
     ->name('login.post');
+Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware('throttle:register')
+    ->name('register.post');
 Route::get('/login/demo/{role}', [AuthController::class, 'demoLogin'])->name('login.demo');
 Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -48,6 +52,10 @@ Route::prefix('dashboard/cs')->name('dashboard.cs')->group(function () {
     Route::get('/booking/create', [CsController::class, 'createBooking'])->name('.booking.create');
     Route::post('/booking', [CsController::class, 'storeBooking'])->name('.booking.store');
     Route::get('/booking', fn () => redirect()->route('dashboard.cs.booking.create'))->name('.booking');
+
+    // Menu: Pengajuan dari Pelanggan
+    Route::get('/customer-orders', [CsController::class, 'customerOrders'])->name('.customer-orders');
+    Route::get('/pengajuan-pelanggan', fn () => redirect()->route('dashboard.cs.customer-orders'));
 
     // Menu 3: Lacak Resi
     Route::get('/lacak', [CsController::class, 'tracking'])->name('.tracking');
@@ -119,17 +127,37 @@ Route::prefix('dashboard/admin')->name('dashboard.admin')->group(function () {
     Route::put('/finance/{id}/status', [AdminController::class, 'updatePaymentStatus'])->name('.finance.updateStatus');
     Route::put('/keuangan/{id}/status', [AdminController::class, 'updatePaymentStatus']);
 
+    // Menu: Review & Verifikasi Dokumen Invoice (Approval Workflow)
+    Route::get('/invoice-approvals', [AdminController::class, 'invoiceApprovals'])->name('.invoice-approvals');
+    Route::post('/invoice-approvals/{id}/forward', [AdminController::class, 'forwardInvoiceToManager'])->name('.invoice-approvals.forward');
+    Route::post('/invoice-approvals/{id}/reject', [AdminController::class, 'rejectInvoiceByAdmin'])->name('.invoice-approvals.reject');
+
     // Menu 6: Pengajuan Perubahan CS (Verifikasi & Eskalasi ke Manager)
     Route::get('/change-requests', [AdminController::class, 'changeRequests'])->name('.change-requests');
     Route::get('/pengajuan', fn () => redirect()->route('dashboard.admin.change-requests'))->name('.pengajuan');
     Route::post('/change-requests/{id}/escalate', [AdminController::class, 'escalateChangeRequest'])->name('.change-requests.escalate');
+
+    // Menu: Persetujuan Akun Pelanggan (Customer Approvals)
+    Route::get('/customer-approvals', [AdminController::class, 'customerApprovals'])->name('.customer-approvals');
+    Route::post('/customer-approvals/{id}/approve', [AdminController::class, 'approveCustomer'])->name('.customer-approvals.approve');
+    Route::post('/customer-approvals/{id}/reject', [AdminController::class, 'rejectCustomer'])->name('.customer-approvals.reject');
 
     // Menu 7: Ganti Password (ProfileController Terpadu)
     Route::get('/password', [ProfileController::class, 'edit'])->name('.password');
     Route::put('/password', [ProfileController::class, 'update'])->name('.password.update');
 });
 
-// 5. Dashboard Manager - Eksekutif & Pengendalian Sistem
+// 6. Modul Pelanggan / Customer (B2B)
+Route::prefix('dashboard/customer')->name('dashboard.customer')->group(function () {
+    Route::get('/', [\App\Http\Controllers\CustomerController::class, 'index'])->name('');
+    Route::get('/orders/create', [\App\Http\Controllers\CustomerController::class, 'createOrder'])->name('.orders.create');
+    Route::post('/orders', [\App\Http\Controllers\CustomerController::class, 'storeOrder'])->name('.orders.store');
+    Route::get('/orders/{id}', [\App\Http\Controllers\CustomerController::class, 'showOrder'])->name('.orders.show');
+
+    // Ganti Password Pelanggan
+    Route::get('/password', [ProfileController::class, 'edit'])->name('.password');
+    Route::put('/password', [ProfileController::class, 'update'])->name('.password.update');
+});
 Route::prefix('dashboard/manager')->name('dashboard.manager')->group(function () {
     // Menu 1: Overview
     Route::get('/', [ManagerController::class, 'index'])->name('');
@@ -151,6 +179,11 @@ Route::prefix('dashboard/manager')->name('dashboard.manager')->group(function ()
     Route::get('/persetujuan', fn () => redirect()->route('dashboard.manager.approvals'))->name('.persetujuan');
     Route::post('/approvals/{id}/approve', [ManagerController::class, 'approveChangeRequest'])->name('.approvals.approve');
     Route::post('/approvals/{id}/reject', [ManagerController::class, 'rejectChangeRequest'])->name('.approvals.reject');
+
+    // Menu: Persetujuan Akhir Dokumen Invoice (Manager Approval)
+    Route::get('/invoice-approvals', [ManagerController::class, 'invoiceApprovals'])->name('.invoice-approvals');
+    Route::post('/invoice-approvals/{id}/approve', [ManagerController::class, 'approveInvoice'])->name('.invoice-approvals.approve');
+    Route::post('/invoice-approvals/{id}/reject', [ManagerController::class, 'rejectInvoice'])->name('.invoice-approvals.reject');
 
     // Menu 5: Backup Database
     Route::get('/backup', [ManagerController::class, 'backup'])->name('.backup');

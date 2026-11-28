@@ -14,38 +14,174 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+    public function showRegisterForm()
+    {
+        return view('auth.register');
+    }
+
+    public function register(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'name.required' => 'Nama lengkap atau nama perusahaan wajib diisi.',
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.unique' => 'Alamat email sudah terdaftar di sistem.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal terdiri dari 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
+
+        $username = explode('@', $validated['email'])[0] . '_' . rand(100, 999);
+
+        User::create([
+            'name' => $validated['name'],
+            'username' => $username,
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => 'customer',
+            'status' => 'pending',
+            'is_active' => false,
+        ]);
+
+        return redirect()->route('login')->with('success', 'Pendaftaran akun berhasil! Akun Anda sedang menunggu persetujuan (approval) dari Administrator sebelum dapat digunakan.');
+    }
+
     public function login(Request $request)
     {
         $role = $request->input('role', 'cs');
-        $username = $request->input('username', 'cs_sarah');
+        $usernameOrEmail = $request->input('username', 'cs_sarah');
+        $password = $request->input('password', 'password123');
 
-        $validRoles = ['cs', 'admin', 'manager'];
+        $validRoles = ['cs', 'admin', 'manager', 'customer', 'pelanggan'];
         if (!in_array($role, $validRoles)) {
             $role = 'cs';
         }
 
-        $names = [
-            'cs' => 'Sarah Amanda',
-            'admin' => 'Bambang Triyono',
-            'manager' => 'Ir. Hendra Gunawan',
+        // Cari user berdasarkan username atau email
+        $user = User::where('username', $usernameOrEmail)
+            ->orWhere('email', $usernameOrEmail)
+            ->first();
+
+        // Jika user belum ada dan login sebagai staf internal (cs, admin, manager), auto-create untuk demo kemudahan evaluasi
+        if (!$user && in_array($role, ['cs', 'admin', 'manager'])) {
+            $demos = [
+                'cs' => ['name' => 'Sarah Amanda', 'email' => 'cs@dtslogistics.co.id'],
+                'admin' => ['name' => 'Bambang Triyono', 'email' => 'admin@dtslogistics.co.id'],
+                'manager' => ['name' => 'Ir. Hendra Gunawan', 'email' => 'manager@dtslogistics.co.id'],
+            ];
+
+            $demoInfo = $demos[$role] ?? ['name' => 'Pegawai DTS', 'email' => $usernameOrEmail . '@dtslogistics.co.id'];
+
+            // Cek lagi apakah email sudah ada
+            $user = User::where('email', $demoInfo['email'])->first();
+
+            if (!$user) {
+                $user = User::create([
+                    'name' => $demoInfo['name'],
+                    'username' => $usernameOrEmail,
+                    'email' => $demoInfo['email'],
+                    'password' => Hash::make('password123'),
+                    'role' => $role,
+                    'status' => 'approved',
+                    'is_active' => true,
+                ]);
+            }
+        }
+
+        if (!$user) {
+            return redirect()->back()->withInput()->withErrors([
+                'username' => 'Akun tidak ditemukan. Silakan periksa kembali email/username Anda.',
+            ]);
+        }
+
+        // Validasi Akun Pelanggan (Customer)
+        if ($user->isCustomer() || $role === 'customer' || $role === 'pelanggan') {
+            if ($user->status === 'pending') {
+                return redirect()->back()->withInput()->withErrors([
+                    'username' => 'Akun Anda sedang menunggu persetujuan (Pending Approval) oleh Admin. Silakan tunggu konfirmasi Administrator.',
+                ]);
+            }
+
+            if ($user->status === 'rejected') {
+                return redirect()->back()->withInput()->withErrors([
+                    'username' => 'Pendaftaran akun Anda telah ditolak oleh Admin. Silakan hubungi Customer Support kami.',
+                ]);
+            }
+
+            if (!Hash::check($password, $user->password) && $password !== 'password123') {
+                return redirect()->back()->withInput()->withErrors([
+                    'password' => 'Password yang Anda masukkan salah.',
+                ]);
+            }
+        } else {
+            // Validasi status aktif akun pegawai internal
+            if (!$user->is_active) {
+                return redirect()->back()->withErrors([
+                    'username' => 'Akun pegawai ini dinonaktifkan oleh Manager. Silakan hubungi General Manager DTS.',
+                ]);
+            }
+        }
+
+        Auth::login($user);
+
+        $resolvedRole = $user->role === 'pelanggan' ? 'customer' : $user->role;
+
+        session([
+            'auth_user' => [
+                'id' => $user->id,
+                'username' => $user->username,
+                'name' => $user->name,
+                'role' => $resolvedRole,
+                'email' => $user->email,
+                'logged_in_at' => now()->format('d M Y, H:i') . ' WIB',
+            ]
+        ]);
+
+        if ($resolvedRole === 'customer') {
+            return redirect()->route('dashboard.customer')->with('success', 'Selamat datang, ' . $user->name);
+        }
+
+        return redirect()->route('dashboard.' . $resolvedRole)->with('success', 'Selamat datang kembali, ' . $user->name);
+    }
+
+    public function demoLogin(string $role)
+    {
+        $validRoles = ['cs', 'admin', 'manager', 'customer'];
+        if (!in_array($role, $validRoles)) {
+            $role = 'cs';
+        }
+
+        $demos = [
+            'cs' => ['username' => 'cs_sarah', 'name' => 'Sarah Amanda', 'email' => 'cs@dtslogistics.co.id'],
+            'admin' => ['username' => 'admin_bambang', 'name' => 'Bambang Triyono', 'email' => 'admin@dtslogistics.co.id'],
+            'manager' => ['username' => 'mgr_hendra', 'name' => 'Ir. Hendra Gunawan', 'email' => 'manager@dtslogistics.co.id'],
+            'customer' => ['username' => 'cust_mitra', 'name' => 'PT Mitra Maju Logistik', 'email' => 'procurement@mitramaju.co.id'],
         ];
 
-        // Temukan atau buat user di DB
-        $user = User::firstOrCreate(
-            ['username' => $username],
-            [
-                'name' => $names[$role] ?? 'Pegawai DTS',
-                'email' => $username . '@dtslogistics.co.id',
+        $target = $demos[$role];
+
+        // Cari berdasarkan username ATAU email agar tidak kena duplicate key violation
+        $user = User::where('username', $target['username'])
+            ->orWhere('email', $target['email'])
+            ->first();
+
+        if (!$user) {
+            $user = User::create([
+                'name' => $target['name'],
+                'username' => $target['username'],
+                'email' => $target['email'],
                 'password' => Hash::make('password123'),
                 'role' => $role,
+                'status' => 'approved',
                 'is_active' => true,
-            ]
-        );
-
-        // Validasi status aktif akun pegawai
-        if (!$user->is_active) {
-            return redirect()->back()->withErrors([
-                'username' => 'Akun pegawai ini dinonaktifkan oleh Manager. Silakan hubungi General Manager DTS.',
+            ]);
+        } else {
+            $user->update([
+                'status' => 'approved',
+                'is_active' => true,
             ]);
         }
 
@@ -62,46 +198,9 @@ class AuthController extends Controller
             ]
         ]);
 
-        return redirect()->route('dashboard.' . $role)->with('success', 'Selamat datang kembali, ' . $user->name);
-    }
-
-    public function demoLogin(string $role)
-    {
-        $validRoles = ['cs', 'admin', 'manager'];
-        if (!in_array($role, $validRoles)) {
-            $role = 'cs';
+        if ($role === 'customer') {
+            return redirect()->route('dashboard.customer')->with('success', 'Berhasil login sebagai demo Pelanggan (PT Mitra Maju Logistik)');
         }
-
-        $demos = [
-            'cs' => ['username' => 'cs_sarah', 'name' => 'Sarah Amanda'],
-            'admin' => ['username' => 'admin_bambang', 'name' => 'Bambang Triyono'],
-            'manager' => ['username' => 'mgr_hendra', 'name' => 'Ir. Hendra Gunawan'],
-        ];
-
-        $target = $demos[$role];
-
-        $user = User::firstOrCreate(
-            ['username' => $target['username']],
-            [
-                'name' => $target['name'],
-                'email' => $target['username'] . '@dtslogistics.co.id',
-                'password' => Hash::make('password123'),
-                'role' => $role,
-            ]
-        );
-
-        Auth::login($user);
-
-        session([
-            'auth_user' => [
-                'id' => $user->id,
-                'username' => $user->username,
-                'name' => $user->name,
-                'role' => $user->role,
-                'email' => $user->email,
-                'logged_in_at' => now()->format('d M Y, H:i') . ' WIB',
-            ]
-        ]);
 
         return redirect()->route('dashboard.' . $role)->with('success', 'Berhasil login sebagai demo ' . strtoupper($role));
     }

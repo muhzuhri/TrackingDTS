@@ -75,6 +75,9 @@ class StoreBookingRequest extends FormRequest
             'tanggal_jatuh_tempo'  => 'nullable|date',
 
             'no_po_pelanggan'      => 'nullable|string|max:100',
+            'nomor_penawaran'      => 'nullable|string|max:100',
+            'invoice_bill_to'      => 'required|in:pengirim,penerima,vendor',
+            'customer_order_id'    => 'nullable|integer',
             'no_invoice_pelanggan' => 'nullable|string|max:100',
             'no_faktur_pajak'      => 'nullable|string|max:100',
             'fasilitas_ftz'        => 'nullable|boolean',

@@ -12,7 +12,7 @@
     selectedItem: null,
     activeBookingDetail: null,
 
-    /* â”€â”€ Alpine state untuk form ubah data â”€â”€ */
+    /* ── Alpine state untuk form ubah data ── */
     modaLayanan: 'Darat (Land Freight) - Min. 100 Kg',
     isVendor: false,
     withContainer: false,
@@ -20,10 +20,45 @@
     jasaDokumen: 0,
     fasilitasFtz: true,
     persenPpn: 11,
+    pengirimAlamat: '',
+    penerimaAlamat: '',
 
     get isFcl() { return this.modaLayanan === 'Laut FCL (Full Container)'; },
 
-    openProcessModal(item) {
+    getChangedFields(item) {
+        if (!item || !item.changed_fields) return [];
+        let cf = item.changed_fields;
+        if (typeof cf === 'string') {
+            try { cf = JSON.parse(cf); } catch (e) { cf = []; }
+        }
+        return Array.isArray(cf) ? cf : [];
+    },
+
+    normalizeItem(item) {
+        if (!item) return null;
+        let cf = item.changed_fields;
+        if (typeof cf === 'string') {
+            try { cf = JSON.parse(cf); } catch (e) { cf = []; }
+        }
+        item.changed_fields = Array.isArray(cf) ? cf : [];
+
+        let prev = item.previous_data;
+        if (typeof prev === 'string') {
+            try { prev = JSON.parse(prev); } catch (e) { prev = null; }
+        }
+        item.previous_data = prev && typeof prev === 'object' ? prev : null;
+
+        let prop = item.proposed_data;
+        if (typeof prop === 'string') {
+            try { prop = JSON.parse(prop); } catch (e) { prop = null; }
+        }
+        item.proposed_data = prop && typeof prop === 'object' ? prop : null;
+
+        return item;
+    },
+
+    openProcessModal(rawItem) {
+        const item = this.normalizeItem(rawItem);
         this.selectedItem = item;
         this.activeBookingDetail = item ? item.shipment : null;
         this.showBookingDetail = true;
@@ -36,10 +71,16 @@
             this.jasaDokumen = parseFloat(item.shipment.jasa_dokumen) || 0;
             this.fasilitasFtz = !!item.shipment.fasilitas_ftz;
             this.persenPpn = parseFloat(item.shipment.persen_ppn) || 11;
+            this.pengirimAlamat = item.shipment.pengirim_alamat || '';
+            this.penerimaAlamat = item.shipment.penerima_alamat || '';
+        } else {
+            this.pengirimAlamat = '';
+            this.penerimaAlamat = '';
         }
         this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
     },
-    openDetailModal(item) {
+    openDetailModal(rawItem) {
+        const item = this.normalizeItem(rawItem);
         this.selectedItem = item;
         this.activeBookingDetail = item ? item.shipment : null;
         this.detailModalOpen = true;
@@ -328,7 +369,7 @@
                         <span class="text-[11px] font-semibold" x-text="showBookingDetail ? 'Sembunyikan â–²' : 'Tampilkan â–¼'"></span>
                     </button>
                     <div x-show="showBookingDetail" class="p-4">
-                        @include('partials.detail-booking', ['var' => 'activeBookingDetail'])
+                @include('partials.detail-booking', ['var' => 'activeBookingDetail'])
                     </div>
                 </div>
 
@@ -385,8 +426,8 @@
                                             <div class="sm:col-span-2">
                                                 <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Lengkap Pengirim</label>
                                                 <textarea name="pengirim_alamat" rows="2"
-                                                          class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                                                          x-effect="$el.value = selectedItem && selectedItem.shipment ? (selectedItem.shipment.pengirim_alamat || '') : ''></textarea>
+                                                           x-model="pengirimAlamat"
+                                                           class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
                                             </div>
                                             <div>
                                                 <label class="block text-xs font-bold text-slate-700 mb-1">Provinsi Pengirim</label>
@@ -449,8 +490,8 @@
                                             <div class="sm:col-span-2">
                                                 <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Lengkap Penerima</label>
                                                 <textarea name="penerima_alamat" rows="2"
-                                                          class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-                                                          x-effect="$el.value = selectedItem && selectedItem.shipment ? (selectedItem.shipment.penerima_alamat || '') : ''></textarea>
+                                                           x-model="penerimaAlamat"
+                                                           class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
                                             </div>
                                             <div>
                                                 <label class="block text-xs font-bold text-slate-700 mb-1">Provinsi Penerima</label>
@@ -941,6 +982,36 @@
                         <p class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 mt-0.5" x-text="selectedItem && selectedItem.manager_notes ? selectedItem.manager_notes : 'Menunggu keputusan Manager.'"></p>
                     </div>
                 </div>
+
+                <!-- Tabel Perubahan Data (changed_fields) jika ada -->
+                <template x-if="selectedItem && Array.isArray(getChangedFields(selectedItem)) && getChangedFields(selectedItem).length > 0">
+                    <div class="space-y-1.5 pt-2">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                            <i data-lucide="list" class="w-3.5 h-3.5 text-indigo-600"></i>
+                            Rincian Parameter Yang Diusulkan / Diubah:
+                        </h4>
+                        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-700 border-b border-slate-200 uppercase text-[10px]">
+                                    <tr>
+                                        <th class="py-2 px-3">Parameter</th>
+                                        <th class="py-2 px-3 text-rose-700">Data Sebelumnya</th>
+                                        <th class="py-2 px-3 text-emerald-700">Data Baru / Usulan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <template x-for="(df, idx) in getChangedFields(selectedItem)" :key="idx">
+                                        <tr>
+                                            <td class="py-2 px-3 font-semibold text-slate-800" x-text="df.label || df.field || '-'"></td>
+                                            <td class="py-2 px-3 text-rose-700 font-mono" x-text="df.old ?? '-'"></td>
+                                            <td class="py-2 px-3 text-emerald-700 font-bold font-mono" x-text="df.new ?? '-'"></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </template>
 
                 @include('partials.detail-booking', ['var' => 'activeBookingDetail'])
             </div>

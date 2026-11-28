@@ -320,6 +320,147 @@ class AdminController extends Controller
     }
 
     /**
+     * Menu: Verifikasi & Review Dokumen Commercial Invoice Sebelum Terbit.
+     */
+    public function invoiceApprovals(Request $request): View
+    {
+        $status = $request->input('status', 'pending_admin');
+        $search = $request->input('search');
+
+        $query = Shipment::with(['payment', 'creator', 'items']);
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('no_resi', 'like', "%{$search}%")
+                  ->orWhere('pengirim_nama', 'like', "%{$search}%")
+                  ->orWhere('penerima_nama', 'like', "%{$search}%")
+                  ->orWhere('vendor_nama', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status && $status !== 'all') {
+            $query->where('invoice_status', $status);
+        }
+
+        $shipments = $query->orderBy('created_at', 'desc')->paginate(15);
+
+        $pendingAdminCount = Shipment::where('invoice_status', 'pending_admin')->count();
+        $pendingManagerCount = Shipment::where('invoice_status', 'pending_manager')->count();
+        $approvedCount = Shipment::where('invoice_status', 'approved')->count();
+        $rejectedCount = Shipment::where('invoice_status', 'rejected')->count();
+
+        return view('admin.invoices.approvals', compact(
+            'shipments',
+            'status',
+            'search',
+            'pendingAdminCount',
+            'pendingManagerCount',
+            'approvedCount',
+            'rejectedCount'
+        ));
+    }
+
+    /**
+     * Admin Review & Eskalasi Invoice ke Manager untuk Persetujuan Akhir.
+     */
+    public function forwardInvoiceToManager(Request $request, int $id): RedirectResponse
+    {
+        $shipment = Shipment::findOrFail($id);
+        $notes = $request->input('admin_notes', 'Telah diverifikasi Admin Operasional. Rincian tarif dan entitas tagihan sesuai.');
+
+        $shipment->update([
+            'invoice_status' => 'pending_manager',
+            'invoice_admin_notes' => $notes,
+        ]);
+
+        return redirect()->back()->with('success', "Dokumen Invoice untuk Resi {$shipment->no_resi} berhasil direview dan diteruskan ke General Manager untuk persetujuan akhir!");
+    }
+
+    /**
+     * Admin Menolak / Meminta Revisi Invoice.
+     */
+    public function rejectInvoiceByAdmin(Request $request, int $id): RedirectResponse
+    {
+        $request->validate(['notes' => 'required|string|max:1000']);
+        $shipment = Shipment::findOrFail($id);
+
+        $shipment->update([
+            'invoice_status' => 'rejected',
+            'invoice_admin_notes' => $request->input('notes'),
+        ]);
+
+        return redirect()->back()->with('success', "Penerbitan Invoice untuk Resi {$shipment->no_resi} ditolak dengan catatan revisi.");
+    }
+
+    /**
+     * Menu: Persetujuan Pendaftaran Akun Pelanggan (Customer Approvals).
+     */
+    public function customerApprovals(Request $request): View
+    {
+        $status = $request->input('status', 'all');
+        $search = $request->input('search');
+
+        $query = \App\Models\User::whereIn('role', ['customer', 'pelanggan']);
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('username', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status && $status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        $customers = $query->orderBy('created_at', 'desc')->paginate(15);
+
+        $pendingCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'pending')->count();
+        $approvedCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'approved')->count();
+        $rejectedCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'rejected')->count();
+        $totalCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->count();
+
+        return view('admin.customer-approvals.customer-approvals', compact(
+            'customers',
+            'pendingCount',
+            'approvedCount',
+            'rejectedCount',
+            'totalCount',
+            'status',
+            'search'
+        ));
+    }
+
+    /**
+     * Setujui pendaftaran akun Pelanggan.
+     */
+    public function approveCustomer(int $id): RedirectResponse
+    {
+        $user = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->findOrFail($id);
+        $user->update([
+            'status' => 'approved',
+            'is_active' => true,
+        ]);
+
+        return redirect()->back()->with('success', "Akun pelanggan {$user->name} ({$user->email}) berhasil disetujui! Pelanggan kini dapat login dan membuat pesanan.");
+    }
+
+    /**
+     * Tolak pendaftaran akun Pelanggan.
+     */
+    public function rejectCustomer(int $id): RedirectResponse
+    {
+        $user = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->findOrFail($id);
+        $user->update([
+            'status' => 'rejected',
+            'is_active' => false,
+        ]);
+
+        return redirect()->back()->with('success', "Pendaftaran akun pelanggan {$user->name} ({$user->email}) telah ditolak.");
+    }
+
+    /**
      * Validasi staf aktif & layani berkas dokumen dari disk privat (fallback disk publik untuk arsip lama).
      */
     protected function serveDocument(ShipmentDocument $document, bool $download)

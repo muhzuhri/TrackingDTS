@@ -29,6 +29,20 @@
         {{-- Hidden field: tanggal rencana = hari ini --}}
         <input type="hidden" name="tanggal_rencana" value="{{ date('Y-m-d') }}">
 
+        @if(isset($prefillOrder) && $prefillOrder)
+            <input type="hidden" name="customer_order_id" value="{{ $prefillOrder->id }}">
+            <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-center justify-between shadow-2xs">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-blue-600 shrink-0"></i>
+                    <div>
+                        <span class="font-bold">Memproses Pengajuan Pelanggan:</span>
+                        <span>PO <strong>{{ $prefillOrder->nomor_po }}</strong> dari <strong>{{ $prefillOrder->user->name }}</strong></span>
+                    </div>
+                </div>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">Pre-filled Otomatis</span>
+            </div>
+        @endif
+
         {{-- Tampilkan Error Validasi --}}
         @if (isset($errors) && $errors->any())
         <div class="bg-rose-50 border border-rose-300 rounded-xl p-4 flex gap-3">

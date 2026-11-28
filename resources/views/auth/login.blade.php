@@ -21,6 +21,8 @@
                 this.username = 'admin_bambang';
             } else if (role === 'manager') {
                 this.username = 'mgr_hendra';
+            } else if (role === 'customer') {
+                this.username = 'procurement@mitramaju.co.id';
             }
         }
       }">
@@ -94,11 +96,18 @@
                     <p class="text-sm text-slate-500 mt-1">Silakan pilih peran dan masukkan kredensial akun Anda.</p>
                 </div>
 
-                <!-- Alert Logout jika ada -->
+                <!-- Alert Notifikasi jika ada -->
                 @if(session('info'))
                     <div class="p-3.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-center gap-2">
                         <i data-lucide="info" class="w-4 h-4 text-blue-600"></i>
                         <span>{{ session('info') }}</span>
+                    </div>
+                @endif
+
+                @if(session('success'))
+                    <div class="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                        <span>{{ session('success') }}</span>
                     </div>
                 @endif
 
@@ -109,12 +118,12 @@
                     </div>
                 @endif
 
-                <!-- Pilihan 3 Tombol Demo Cepat (CS, Admin, Manager) -->
+                <!-- Pilihan 4 Tombol Demo Cepat (CS, Admin, Manager, Pelanggan) -->
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
                         Pilih Aktor Demo (Klik Cepat Untuk Uji Coba):
                     </label>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <!-- CS -->
                         <button type="button" 
                                 @click="setDemo('cs')"
@@ -143,6 +152,16 @@
                             <i data-lucide="user-cog" class="w-4 h-4 mx-auto mb-1 text-emerald-600"></i>
                             <span class="block text-xs font-bold">Manager</span>
                             <span class="block text-[10px] text-slate-500 truncate">Hendra G.</span>
+                        </button>
+
+                        <!-- Pelanggan / Customer -->
+                        <button type="button" 
+                                @click="setDemo('customer')"
+                                :class="selectedRole === 'customer' ? 'border-amber-600 bg-amber-50 text-amber-800 ring-2 ring-amber-600/20' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
+                                class="p-2.5 rounded-lg border text-center transition-all cursor-pointer">
+                            <i data-lucide="building-2" class="w-4 h-4 mx-auto mb-1 text-amber-600"></i>
+                            <span class="block text-xs font-bold">Pelanggan</span>
+                            <span class="block text-[10px] text-slate-500 truncate">PT Mitra</span>
                         </button>
                     </div>
                 </div>
@@ -201,13 +220,24 @@
                 <!-- One-click bypass links for test ease -->
                 <div class="text-center pt-2">
                     <p class="text-xs text-slate-400">Atau langsung buka dashboard:</p>
-                    <div class="flex items-center justify-center gap-4 mt-1.5 text-xs">
-                        <a href="{{ route('login.demo', 'cs') }}" class="font-semibold text-blue-600 hover:underline">Dashboard CS</a>
+                    <div class="flex flex-wrap items-center justify-center gap-3 mt-1.5 text-xs">
+                        <a href="{{ route('login.demo', 'cs') }}" class="font-semibold text-blue-600 hover:underline">CS</a>
                         <span class="text-slate-300">•</span>
-                        <a href="{{ route('login.demo', 'admin') }}" class="font-semibold text-indigo-600 hover:underline">Dashboard Admin</a>
+                        <a href="{{ route('login.demo', 'admin') }}" class="font-semibold text-indigo-600 hover:underline">Admin</a>
                         <span class="text-slate-300">•</span>
-                        <a href="{{ route('login.demo', 'manager') }}" class="font-semibold text-emerald-600 hover:underline">Dashboard Manager</a>
+                        <a href="{{ route('login.demo', 'manager') }}" class="font-semibold text-emerald-600 hover:underline">Manager</a>
+                        <span class="text-slate-300">•</span>
+                        <a href="{{ route('login.demo', 'customer') }}" class="font-semibold text-amber-600 hover:underline">Pelanggan</a>
                     </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-200 text-center">
+                    <p class="text-xs text-slate-600">
+                        Belum punya akun Pelanggan? 
+                        <a href="{{ route('register') }}" class="font-semibold text-blue-600 hover:text-blue-700 underline">
+                            Daftar Akun Baru di Sini
+                        </a>
+                    </p>
                 </div>
 
             </div>

@@ -42,6 +42,23 @@
         @endif
     </a>
 
+    <!-- Persetujuan Dokumen Invoice -->
+    <a href="{{ route('dashboard.manager.invoice-approvals') }}"
+       class="flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.invoice-approvals*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+        <div class="flex items-center gap-3">
+            <i data-lucide="file-check" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.invoice-approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+            <span>Persetujuan Invoice</span>
+        </div>
+        @php
+            $mgrPendingInvoiceCount = \App\Models\Shipment::where('invoice_status', 'pending_manager')->count();
+        @endphp
+        @if($mgrPendingInvoiceCount > 0)
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
+                {{ $mgrPendingInvoiceCount }}
+            </span>
+        @endif
+    </a>
+
     <div class="pt-4 px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
         Administrasi Sistem
     </div>

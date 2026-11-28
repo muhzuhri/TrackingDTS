@@ -26,6 +26,14 @@
             logModalOpen: false,
             activeShipment: null,
 
+            parseDiffs(fields) {
+                if (!fields) return [];
+                if (typeof fields === 'string') {
+                    try { fields = JSON.parse(fields); } catch(e) { return []; }
+                }
+                return Array.isArray(fields) ? fields : [];
+            },
+
             initModalListener() {
                 window.addEventListener('dts-modal', (e) => {
                     const { type, shipment } = e.detail || {};
@@ -225,7 +233,7 @@
                             </div>
 
                             <!-- Apa Yang Diubah -->
-                            <template x-if="rev.changed_fields && rev.changed_fields.length > 0">
+                            <template x-if="parseDiffs(rev.changed_fields).length > 0">
                                 <div class="border border-slate-200 rounded-lg overflow-hidden">
                                     <table class="w-full text-left text-[11px]">
                                         <thead class="bg-slate-100 text-slate-700 font-bold text-[10px] uppercase">
@@ -236,7 +244,7 @@
                                             </tr>
                                         </thead>
                                         <tbody class="divide-y divide-slate-100">
-                                            <template x-for="(df, dIdx) in rev.changed_fields" :key="dIdx">
+                                            <template x-for="(df, dIdx) in parseDiffs(rev.changed_fields)" :key="dIdx">
                                                 <tr>
                                                     <td class="py-1.5 px-2.5 font-semibold text-slate-800" x-text="df.label"></td>
                                                     <td class="py-1.5 px-2.5 text-rose-700 line-through" x-text="df.old"></td>
@@ -329,7 +337,7 @@
                             <p class="italic text-slate-500" x-text="'Alasan CS: &ldquo;' + rev.cs_message + '&rdquo;'"></p>
                         </div>
 
-                        <template x-if="rev.changed_fields && rev.changed_fields.length > 0">
+                        <template x-if="parseDiffs(rev.changed_fields).length > 0">
                             <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
                                 <table class="w-full text-left text-[11px]">
                                     <thead class="bg-slate-100 text-slate-700 text-[10px] uppercase">
@@ -340,7 +348,7 @@
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
-                                        <template x-for="(df, dIdx) in rev.changed_fields" :key="dIdx">
+                                        <template x-for="(df, dIdx) in parseDiffs(rev.changed_fields)" :key="dIdx">
                                             <tr>
                                                 <td class="py-1.5 px-2.5 font-semibold" x-text="df.label"></td>
                                                 <td class="py-1.5 px-2.5 text-rose-700" x-text="df.old"></td>

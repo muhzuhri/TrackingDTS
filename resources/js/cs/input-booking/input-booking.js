@@ -18,6 +18,7 @@ export function bookingApp() {
 
     return {
         isVendor: false,
+        invoiceBillTo: 'pengirim',
         isBatamLocal: false,
         zonaBatam: '',
         batamZonesConfig: config.batamZonesConfig || {},

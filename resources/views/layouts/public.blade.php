@@ -201,13 +201,13 @@
         </div>
     </footer>
 
-    <!-- Floating WhatsApp Button (Pojok Kanan Bawah) -->
-    <a href="https://wa.me/628117700889?text=Halo%20PT%20DTS%20Batam,%20saya%20ingin%20konsultasi%20pengiriman%20kargo%20logistik"
+    <!-- Floating Email Consultation Button (Pojok Kanan Bawah - Langsung ke Gmail Web Compose) -->
+    <a href="https://mail.google.com/mail/?view=cm&fs=1&to=sales@dinamiktransindo.com&su=Konsultasi%20Pengiriman%20Kargo%20Logistik%20DTS"
        target="_blank"
        rel="noopener noreferrer"
-       class="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all text-sm font-semibold border border-emerald-500/50 group">
-        <i data-lucide="message-circle" class="w-5 h-5"></i>
-        <span class="hidden sm:inline">Konsultasi WhatsApp</span>
+       class="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all text-sm font-semibold border border-blue-500/50 group">
+        <i data-lucide="mail" class="w-5 h-5"></i>
+        <span class="hidden sm:inline">Konsultasi Email (Gmail)</span>
     </a>
 
     <!-- Keyboard Listener 'dtsadmin' Script -->

@@ -39,12 +39,49 @@ class CsController extends Controller
     /**
      * Menu 2: Tampilkan Formulir Input Booking Baru.
      */
-    public function createBooking(): View
+    public function createBooking(Request $request): View
     {
         $nextResi = $this->shipmentService->generateNoResi();
         $provincesList = config('wilayah.provinces', []);
 
-        return view('cs.input-booking.input-booking', compact('nextResi', 'provincesList'));
+        $prefillOrder = null;
+        if ($request->has('from_order')) {
+            $prefillOrder = \App\Models\CustomerOrder::with('user')->find($request->input('from_order'));
+        }
+
+        return view('cs.input-booking.input-booking', compact('nextResi', 'provincesList', 'prefillOrder'));
+    }
+
+    /**
+     * Menu: Daftar Pengajuan dari Pelanggan.
+     */
+    public function customerOrders(Request $request): View
+    {
+        $status = $request->input('status', 'all');
+        $search = $request->input('search');
+
+        $query = \App\Models\CustomerOrder::with(['user', 'shipment']);
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_penawaran', 'like', "%{$search}%")
+                  ->orWhere('nomor_po', 'like', "%{$search}%")
+                  ->orWhere('penerima_nama', 'like', "%{$search}%")
+                  ->orWhereHas('user', function ($uq) use ($search) {
+                      $uq->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($status && $status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        $orders = $query->orderBy('created_at', 'desc')->paginate(15);
+        $pendingCount = \App\Models\CustomerOrder::where('status', 'menunggu_cs')->count();
+        $totalCount = \App\Models\CustomerOrder::count();
+
+        return view('cs.customer-orders.customer-orders', compact('orders', 'pendingCount', 'totalCount', 'status', 'search'));
     }
 
     /**

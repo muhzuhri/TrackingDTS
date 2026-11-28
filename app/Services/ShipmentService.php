@@ -224,7 +224,10 @@ class ShipmentService
                 'dest_lat'             => $destLat,
                 'dest_lng'             => $destLng,
 
-                'is_vendor'            => filter_var($data['is_vendor'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                'invoice_bill_to'      => $data['invoice_bill_to'] ?? ($data['is_vendor'] ? 'vendor' : 'pengirim'),
+                'invoice_status'       => 'pending_admin',
+
+                'is_vendor'            => filter_var($data['is_vendor'] ?? false, FILTER_VALIDATE_BOOLEAN) || (($data['invoice_bill_to'] ?? '') === 'vendor'),
                 'is_batam_local'       => $isBatamLocal,
                 'zona_batam'           => $zonaBatam,
                 'vendor_nama'          => $data['vendor_nama'] ?? null,
@@ -239,6 +242,7 @@ class ShipmentService
                 'vendor_kodepos'       => $data['vendor_kodepos'] ?? null,
 
                 'no_po_pelanggan'      => $data['no_po_pelanggan'] ?? null,
+                'nomor_penawaran'      => $data['nomor_penawaran'] ?? null,
                 'no_invoice_pelanggan' => $data['no_invoice_pelanggan'] ?? null,
 
                 'moda_layanan'         => $data['moda_layanan'],
@@ -305,6 +309,14 @@ class ShipmentService
                 'keterangan'  => 'Order pendaftaran kargo B2B resmi berhasil dibuat oleh Customer Service.',
                 'updated_by'  => $actorName ?: session('auth_user.name', 'Sarah Amanda'),
             ]);
+
+            // Jika dibuat dari pengajuan order pelanggan, kaitkan shipment_id & perbarui status
+            if (!empty($data['customer_order_id'])) {
+                \App\Models\CustomerOrder::where('id', $data['customer_order_id'])->update([
+                    'shipment_id' => $shipment->id,
+                    'status'      => 'booking_dibuat',
+                ]);
+            }
 
             return $shipment;
         });

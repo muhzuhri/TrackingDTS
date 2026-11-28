@@ -12,7 +12,28 @@
     selectedApproval: null,
     activeBookingDetail: null,
     managerNote: '',
-    openReviewModal(item) {
+
+    getChangedFields(item) {
+        if (!item || !item.changed_fields) return [];
+        let cf = item.changed_fields;
+        if (typeof cf === 'string') {
+            try { cf = JSON.parse(cf); } catch (e) { cf = []; }
+        }
+        return Array.isArray(cf) ? cf : [];
+    },
+
+    normalizeItem(item) {
+        if (!item) return null;
+        let cf = item.changed_fields;
+        if (typeof cf === 'string') {
+            try { cf = JSON.parse(cf); } catch (e) { cf = []; }
+        }
+        item.changed_fields = Array.isArray(cf) ? cf : [];
+        return item;
+    },
+
+    openReviewModal(rawItem) {
+        const item = this.normalizeItem(rawItem);
         this.selectedApproval = item;
         this.activeBookingDetail = item ? item.shipment : null;
         this.showBookingDetail = true;
@@ -20,7 +41,8 @@
         this.reviewModalOpen = true;
         this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
     },
-    openRejectModal(item) {
+    openRejectModal(rawItem) {
+        const item = this.normalizeItem(rawItem);
         this.selectedApproval = item;
         this.activeBookingDetail = item ? item.shipment : null;
         this.managerNote = '';
@@ -345,7 +367,7 @@
                             <span class="text-slate-400 text-[11px]">Audit Berjenjang</span>
                         </div>
 
-                        <template x-if="selectedApproval.changed_fields && selectedApproval.changed_fields.length > 0">
+                        <template x-if="getChangedFields(selectedApproval).length > 0">
                             <div class="overflow-x-auto border border-emerald-200 rounded-xl">
                                 <table class="w-full text-left text-xs">
                                     <thead class="bg-emerald-50 border-b border-emerald-200 text-emerald-950 font-bold uppercase text-[10px]">
@@ -356,11 +378,11 @@
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-200 bg-white">
-                                        <template x-for="(df, dIdx) in selectedApproval.changed_fields" :key="dIdx">
+                                        <template x-for="(df, dIdx) in getChangedFields(selectedApproval)" :key="dIdx">
                                             <tr>
-                                                <td class="py-2 px-3 font-semibold text-slate-800" x-text="df.label"></td>
-                                                <td class="py-2 px-3 text-rose-700 font-mono bg-rose-50/30" x-text="df.old"></td>
-                                                <td class="py-2 px-3 font-bold text-emerald-700 font-mono bg-emerald-50/30" x-text="df.new"></td>
+                                                <td class="py-2 px-3 font-semibold text-slate-800" x-text="df.label || df.field || '-'"></td>
+                                                <td class="py-2 px-3 text-rose-700 font-mono bg-rose-50/30" x-text="df.old ?? '-'"></td>
+                                                <td class="py-2 px-3 font-bold text-emerald-700 font-mono bg-emerald-50/30" x-text="df.new ?? '-'"></td>
                                             </tr>
                                         </template>
                                     </tbody>
@@ -368,7 +390,7 @@
                             </div>
                         </template>
 
-                        <template x-if="!selectedApproval.changed_fields || selectedApproval.changed_fields.length === 0">
+                        <template x-if="getChangedFields(selectedApproval).length === 0">
                             <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600">
                                 Usulan perubahan telah direkam pada draft admin (Tarif: <strong x-text="selectedApproval.proposed_data && selectedApproval.proposed_data.total_tarif ? window.dtsFmtRp(selectedApproval.proposed_data.total_tarif) : '-'"></strong>).
                             </div>

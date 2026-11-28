@@ -56,11 +56,12 @@
                     </div>
 
                     <div class="mt-6 pt-4 border-t border-slate-100">
-                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $office['whatsapp']) }}" 
+                        <a href="https://mail.google.com/mail/?view=cm&fs=1&to=sales@dinamiktransindo.com&su={{ urlencode('Konsultasi Logistik - ' . $office['name']) }}" 
                            target="_blank"
-                           class="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors">
-                            <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
-                            <span>Chat Lokasi Ini</span>
+                           rel="noopener noreferrer"
+                           class="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors">
+                            <i data-lucide="mail" class="w-3.5 h-3.5 text-blue-600"></i>
+                            <span>Hubungi via Gmail</span>
                         </a>
                     </div>
                 </div>

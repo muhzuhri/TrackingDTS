@@ -227,14 +227,14 @@
         <table>
             <tr>
                 <td style="width: 70px; vertical-align: top;">
-                    <img src="{{ asset('images/logo-dts.png') }}" class="logo-img" alt="Logo DTS">
+                    <img src="{{ asset('images/logo-dts.png') }}" class="logo-img" alt="Logo DINAMIK TRANSINDO SOLUSI">
                 </td>
                 <td style="padding-left: 10px; vertical-align: top;">
                     <div class="company-name">PT. DINAMIK TRANSINDO SOLUSI</div>
                     <div class="company-sub">
-                        Freight Forwarding, Multimodal Logistics & PPJK Batam FTZ<br>
-                        Kawasan Industri Batu Ampar Blok C No. 12-14, Kota Batam, Kepri<br>
-                        Telp: (0778) 458-9900 &bull; Fax: (0778) 458-9901 &bull; NPWP: 82.910.421.3-215.000
+                        Freight Forwarding, Intermodal Logistics & Customs Clearance Batam FTZ<br>
+                        Ruko Nasa Sentosa Blok C Nomor 16 RT. 000  Belian, Batam Kota, Kepulauan Riau<br>
+                        Telp: 081364449039 &bull; Email: sales@dinamiktransindo.com 
                     </div>
                 </td>
                 <td style="width: 200px; text-align: right; vertical-align: top; font-size: 9pt;">
@@ -360,7 +360,7 @@
         <!-- SYARAT & KETENTUAN PENGIRIMAN -->
         <div style="font-size: 7.5pt; color: #444; margin-top: 8px; line-height: 1.3;">
             <strong>KETENTUAN PENGIRIMAN:</strong><br>
-            1. Barang diangkut sesuai dengan perjanjian standar pengangkutan darat, laut, dan udara PT. DTS.<br>
+            1. Barang diangkut sesuai dengan perjanjian standar pengangkutan darat, laut, dan udara PT. DINAMIK TRANSINDO SOLUSI<br>
             2. Penerima wajib memeriksa kondisi fisik kargo sebelum menandatangani bukti terima barang.<br>
             3. Klaim kerusakan/kekurangan barang wajib dicatat pada surat jalan ini saat serah terima di lokasi tujuan.
         </div>

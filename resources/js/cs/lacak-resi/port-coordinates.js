@@ -108,26 +108,8 @@ export function createFlightArc(p0, p1, numPoints = 40) {
 }
 
 export function createMaritimeRoute(p0, p1) {
-    const isBatamOrigin = Math.abs(p0[0] - 1.16) < 0.6 && Math.abs(p0[1] - 104.0) < 0.6;
-    const isJavaDest = p1[0] < -5.0 && p1[1] > 105.0;
-
-    if (isBatamOrigin && isJavaDest) {
-        return [
-            p0,
-            [0.92, 104.32],
-            [0.25, 104.60],
-            [-0.45, 104.85],
-            [-1.75, 105.75],
-            [-3.10, 106.60],
-            [-4.80, 106.90],
-            [-5.85, 106.88],
-            p1,
-        ];
-    }
-
-    const midLat = (p0[0] + p1[0]) / 2 + 0.2;
-    const midLon = (p0[1] + p1[1]) / 2 + 0.3;
-    return [p0, [midLat, midLon], p1];
+    // Garis lurus langsung dari titik asal (Pin A) ke tujuan (Pin B)
+    return [p0, p1];
 }
 
 export function downsampleRouteCoords(coords, maxPoints = 1200) {

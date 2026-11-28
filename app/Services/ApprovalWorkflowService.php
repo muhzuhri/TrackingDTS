@@ -59,11 +59,13 @@ class ApprovalWorkflowService
         $shipment = Shipment::findOrFail($shipmentId);
         $requesterId = $this->shipmentService->resolveStaffUserId($csUserId, 'cs');
 
+        $cleanCsMessage = strip_tags(trim((string)($data['cs_message'] ?? '')));
+
         $changeRequest = ChangeRequest::create([
             'shipment_id'     => $shipment->id,
             'requested_by_cs' => $requesterId,
             'cs_request_type' => $data['cs_request_type'],
-            'cs_message'      => $data['cs_message'],
+            'cs_message'      => $cleanCsMessage,
             'status'          => 'pending_admin',
         ]);
 
@@ -109,7 +111,7 @@ class ApprovalWorkflowService
         $changeRequest->update([
             'reviewed_by_admin' => $resolvedAdminId,
             'reviewed_at'       => now(),
-            'admin_notes'       => $data['admin_notes'],
+            'admin_notes'       => strip_tags(trim((string)($data['admin_notes'] ?? ''))),
             'previous_data'     => $previousData,
             'proposed_data'     => $proposedData,
             'changed_fields'    => $changedFields,
@@ -146,7 +148,9 @@ class ApprovalWorkflowService
         $managerUser = User::find($resolvedManagerId);
         $resolvedManagerName = $actorName ?: session('auth_user.name', $managerUser ? $managerUser->name : 'General Manager');
 
-        return DB::transaction(function () use ($changeRequest, $managerNotes, $resolvedManagerId, $resolvedManagerName) {
+        $cleanManagerNotes = $managerNotes !== null ? strip_tags(trim((string)$managerNotes)) : null;
+
+        return DB::transaction(function () use ($changeRequest, $cleanManagerNotes, $resolvedManagerId, $resolvedManagerName) {
             $shipment = $changeRequest->shipment;
             $previousData = $shipment ? $shipment->toArray() : $changeRequest->previous_data;
 
@@ -167,7 +171,7 @@ class ApprovalWorkflowService
                     'changed_fields'      => $changedFields,
                     'approved_by_manager' => $resolvedManagerId,
                     'approved_at'         => now(),
-                    'manager_notes'       => $managerNotes ?: 'Disetujui untuk pembatalan kargo.',
+                    'manager_notes'       => $cleanManagerNotes ?: 'Disetujui untuk pembatalan kargo.',
                     'status'              => 'approved',
                 ]);
 
@@ -198,7 +202,7 @@ class ApprovalWorkflowService
                         . ' | Pemohon CS: ' . (optional($changeRequest->requester)->name ?? 'CS')
                         . ' | Pengubah Admin: ' . (optional($changeRequest->reviewer)->name ?? 'Admin')
                         . ($diffSummary ? ' | Detail Perubahan: ' . $diffSummary : '')
-                        . ($managerNotes ? ' | Catatan Manager: ' . $managerNotes : ''),
+                        . ($cleanManagerNotes ? ' | Catatan Manager: ' . $cleanManagerNotes : ''),
                     'updated_by'        => $resolvedManagerName . ' (Manager)',
                     'is_internal_audit' => true,
                 ]);
@@ -209,7 +213,7 @@ class ApprovalWorkflowService
                 'changed_fields'      => $changedFields,
                 'approved_by_manager' => $resolvedManagerId,
                 'approved_at'         => now(),
-                'manager_notes'       => $managerNotes ?: 'Disetujui dan diterapkan.',
+                'manager_notes'       => $cleanManagerNotes ?: 'Disetujui dan diterapkan.',
                 'status'              => 'approved',
             ]);
 
@@ -230,7 +234,7 @@ class ApprovalWorkflowService
         $changeRequest->update([
             'approved_by_manager' => $resolvedManagerId,
             'approved_at'         => now(),
-            'manager_notes'       => $managerNotes,
+            'manager_notes'       => strip_tags(trim((string)$managerNotes)),
             'status'              => 'rejected',
         ]);
 
@@ -328,54 +332,63 @@ class ApprovalWorkflowService
         $dpp = (float) ($data['dpp'] ?? ($tarifFreight + $jasaDokumen));
         $ppn = $fasilitasFtz ? 0.00 : (float) ($data['ppn'] ?? 0);
 
-        return [
-            'pengirim_nama'        => $data['pengirim_nama'] ?? $shipment->pengirim_nama,
-            'pengirim_telepon'     => $data['pengirim_telepon'] ?? $shipment->pengirim_telepon,
-            'pengirim_npwp'        => $data['pengirim_npwp'] ?? $shipment->pengirim_npwp,
-            'pengirim_pic'         => $data['pengirim_pic'] ?? $shipment->pengirim_pic,
-            'pengirim_alamat'      => $data['pengirim_alamat'] ?? $shipment->pengirim_alamat,
-            'pengirim_provinsi'    => $data['pengirim_provinsi'] ?? $shipment->pengirim_provinsi,
-            'pengirim_kota'        => $data['pengirim_kota'] ?? $shipment->pengirim_kota,
-            'pengirim_kecamatan'   => $data['pengirim_kecamatan'] ?? $shipment->pengirim_kecamatan,
-            'pengirim_kelurahan'   => $data['pengirim_kelurahan'] ?? $shipment->pengirim_kelurahan,
-            'pengirim_kodepos'     => $data['pengirim_kodepos'] ?? $shipment->pengirim_kodepos,
+        $cleanStr = function ($val, $fallback = null) {
+            $raw = $val !== null ? (string)$val : ($fallback !== null ? (string)$fallback : null);
+            if ($raw === null) {
+                return null;
+            }
+            $clean = trim(strip_tags($raw));
+            return $clean === '' ? null : $clean;
+        };
 
-            'penerima_nama'        => $data['penerima_nama'] ?? $shipment->penerima_nama,
-            'penerima_telepon'     => $data['penerima_telepon'] ?? $shipment->penerima_telepon,
-            'penerima_npwp'        => $data['penerima_npwp'] ?? $shipment->penerima_npwp,
-            'penerima_pic'         => $data['penerima_pic'] ?? $shipment->penerima_pic,
-            'penerima_alamat'      => $data['penerima_alamat'] ?? $shipment->penerima_alamat,
-            'penerima_provinsi'    => $data['penerima_provinsi'] ?? $shipment->penerima_provinsi,
-            'penerima_kota'        => $data['penerima_kota'] ?? $shipment->penerima_kota,
-            'penerima_kecamatan'   => $data['penerima_kecamatan'] ?? $shipment->penerima_kecamatan,
-            'penerima_kelurahan'   => $data['penerima_kelurahan'] ?? $shipment->penerima_kelurahan,
-            'penerima_kodepos'     => $data['penerima_kodepos'] ?? $shipment->penerima_kodepos,
+        return [
+            'pengirim_nama'        => $cleanStr($data['pengirim_nama'] ?? null, $shipment->pengirim_nama),
+            'pengirim_telepon'     => $cleanStr($data['pengirim_telepon'] ?? null, $shipment->pengirim_telepon),
+            'pengirim_npwp'        => $cleanStr($data['pengirim_npwp'] ?? null, $shipment->pengirim_npwp),
+            'pengirim_pic'         => $cleanStr($data['pengirim_pic'] ?? null, $shipment->pengirim_pic),
+            'pengirim_alamat'      => $cleanStr($data['pengirim_alamat'] ?? null, $shipment->pengirim_alamat),
+            'pengirim_provinsi'    => $cleanStr($data['pengirim_provinsi'] ?? null, $shipment->pengirim_provinsi),
+            'pengirim_kota'        => $cleanStr($data['pengirim_kota'] ?? null, $shipment->pengirim_kota),
+            'pengirim_kecamatan'   => $cleanStr($data['pengirim_kecamatan'] ?? null, $shipment->pengirim_kecamatan),
+            'pengirim_kelurahan'   => $cleanStr($data['pengirim_kelurahan'] ?? null, $shipment->pengirim_kelurahan),
+            'pengirim_kodepos'     => $cleanStr($data['pengirim_kodepos'] ?? null, $shipment->pengirim_kodepos),
+
+            'penerima_nama'        => $cleanStr($data['penerima_nama'] ?? null, $shipment->penerima_nama),
+            'penerima_telepon'     => $cleanStr($data['penerima_telepon'] ?? null, $shipment->penerima_telepon),
+            'penerima_npwp'        => $cleanStr($data['penerima_npwp'] ?? null, $shipment->penerima_npwp),
+            'penerima_pic'         => $cleanStr($data['penerima_pic'] ?? null, $shipment->penerima_pic),
+            'penerima_alamat'      => $cleanStr($data['penerima_alamat'] ?? null, $shipment->penerima_alamat),
+            'penerima_provinsi'    => $cleanStr($data['penerima_provinsi'] ?? null, $shipment->penerima_provinsi),
+            'penerima_kota'        => $cleanStr($data['penerima_kota'] ?? null, $shipment->penerima_kota),
+            'penerima_kecamatan'   => $cleanStr($data['penerima_kecamatan'] ?? null, $shipment->penerima_kecamatan),
+            'penerima_kelurahan'   => $cleanStr($data['penerima_kelurahan'] ?? null, $shipment->penerima_kelurahan),
+            'penerima_kodepos'     => $cleanStr($data['penerima_kodepos'] ?? null, $shipment->penerima_kodepos),
 
             'is_vendor'            => $isVendor,
-            'vendor_nama'          => $data['vendor_nama'] ?? $shipment->vendor_nama,
-            'vendor_npwp'          => $data['vendor_npwp'] ?? $shipment->vendor_npwp,
-            'vendor_pic'           => $data['vendor_pic'] ?? $shipment->vendor_pic,
-            'vendor_telepon'       => $data['vendor_telepon'] ?? $shipment->vendor_telepon,
-            'vendor_alamat'        => $data['vendor_alamat'] ?? $shipment->vendor_alamat,
-            'vendor_kota'          => $data['vendor_kota'] ?? $shipment->vendor_kota,
+            'vendor_nama'          => $cleanStr($data['vendor_nama'] ?? null, $shipment->vendor_nama),
+            'vendor_npwp'          => $cleanStr($data['vendor_npwp'] ?? null, $shipment->vendor_npwp),
+            'vendor_pic'           => $cleanStr($data['vendor_pic'] ?? null, $shipment->vendor_pic),
+            'vendor_telepon'       => $cleanStr($data['vendor_telepon'] ?? null, $shipment->vendor_telepon),
+            'vendor_alamat'        => $cleanStr($data['vendor_alamat'] ?? null, $shipment->vendor_alamat),
+            'vendor_kota'          => $cleanStr($data['vendor_kota'] ?? null, $shipment->vendor_kota),
 
-            'no_po_pelanggan'      => $data['no_po_pelanggan'] ?? $shipment->no_po_pelanggan,
-            'no_invoice_pelanggan' => $data['no_invoice_pelanggan'] ?? $shipment->no_invoice_pelanggan,
-            'no_bl'                => $data['no_bl'] ?? $shipment->no_bl,
-            'no_faktur_pajak'      => $data['no_faktur_pajak'] ?? $shipment->no_faktur_pajak,
-            'moda_layanan'         => $data['moda_layanan'] ?? $shipment->moda_layanan,
-            'kota_asal'            => $data['kota_asal'] ?? $shipment->kota_asal,
-            'kota_tujuan'          => $data['kota_tujuan'] ?? $shipment->kota_tujuan,
-            'port_of_loading'      => $data['port_of_loading'] ?? $shipment->port_of_loading,
-            'port_of_discharge'    => $data['port_of_discharge'] ?? $shipment->port_of_discharge,
-            'nama_kapal'           => $data['nama_kapal'] ?? $shipment->nama_kapal,
-            'no_voyage'            => $data['no_voyage'] ?? $shipment->no_voyage,
-            'ukuran_kontainer'     => $data['ukuran_kontainer'] ?? $shipment->ukuran_kontainer,
+            'no_po_pelanggan'      => $cleanStr($data['no_po_pelanggan'] ?? null, $shipment->no_po_pelanggan),
+            'no_invoice_pelanggan' => $cleanStr($data['no_invoice_pelanggan'] ?? null, $shipment->no_invoice_pelanggan),
+            'no_bl'                => $cleanStr($data['no_bl'] ?? null, $shipment->no_bl),
+            'no_faktur_pajak'      => $cleanStr($data['no_faktur_pajak'] ?? null, $shipment->no_faktur_pajak),
+            'moda_layanan'         => $cleanStr($data['moda_layanan'] ?? null, $shipment->moda_layanan),
+            'kota_asal'            => $cleanStr($data['kota_asal'] ?? null, $shipment->kota_asal),
+            'kota_tujuan'          => $cleanStr($data['kota_tujuan'] ?? null, $shipment->kota_tujuan),
+            'port_of_loading'      => $cleanStr($data['port_of_loading'] ?? null, $shipment->port_of_loading),
+            'port_of_discharge'    => $cleanStr($data['port_of_discharge'] ?? null, $shipment->port_of_discharge),
+            'nama_kapal'           => $cleanStr($data['nama_kapal'] ?? null, $shipment->nama_kapal),
+            'no_voyage'            => $cleanStr($data['no_voyage'] ?? null, $shipment->no_voyage),
+            'ukuran_kontainer'     => $cleanStr($data['ukuran_kontainer'] ?? null, $shipment->ukuran_kontainer),
             'jumlah_kontainer'     => (int) ($data['jumlah_kontainer'] ?? $shipment->jumlah_kontainer),
-            'no_kontainer'         => $data['no_kontainer'] ?? $shipment->no_kontainer,
-            'etd'                  => $data['etd'] ?? optional($shipment->etd)->format('Y-m-d'),
-            'eta'                  => $data['eta'] ?? optional($shipment->eta)->format('Y-m-d'),
-            'tanggal_jatuh_tempo'  => $data['tanggal_jatuh_tempo'] ?? optional($shipment->tanggal_jatuh_tempo)->format('Y-m-d'),
+            'no_kontainer'         => $cleanStr($data['no_kontainer'] ?? null, $shipment->no_kontainer),
+            'etd'                  => $cleanStr($data['etd'] ?? null, optional($shipment->etd)->format('Y-m-d')),
+            'eta'                  => $cleanStr($data['eta'] ?? null, optional($shipment->eta)->format('Y-m-d')),
+            'tanggal_jatuh_tempo'  => $cleanStr($data['tanggal_jatuh_tempo'] ?? null, optional($shipment->tanggal_jatuh_tempo)->format('Y-m-d')),
 
             'total_berat'          => (float) ($data['total_berat'] ?? $shipment->total_berat),
             'total_volume'         => (float) ($data['total_volume'] ?? $shipment->total_volume),

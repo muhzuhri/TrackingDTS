@@ -46,11 +46,12 @@
                         <i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i>
                         <span>Company Profile</span>
                     </a>
-                    <a href="https://wa.me/628117700889?text=Halo%20PT%20DTS%20Batam,%20saya%20ingin%20konsultasi%20tarif%20pengiriman" 
-                       target="_blank" 
-                       class="inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors">
-                        <i data-lucide="message-square" class="w-4 h-4"></i>
-                        <span>Konsultasi WA</span>
+                    <a href="https://mail.google.com/mail/?view=cm&fs=1&to=sales@dinamiktransindo.com&su=Konsultasi%20Tarif%20Pengiriman%20Kargo%20DTS" 
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors">
+                        <i data-lucide="mail" class="w-4 h-4"></i>
+                        <span>Konsultasi Email</span>
                     </a>
                 </div>
 

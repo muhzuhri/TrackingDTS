@@ -127,6 +127,80 @@ class ManagerController extends Controller
     }
 
     /**
+     * Menu: Persetujuan Akhir Dokumen Commercial Invoice oleh General Manager.
+     */
+    public function invoiceApprovals(Request $request): View
+    {
+        $status = $request->input('status', 'pending_manager');
+        $search = $request->input('search');
+
+        $query = Shipment::with(['payment', 'creator', 'items']);
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('no_resi', 'like', "%{$search}%")
+                  ->orWhere('pengirim_nama', 'like', "%{$search}%")
+                  ->orWhere('penerima_nama', 'like', "%{$search}%")
+                  ->orWhere('vendor_nama', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status && $status !== 'all') {
+            $query->where('invoice_status', $status);
+        }
+
+        $shipments = $query->orderBy('created_at', 'desc')->paginate(15);
+
+        $pendingManagerCount = Shipment::where('invoice_status', 'pending_manager')->count();
+        $approvedCount = Shipment::where('invoice_status', 'approved')->count();
+        $rejectedCount = Shipment::where('invoice_status', 'rejected')->count();
+        $totalCount = Shipment::count();
+
+        return view('manager.invoices.approvals', compact(
+            'shipments',
+            'status',
+            'search',
+            'pendingManagerCount',
+            'approvedCount',
+            'rejectedCount',
+            'totalCount'
+        ));
+    }
+
+    /**
+     * General Manager Memberikan Persetujuan Akhir untuk Penerbitan Dokumen Invoice.
+     */
+    public function approveInvoice(Request $request, int $id): RedirectResponse
+    {
+        $shipment = Shipment::findOrFail($id);
+        $notes = $request->input('manager_notes', 'Disetujui untuk cetak dan penagihan resmi.');
+
+        $shipment->update([
+            'invoice_status' => 'approved',
+            'invoice_manager_notes' => $notes,
+            'invoice_approved_at' => now(),
+        ]);
+
+        return redirect()->back()->with('success', "Invoice untuk Resi {$shipment->no_resi} resmi disetujui! Dokumen kini siap dicetak dan diunduh.");
+    }
+
+    /**
+     * General Manager Menolak Penerbitan Invoice.
+     */
+    public function rejectInvoice(Request $request, int $id): RedirectResponse
+    {
+        $request->validate(['notes' => 'required|string|max:1000']);
+        $shipment = Shipment::findOrFail($id);
+
+        $shipment->update([
+            'invoice_status' => 'rejected',
+            'invoice_manager_notes' => $request->input('notes'),
+        ]);
+
+        return redirect()->back()->with('info', "Penerbitan Invoice untuk Resi {$shipment->no_resi} ditolak dengan catatan resmi.");
+    }
+
+    /**
      * Menu 5: Status & Info Backup Database.
      */
     public function backup(): View

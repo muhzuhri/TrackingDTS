@@ -107,9 +107,10 @@ async function initCsTrackingMap() {
     const destName = config.destination || 'Jakarta';
     const cachedRouteGeojson = config.cachedRouteGeojson || null;
 
-    const isDarat = moda.includes('darat') && !moda.includes('laut') && !moda.includes('udara');
-    const isUdara = moda.includes('udara');
-    const isLaut = moda.includes('laut') || (!isDarat && !isUdara);
+    // Deteksi Klasifikasi Moda Layanan (Case-Insensitive)
+    const isLaut = moda.includes('laut') || moda.includes('sea') || moda.includes('fcl') || moda.includes('lcl') || moda.includes('kapal');
+    const isUdara = moda.includes('udara') || moda.includes('air') || moda.includes('pesawat');
+    const isDarat = (moda.includes('darat') || moda.includes('truck') || moda.includes('truk') || moda.includes('land') || moda.includes('reguler')) && !isLaut && !isUdara;
     const isDelivered = stageNum >= 8 || status.includes('delivered') || status.includes('terkirim');
 
     const hasExactOrigin = config.originLat !== null && config.originLat !== undefined && config.originLng !== null && config.originLng !== undefined && !isNaN(Number(config.originLat)) && !isNaN(Number(config.originLng));
@@ -147,11 +148,11 @@ async function initCsTrackingMap() {
     let fullRouteCoords = [];
     let shouldPersistCache = false;
 
-    if (hasValidCache) {
+    if (isLaut || isUdara) {
+        // Mode Laut & Udara: Garis lurus langsung dari titik asal (Pin A) ke tujuan (Pin B)
+        fullRouteCoords = [originCoord, destCoord];
+    } else if (hasValidCache) {
         fullRouteCoords = cachedRouteGeojson.coordinates;
-    } else if (isUdara) {
-        fullRouteCoords = createFlightArc(originCoord, destCoord, 50);
-        shouldPersistCache = true;
     } else if (isDarat) {
         try {
             const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originCoord[1]},${originCoord[0]};${destCoord[1]},${destCoord[0]}?overview=full&geometries=geojson`;
@@ -168,12 +169,21 @@ async function initCsTrackingMap() {
             fullRouteCoords = [originCoord, destCoord];
         }
     } else {
-        fullRouteCoords = createMaritimeRoute(originCoord, destCoord);
-        shouldPersistCache = true;
+        fullRouteCoords = [originCoord, destCoord];
     }
 
-    const fleetIdx = Math.min(Math.floor(progressRatio * (fullRouteCoords.length - 1)), fullRouteCoords.length - 1);
-    const currentFleetCoord = isDelivered ? destCoord : fullRouteCoords[fleetIdx];
+    let currentFleetCoord;
+    if (isDelivered) {
+        currentFleetCoord = destCoord;
+    } else if (isLaut || isUdara) {
+        // Interpolasi posisi linier langsung antara origin dan destCoord sesuai progressRatio
+        const curLat = originCoord[0] + (destCoord[0] - originCoord[0]) * progressRatio;
+        const curLng = originCoord[1] + (destCoord[1] - originCoord[1]) * progressRatio;
+        currentFleetCoord = [curLat, curLng];
+    } else {
+        const fleetIdx = Math.min(Math.floor(progressRatio * (fullRouteCoords.length - 1)), fullRouteCoords.length - 1);
+        currentFleetCoord = fullRouteCoords[fleetIdx] || originCoord;
+    }
 
     if (shouldPersistCache && config.shipmentId && config.cacheRouteUrl && fullRouteCoords.length >= 2) {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || config.csrfToken || '';

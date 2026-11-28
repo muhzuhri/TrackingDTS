@@ -64,6 +64,11 @@ class Shipment extends Model
         return $this->hasMany(ShipmentItem::class);
     }
 
+    public function customerOrder()
+    {
+        return $this->hasOne(CustomerOrder::class);
+    }
+
     /**
      * Relasi ke pembayaran
      */

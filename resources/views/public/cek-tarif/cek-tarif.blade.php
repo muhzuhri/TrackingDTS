@@ -227,11 +227,12 @@
                     </div>
 
                     <div class="mt-6 space-y-3">
-                        <a :href="'https://wa.me/628117700889?text=' + encodeURIComponent('Halo PT DTS Batam, saya ingin meminta penawaran resmi untuk pengiriman kargo dengan rincian berikut:\n\n• Asal: ' + origin + '\n• Tujuan: ' + destination + '\n• Moda Layanan: ' + mode.replace(/_/g, ' ').toUpperCase() + '\n• Berat / Unit: ' + effectiveWeight + (mode.includes('fcl') ? ' Unit Kontainer' : ' Kg') + (useDimensions ? ' (Volume: ' + calculatedCBM + ' CBM)' : '') + '\n• Estimasi Biaya Web: ' + formatRupiah(calculatedTotal) + '\n\nMohon info ketersediaan space dan jadwal keberangkatan terdekat. Terima kasih.')"
+                        <a :href="'https://mail.google.com/mail/?view=cm&fs=1&to=sales@dinamiktransindo.com&su=' + encodeURIComponent('Permintaan Penawaran Resmi Pengiriman Kargo DTS - ' + origin + ' ke ' + destination) + '&body=' + encodeURIComponent('Halo Tim Sales PT DTS Batam,\n\nSaya ingin meminta penawaran resmi untuk pengiriman kargo dengan rincian berikut:\n\n• Asal: ' + origin + '\n• Tujuan: ' + destination + '\n• Moda Layanan: ' + mode.replace(/_/g, ' ').toUpperCase() + '\n• Berat / Unit: ' + effectiveWeight + (mode.includes('fcl') ? ' Unit Kontainer' : ' Kg') + (useDimensions ? ' (Volume: ' + calculatedCBM + ' CBM)' : '') + '\n• Estimasi Biaya Web: ' + formatRupiah(calculatedTotal) + '\n\nMohon informasi ketersediaan space dan jadwal keberangkatan terdekat.\n\nTerima kasih.')"
                            target="_blank"
-                           class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-sm shadow-sm transition-colors">
-                            <i data-lucide="message-circle" class="w-4 h-4"></i>
-                            <span>Minta Penawaran Resmi ke WhatsApp</span>
+                           rel="noopener noreferrer"
+                           class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-sm shadow-sm transition-colors">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                            <span>Minta Penawaran Resmi via Gmail</span>
                         </a>
 
                         <p class="text-[11px] text-slate-400 text-center">Penawaran resmi tertulis mencakup faktur pajak 070 & dokumen PPFTZ-03.</p>

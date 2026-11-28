@@ -122,9 +122,12 @@
         <h3 class="text-2xl font-bold text-slate-900">Perlu Penawaran Khusus untuk Kontrak Logistik Tahunan?</h3>
         <p class="text-sm text-slate-600 mt-2 max-w-xl mx-auto">Kami menyediakan tarif volume khusus dan dedicated customer service untuk perusahaan manufaktur di Batam.</p>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <a href="https://wa.me/628117700889?text=Halo%20PT%20DTS,%20kami%20ingin%20minta%20penawaran%20resmi%20kontrak%20logistik" target="_blank" class="px-5 py-2.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm flex items-center gap-1.5">
-                <i data-lucide="message-circle" class="w-4 h-4"></i>
-                <span>Hubungi via WhatsApp</span>
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=sales@dinamiktransindo.com&su=Permintaan%20Penawaran%20Resmi%20Kontrak%20Logistik%20DTS" 
+               target="_blank"
+               rel="noopener noreferrer"
+               class="px-5 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm flex items-center gap-1.5 transition-colors">
+                <i data-lucide="mail" class="w-4 h-4"></i>
+                <span>Hubungi via Gmail (sales@dinamiktransindo.com)</span>
             </a>
             <a href="{{ route('public.rates') }}" class="px-5 py-2.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-lg border border-slate-200">
                 Hitung Simulasi Tarif

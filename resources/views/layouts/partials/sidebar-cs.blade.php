@@ -18,6 +18,23 @@
         <span>Input Booking Baru</span>
     </a>
 
+    <!-- Pengajuan dari Pelanggan -->
+    <a href="{{ route('dashboard.cs.customer-orders') }}"
+       class="flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.cs.customer-orders*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+        <div class="flex items-center gap-3">
+            <i data-lucide="inbox" class="w-4 h-4 {{ request()->routeIs('dashboard.cs.customer-orders*') ? 'text-blue-600' : 'text-slate-400' }}"></i>
+            <span>Pengajuan Pelanggan</span>
+        </div>
+        @php
+            $csCustomerOrdersPending = \App\Models\CustomerOrder::where('status', 'menunggu_cs')->count();
+        @endphp
+        @if($csCustomerOrdersPending > 0)
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
+                {{ $csCustomerOrdersPending }}
+            </span>
+        @endif
+    </a>
+
     <!-- 3. Lacak Resi -->
     <a href="{{ route('dashboard.cs.tracking') }}"
        class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.cs.tracking*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">

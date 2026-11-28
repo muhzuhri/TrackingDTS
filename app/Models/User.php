@@ -18,6 +18,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'status',
         'is_active',
     ];
 
@@ -33,5 +34,30 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function customerOrders()
+    {
+        return $this->hasMany(CustomerOrder::class);
+    }
+
+    public function isCustomer(): bool
+    {
+        return in_array($this->role, ['customer', 'pelanggan']);
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->status === 'approved';
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === 'pending';
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->status === 'rejected';
     }
 }

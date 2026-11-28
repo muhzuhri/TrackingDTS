@@ -232,9 +232,9 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
                 <td style="padding-left: 10px; vertical-align: top;">
                     <div class="company-name">PT. DINAMIK TRANSINDO SOLUSI</div>
                     <div class="company-sub">
-                        Divisi Pelayanan Kepabeanan (PPJK) & Freight Forwarding Batam<br>
-                        Kawasan Industri Batu Ampar Blok C No. 12-14, Kota Batam, Kepri<br>
-                        Telp: (0778) 458-9900 &bull; Izin Operasional PPJK KPU Bea Cukai Batam
+                        Freight Forwarding, Intermodal Logistics & Customs Clearance Batam FTZ<br>
+                        Ruko Nasa Sentosa Blok C Nomor 16 RT. 000  Belian, Batam Kota, Kepulauan Riau<br>
+                        Telp: 081364449039 &bull; Email: sales@dinamiktransindo.com 
                     </div>
                 </td>
                 <td style="width: 220px; text-align: right; vertical-align: top; font-size: 8.5pt;">
@@ -354,9 +354,9 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
                 </td>
                 <td>
                     <div>Batam, {{ date('d F Y') }}</div>
-                    <div class="bold">Petugas PPJK PT. Dinamik Transindo Solusi</div>
+                    <div class="bold">PT. Dinamik Transindo Solusi</div>
                     <div style="height: 55px;"></div>
-                    <div class="bold" style="text-decoration: underline;">( DIVISI KEPABEANAN / PPJK )</div>
+                    <div class="bold" style="text-decoration: underline;">( PPJK )</div>
                     <div style="font-size: 8pt; color: #444;">Customs Broker Dept.</div>
                 </td>
             </tr>

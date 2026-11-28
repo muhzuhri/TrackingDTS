@@ -179,22 +179,22 @@
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Nama Perusahaan / Konsinyee *</label>
-                <input type="text" name="penerima_nama" required placeholder="Contoh: PT Telekomunikasi Indonesia Tbk" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <input type="text" name="penerima_nama" value="{{ $prefillOrder->penerima_nama ?? old('penerima_nama') }}" required placeholder="Contoh: PT Telekomunikasi Indonesia Tbk" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
             </div>
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Nama PIC Penerima</label>
-                <input type="text" name="penerima_pic" placeholder="Nama PIC / Penerima Gudang" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900">
+                <input type="text" name="penerima_pic" value="{{ $prefillOrder->penerima_pic ?? old('penerima_pic') }}" placeholder="Nama PIC / Penerima Gudang" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900">
             </div>
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">No. WhatsApp / Telepon *</label>
-                <input type="text" name="penerima_telepon" required placeholder="021-xxxx-xxxx / 0813-xxxx-xxxx" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <input type="text" name="penerima_telepon" value="{{ $prefillOrder->penerima_telepon ?? old('penerima_telepon') }}" required placeholder="021-xxxx-xxxx / 0813-xxxx-xxxx" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
             </div>
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Pengiriman Tujuan *</label>
-                <textarea name="penerima_alamat" x-model="receiverAlamat" rows="2" required placeholder="Jl. Gatot Subroto No. 52, Kawasan Pergudangan..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+                <textarea name="penerima_alamat" x-model="receiverAlamat" rows="2" required placeholder="Jl. Gatot Subroto No. 52, Kawasan Pergudangan..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">{{ $prefillOrder->penerima_alamat ?? old('penerima_alamat') }}</textarea>
             </div>
 
             <!-- PINPOINT PETA & AUTOCOMPLETE PENERIMA (DESTINATION B) -->
@@ -318,24 +318,67 @@
         </div>
     </div>
 
-    <!-- OPSI VENDOR (THIRD-PARTY BILLING) -->
-    <div class="pt-2 border-t border-slate-100">
-        <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <input type="checkbox" id="is_vendor" name="is_vendor" value="1" x-model="isVendor" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer">
-            <label for="is_vendor" class="text-xs font-bold text-slate-800 cursor-pointer select-none flex items-center gap-1.5">
-                <i data-lucide="briefcase" class="w-4 h-4 text-slate-500"></i>
-                <span>Pengiriman diwakilkan / dibayar melalui Vendor (Pihak Ketiga)?</span>
-            </label>
+    <!-- OPSI PENAGIHAN COMMERCIAL INVOICE (BILL TO) & VENDOR -->
+    <div class="pt-4 border-t border-slate-200 space-y-4">
+        <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-blue-200/60 pb-2">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="receipt" class="w-4 h-4 text-blue-600"></i>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-blue-900">
+                        Opsi Penagihan Dokumen Invoice (Bill To) *
+                    </h4>
+                </div>
+                <span class="text-[10px] font-semibold text-blue-700 bg-white px-2 py-0.5 rounded border border-blue-200">
+                    Komersial & Penagihan
+                </span>
+            </div>
+
+            <p class="text-xs text-slate-600">
+                Pilih pihak yang akan menjadi tujuan tagihan resmi (<em>Bill To</em>) pada lembar <strong>Commercial Invoice</strong>:
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <!-- 1. Pengirim -->
+                <label class="flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-all bg-white"
+                       :class="invoiceBillTo === 'pengirim' ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/40 text-blue-900' : 'border-slate-300 text-slate-700 hover:bg-slate-50'">
+                    <input type="radio" name="invoice_bill_to" value="pengirim" x-model="invoiceBillTo" @change="if(invoiceBillTo !== 'vendor') isVendor = false" class="w-4 h-4 text-blue-600 mt-0.5">
+                    <div>
+                        <span class="block text-xs font-bold">1. Pengirim (Shipper)</span>
+                        <span class="block text-[11px] text-slate-500 mt-0.5">Ditagihkan ke perusahaan pengirim kargo asal.</span>
+                    </div>
+                </label>
+
+                <!-- 2. Penerima -->
+                <label class="flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-all bg-white"
+                       :class="invoiceBillTo === 'penerima' ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/40 text-blue-900' : 'border-slate-300 text-slate-700 hover:bg-slate-50'">
+                    <input type="radio" name="invoice_bill_to" value="penerima" x-model="invoiceBillTo" @change="if(invoiceBillTo !== 'vendor') isVendor = false" class="w-4 h-4 text-blue-600 mt-0.5">
+                    <div>
+                        <span class="block text-xs font-bold">2. Penerima (Consignee)</span>
+                        <span class="block text-[11px] text-slate-500 mt-0.5">Ditagihkan ke perusahaan penerima / pembeli tujuan.</span>
+                    </div>
+                </label>
+
+                <!-- 3. Vendor (Third Party) -->
+                <label class="flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-all bg-white"
+                       :class="invoiceBillTo === 'vendor' ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/40 text-blue-900' : 'border-slate-300 text-slate-700 hover:bg-slate-50'">
+                    <input type="radio" name="invoice_bill_to" value="vendor" x-model="invoiceBillTo" @change="isVendor = true" class="w-4 h-4 text-blue-600 mt-0.5">
+                    <div>
+                        <span class="block text-xs font-bold">3. Vendor / Pihak Ketiga</span>
+                        <span class="block text-[11px] text-slate-500 mt-0.5">Ditagihkan ke agen logistik / vendor perantara.</span>
+                    </div>
+                </label>
+            </div>
         </div>
 
-        {{-- Kotak Form Data Vendor --}}
-        <div x-show="isVendor" x-cloak class="bg-slate-50 border border-slate-300 rounded-xl p-5 space-y-4 mt-3">
+        {{-- Kotak Form Data Vendor (Jika Bill To = vendor) --}}
+        <div x-show="invoiceBillTo === 'vendor'" x-cloak class="bg-slate-50 border border-slate-300 rounded-xl p-5 space-y-4">
+            <input type="hidden" name="is_vendor" :value="invoiceBillTo === 'vendor' ? '1' : '0'">
             <div class="border-b border-slate-200 pb-2 flex items-center justify-between">
                 <h5 class="text-xs font-bold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
-                    <i data-lucide="building" class="w-4 h-4"></i> Data Vendor / Pihak Penagihan Invoice (Bill To)
+                    <i data-lucide="building" class="w-4 h-4"></i> Data Vendor / Pihak Ketiga (Bill To Invoice)
                 </h5>
                 <span class="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                    Pihak Ketiga
+                    Wajib Diisi Khusus Penagihan Vendor
                 </span>
             </div>
 
@@ -408,11 +451,16 @@
     </div>
 
     <!-- DOKUMEN REFERENSI PELANGGAN B2B -->
-    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Penawaran DTS</label>
+            <input type="text" name="nomor_penawaran" value="{{ $prefillOrder->nomor_penawaran ?? old('nomor_penawaran') }}" placeholder="Contoh: SPH-DTS/2026/XI/089" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
+            <span class="text-[10px] text-slate-400">Nomor kesepakatan penawaran harga.</span>
+        </div>
         <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Nomor PO Pelanggan (Purchase Order)</label>
-            <input type="text" name="no_po_pelanggan" placeholder="Contoh: P00005-BTM / PO-TLK-2026" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
-            <span class="text-[10px] text-slate-400">Nomor PO acuan dari pihak shipper/buyer (opsional).</span>
+            <input type="text" name="no_po_pelanggan" value="{{ $prefillOrder->nomor_po ?? old('no_po_pelanggan') }}" placeholder="Contoh: P00005-BTM / PO-TLK-2026" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
+            <span class="text-[10px] text-slate-400">Nomor PO acuan dari pihak pelanggan.</span>
         </div>
         <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Status Ketersediaan Invoice / Faktur Klien *</label>
@@ -420,7 +468,7 @@
                 <option value="Ada">Ada (Invoice Klien Tersedia / Terlampir)</option>
                 <option value="Tidak Ada" selected>Tidak Ada (Tanpa Invoice Pelanggan)</option>
             </select>
-            <span class="text-[10px] text-slate-400">Informasi kelengkapan berkas fisik/digital invoice dari klien.</span>
+            <span class="text-[10px] text-slate-400">Informasi kelengkapan berkas faktur klien.</span>
         </div>
     </div>
 </div>

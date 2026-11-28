@@ -294,7 +294,7 @@
                 </div>
 
                 <!-- Tabel Perubahan Data (changed_fields) -->
-                <template x-if="activeCr && Array.isArray(activeCr.changed_fields) && activeCr.changed_fields.length > 0">
+                <template x-if="activeCr && getChangedFields(activeCr).length > 0">
                     <div class="space-y-1.5">
                         <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rincian Parameter Yang Diubah</h4>
                         <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
@@ -307,9 +307,9 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
-                                    <template x-for="(df, idx) in activeCr.changed_fields" :key="idx">
+                                    <template x-for="(df, idx) in getChangedFields(activeCr)" :key="idx">
                                         <tr>
-                                            <td class="py-2 px-3 font-semibold text-slate-800" x-text="df.label"></td>
+                                            <td class="py-2 px-3 font-semibold text-slate-800" x-text="df.label || df.field || '-'"></td>
                                             <td class="py-2 px-3 text-rose-700" x-text="df.old ?? '-'"></td>
                                             <td class="py-2 px-3 text-emerald-700 font-bold" x-text="df.new ?? '-'"></td>
                                         </tr>

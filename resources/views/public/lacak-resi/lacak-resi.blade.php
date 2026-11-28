@@ -421,20 +421,21 @@
                     @endif
                 </div>
 
-                <!-- Bantuan CS Hotline WhatsApp -->
+                <!-- Bantuan CS Hotline Email Gmail -->
                 <div class="bg-blue-50/70 rounded-2xl border border-blue-200 p-5 text-xs text-blue-900 space-y-2.5">
                     <h4 class="font-bold text-sm text-blue-950 flex items-center gap-1.5">
                         <i data-lucide="help-circle" class="w-4 h-4 text-blue-600"></i>
                         Butuh Informasi Tambahan Kargo Ini?
                     </h4>
                     <p class="text-blue-800 leading-relaxed text-xs">
-                        Hubungi tim Customer Service DTS melalui WhatsApp resmi kami dengan menyertakan nomor resi <strong class="font-mono text-blue-950">{{ $shipment['resi'] }}</strong>.
+                        Hubungi tim Customer Support & Sales DTS melalui email resmi kami dengan menyertakan nomor resi <strong class="font-mono text-blue-950">{{ $shipment['resi'] }}</strong>.
                     </p>
-                    <a href="https://wa.me/628117700889?text={{ urlencode('Halo CS PT DTS, saya ingin menanyakan status kargo dengan No. Resi: ' . $shipment['resi']) }}" 
-                       target="_blank" 
-                       class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-2xs transition-colors">
-                        <i data-lucide="message-circle" class="w-4 h-4"></i>
-                        <span>Chat WhatsApp Customer Service</span>
+                    <a href="https://mail.google.com/mail/?view=cm&fs=1&to=sales@dinamiktransindo.com&su={{ urlencode('Tanya Status Kargo Resi: ' . $shipment['resi']) }}&body={{ urlencode('Halo Tim Sales & Support PT DTS,' . "\n\n" . 'Saya ingin menanyakan status terkini untuk pengiriman kargo dengan Nomor Resi: ' . $shipment['resi'] . '.' . "\n\n" . 'Terima kasih.') }}" 
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-2xs transition-colors">
+                        <i data-lucide="mail" class="w-4 h-4"></i>
+                        <span>Kirim Email via Gmail</span>
                     </a>
                 </div>
 
@@ -558,10 +559,10 @@ document.addEventListener('DOMContentLoaded', async function () {
     const exactOriginCoord = hasExactOrigin ? [Number(originLat), Number(originLng)] : null;
     const exactDestCoord = hasExactDest ? [Number(destLat), Number(destLng)] : null;
 
-    // Deteksi Klasifikasi Moda Layanan
-    const isDarat = moda.includes('darat') && !moda.includes('laut') && !moda.includes('udara');
-    const isUdara = moda.includes('udara');
-    const isLaut = moda.includes('laut') || (!isDarat && !isUdara);
+    // Deteksi Klasifikasi Moda Layanan (Case-Insensitive)
+    const isLaut = moda.includes('laut') || moda.includes('sea') || moda.includes('fcl') || moda.includes('lcl') || moda.includes('kapal');
+    const isUdara = moda.includes('udara') || moda.includes('air') || moda.includes('pesawat');
+    const isDarat = (moda.includes('darat') || moda.includes('truck') || moda.includes('truk') || moda.includes('land') || moda.includes('reguler')) && !isLaut && !isUdara;
     const isDelivered = stageNum >= 8 || status.includes('delivered') || status.includes('terkirim');
 
     const hasValidCache = Boolean(
@@ -681,44 +682,47 @@ document.addEventListener('DOMContentLoaded', async function () {
         return sampled;
     }
 
-    // Tentukan Titik Koordinat Posisi Terkini Armada
+    // Tentukan Titik Koordinat Posisi Terkini Armada & Garis Rute
     let currentFleetCoord;
     let fullRouteCoords = [];
     let shouldPersistCache = false;
 
-    if (hasValidCache) {
+    if (isLaut || isUdara) {
+        // Mode Laut & Udara: Garis lurus langsung dari titik asal (Pin A) ke tujuan (Pin B)
+        fullRouteCoords = [originCoord, destCoord];
+    } else if (hasValidCache) {
         fullRouteCoords = cachedRouteGeojson.coordinates;
+    } else if (isDarat) {
+        // Coba rute darat nyata OSRM jalan raya sekali lalu cache ke database
+        try {
+            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originCoord[1]},${originCoord[0]};${destCoord[1]},${destCoord[0]}?overview=full&geometries=geojson`;
+            const osrmRes = await fetch(osrmUrl);
+            const osrmData = await osrmRes.json();
+            if (osrmData.code === 'Ok' && osrmData.routes && osrmData.routes.length > 0) {
+                fullRouteCoords = downsampleRouteCoords(osrmData.routes[0].geometry.coordinates.map(c => [c[1], c[0]]));
+                shouldPersistCache = true;
+            }
+        } catch (err) {
+            console.warn('OSRM request fallback:', err);
+        }
+        if (fullRouteCoords.length === 0) {
+            fullRouteCoords = [originCoord, destCoord];
+        }
     } else {
-        if (isUdara) {
-            fullRouteCoords = createFlightArc(originCoord, destCoord, 50);
-        } else if (isDarat) {
-            // Coba rute darat nyata OSRM jalan raya sekali lalu cache ke database
-            try {
-                const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originCoord[1]},${originCoord[0]};${destCoord[1]},${destCoord[0]}?overview=full&geometries=geojson`;
-                const osrmRes = await fetch(osrmUrl);
-                const osrmData = await osrmRes.json();
-                if (osrmData.code === 'Ok' && osrmData.routes && osrmData.routes.length > 0) {
-                    fullRouteCoords = downsampleRouteCoords(osrmData.routes[0].geometry.coordinates.map(c => [c[1], c[0]]));
-                    shouldPersistCache = true;
-                }
-            } catch (err) {
-                console.warn('OSRM request fallback:', err);
-            }
-            if (fullRouteCoords.length === 0) {
-                fullRouteCoords = [originCoord, destCoord];
-            }
-        } else {
-            // Moda Laut
-            fullRouteCoords = createMaritimeRoute(originCoord, destCoord);
-        }
-
-        if (!isDarat && fullRouteCoords.length >= 2) {
-            shouldPersistCache = true;
-        }
+        fullRouteCoords = [originCoord, destCoord];
     }
 
-    const fleetIdx = Math.min(Math.floor(progressRatio * (fullRouteCoords.length - 1)), fullRouteCoords.length - 1);
-    currentFleetCoord = isDelivered ? destCoord : fullRouteCoords[fleetIdx];
+    if (isDelivered) {
+        currentFleetCoord = destCoord;
+    } else if (isLaut || isUdara) {
+        // Interpolasi posisi linier langsung antara origin dan destCoord sesuai progressRatio
+        const curLat = originCoord[0] + (destCoord[0] - originCoord[0]) * progressRatio;
+        const curLng = originCoord[1] + (destCoord[1] - originCoord[1]) * progressRatio;
+        currentFleetCoord = [curLat, curLng];
+    } else {
+        const fleetIdx = Math.min(Math.floor(progressRatio * (fullRouteCoords.length - 1)), fullRouteCoords.length - 1);
+        currentFleetCoord = fullRouteCoords[fleetIdx] || originCoord;
+    }
 
     if (shouldPersistCache && shipmentId && fullRouteCoords.length >= 2) {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
