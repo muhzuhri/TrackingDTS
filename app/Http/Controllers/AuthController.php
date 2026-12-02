@@ -46,7 +46,7 @@ class AuthController extends Controller
             'is_active' => false,
         ]);
 
-        return redirect()->route('login')->with('success', 'Pendaftaran akun berhasil! Akun Anda sedang menunggu persetujuan (approval) dari Administrator sebelum dapat digunakan.');
+        return redirect()->route('login')->with('success', 'Pendaftaran akun berhasil! Akun Anda sedang diverifikasi oleh Customer Service dan menunggu konfirmasi General Manager sebelum dapat digunakan.');
     }
 
     public function login(Request $request)
@@ -99,15 +99,15 @@ class AuthController extends Controller
 
         // Validasi Akun Pelanggan (Customer)
         if ($user->isCustomer() || $role === 'customer' || $role === 'pelanggan') {
-            if ($user->status === 'pending') {
+            if (in_array($user->status, ['pending', 'pending_manager', 'pending_cs'])) {
                 return redirect()->back()->withInput()->withErrors([
-                    'username' => 'Akun Anda sedang menunggu persetujuan (Pending Approval) oleh Admin. Silakan tunggu konfirmasi Administrator.',
+                    'username' => 'Akun Anda sedang dalam proses verifikasi Customer Service & persetujuan General Manager. Silakan tunggu konfirmasi aktivasi.',
                 ]);
             }
 
             if ($user->status === 'rejected') {
                 return redirect()->back()->withInput()->withErrors([
-                    'username' => 'Pendaftaran akun Anda telah ditolak oleh Admin. Silakan hubungi Customer Support kami.',
+                    'username' => 'Pendaftaran akun Anda ditolak. Silakan hubungi Customer Service kami.',
                 ]);
             }
 

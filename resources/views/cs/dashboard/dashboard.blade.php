@@ -17,7 +17,7 @@
             <a href="{{ route('dashboard.cs.booking.create') }}" 
                class="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl shadow-sm border border-blue-700 transition-colors">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                <span>+ Input Booking Baru</span>
+                <span>Input Booking Baru</span>
             </a>
         </div>
     </div>
@@ -193,12 +193,15 @@
                                         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                                     </a>
 
-                                    <!-- Cetak Invoice -->
+                                    <!-- Cetak Invoice (Pending / Approved) -->
                                     <a href="{{ route('print.invoice', $item->id) }}" 
                                        target="_blank"
-                                       title="Cetak Invoice Tagihan"
-                                       class="p-1.5 rounded-lg text-slate-600 hover:text-emerald-600 hover:bg-slate-100 border border-slate-200 transition-colors">
-                                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                       title="{{ ($item->invoice_status ?? 'approved') === 'approved' ? 'Cetak Invoice Tagihan' : 'Invoice Pending: Menunggu Persetujuan Admin & Manager' }}"
+                                       class="relative p-1.5 rounded-lg border transition-colors {{ ($item->invoice_status ?? 'approved') === 'approved' ? 'text-slate-600 hover:text-emerald-600 hover:bg-slate-100 border-slate-200' : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-300' }}">
+                                        <i data-lucide="{{ ($item->invoice_status ?? 'approved') === 'approved' ? 'file-text' : 'clock' }}" class="w-3.5 h-3.5"></i>
+                                        @if(($item->invoice_status ?? 'approved') !== 'approved')
+                                            <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white"></span>
+                                        @endif
                                     </a>
 
                                     <!-- Detail Tracking Resi -->

@@ -11,6 +11,10 @@
     selectedShipment: null,
     status: 'In Transit',
     statusBeaCukai: 'Cleared / Approved',
+    noSipdec: '',
+    noIjinDishub: '',
+    noSppb: '',
+    statusPembayaran: 'Unpaid',
     lokasi: 'Pelabuhan Batu Ampar Batam',
     keterangan: '',
     podPenerima: '',
@@ -18,6 +22,10 @@
         this.selectedShipment = shipment;
         this.status = shipment.status || 'In Transit';
         this.statusBeaCukai = shipment.status_bea_cukai || 'Pending';
+        this.noSipdec = shipment.no_sipdec || '';
+        this.noIjinDishub = shipment.no_ijin_dishub || '';
+        this.noSppb = shipment.no_sppb || '';
+        this.statusPembayaran = (shipment.payment && shipment.payment.status_pembayaran) ? shipment.payment.status_pembayaran : 'Unpaid';
         this.lokasi = shipment.kota_asal || 'Hub Batu Ampar Batam';
         this.keterangan = '';
         this.podPenerima = shipment.pod_penerima || '';
@@ -126,7 +134,7 @@
             <table class="w-full text-left text-xs text-slate-600">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
                     <tr>
-                        <th scope="col" class="py-3 px-4">No. Resi & Kargo</th>
+                        <th scope="col" class="py-3 px-4">No. Resi </th>
                         <th scope="col" class="py-3 px-4">Shipper & Konsinyee</th>
                         <th scope="col" class="py-3 px-4">Rute, Moda & Armada</th>
                         <th scope="col" class="py-3 px-4">Status Operasional</th>
@@ -156,23 +164,9 @@
                             <td class="py-3.5 px-4 whitespace-nowrap">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="font-bold text-slate-900 tabular-nums">{{ $shipment->no_resi }}</span>
-                                    @if($shipment->fasilitas_ftz)
-                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            FTZ 070
-                                        </span>
-                                    @endif
+                                    
                                 </div>
-                                @if($shipment->no_bl)
-                                    <span class="text-[10px] font-mono text-indigo-700 font-medium block">
-                                        B/L: {{ $shipment->no_bl }}
-                                    </span>
-                                @endif
-                                <span class="block text-[10px] text-slate-400">
-                                    {{ optional($shipment->tanggal_rencana)->format('d/m/Y') ?? $shipment->created_at->format('d/m/Y') }} • {{ $shipment->total_pcs }} Koli
-                                </span>
-                                <span class="text-[10px] text-slate-500 font-mono">
-                                    {{ number_format($shipment->total_berat, 0) }} kg | {{ number_format($shipment->total_volume, 2) }} CBM
-                                </span>
+                                
                             </td>
 
                             <!-- Shipper & Konsinyee -->
@@ -188,38 +182,14 @@
                             <!-- Rute, Moda & Armada -->
                             <td class="py-3.5 px-4 whitespace-nowrap">
                                 <p class="font-semibold text-slate-800">{{ $shipment->kota_asal }} &rarr; {{ $shipment->kota_tujuan }}</p>
-                                @if($shipment->port_of_loading || $shipment->port_of_discharge)
-                                    <p class="text-[10px] text-slate-500 font-medium">
-                                        Port: {{ $shipment->port_of_loading ?? $shipment->kota_asal }} &rarr; {{ $shipment->port_of_discharge ?? $shipment->kota_tujuan }}
-                                    </p>
-                                @endif
-                                <div class="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">
-                                        {{ $shipment->moda_layanan }}
-                                    </span>
-                                    @if($shipment->nama_kapal)
-                                        <span class="truncate max-w-[120px]" title="{{ $shipment->nama_kapal }}">{{ $shipment->nama_kapal }}</span>
-                                    @endif
-                                    @if($shipment->no_voyage)
-                                        <span class="text-[10px] text-slate-500 font-mono">({{ $shipment->no_voyage }})</span>
-                                    @endif
-                                </div>
+                                
                                 @if($shipment->etd || $shipment->eta)
                                     <p class="text-[10px] text-slate-500 font-mono mt-0.5">
                                         @if($shipment->etd) ETD: {{ \Carbon\Carbon::parse($shipment->etd)->format('d/m') }} @endif
                                         @if($shipment->eta) | ETA: {{ \Carbon\Carbon::parse($shipment->eta)->format('d/m') }} @endif
                                     </p>
                                 @endif
-                                @if($shipment->ukuran_kontainer || $shipment->jumlah_kontainer)
-                                    <span class="text-[10px] font-semibold text-indigo-700 block mt-0.5">
-                                        📦 {{ $shipment->jumlah_kontainer ? $shipment->jumlah_kontainer.'x ' : '' }}{{ $shipment->ukuran_kontainer }}
-                                    </span>
-                                @endif
-                                @if($shipment->no_kontainer)
-                                    <span class="text-[10px] font-mono text-indigo-600 block mt-0.5">
-                                        Cont: {{ $shipment->no_kontainer }}
-                                    </span>
-                                @endif
+                                
                             </td>
 
                             <!-- Status Operasional (8 Tahap) -->
@@ -418,6 +388,32 @@
                         <option value="In Inspection">In Inspection (Pemeriksaan Dokumen / Fisik)</option>
                         <option value="Cleared / Approved">Cleared / Approved (Jalur Hijau / NPE Terbit)</option>
                         <option value="Rejected">Rejected (Perbaikan Dokumen / Hold)</option>
+                    </select>
+                </div>
+
+                <!-- Nomor Dokumen Kepabeanan & Perizinan -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. SIPDEC</label>
+                        <input type="text" name="no_sipdec" x-model="noSipdec" placeholder="Input No. SIPDEC..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. Ijin Surat Dishub</label>
+                        <input type="text" name="no_ijin_dishub" x-model="noIjinDishub" placeholder="Input No. Ijin Dishub..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. SPPB</label>
+                        <input type="text" name="no_sppb" x-model="noSppb" placeholder="Input No. SPPB..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                    </div>
+                </div>
+
+                <!-- Status Pembayaran -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Status Pembayaran</label>
+                    <select name="status_pembayaran" x-model="statusPembayaran" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                        <option value="Unpaid">Unpaid (Belum Lunas)</option>
+                        <option value="Partial">Partial (DP / Cicilan)</option>
+                        <option value="Paid">Paid (Lunas)</option>
                     </select>
                 </div>
 

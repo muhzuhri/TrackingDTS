@@ -56,7 +56,18 @@
 </section>
 
 <!-- Tracking Main Section -->
-<section class="py-12 bg-slate-50 border-b border-slate-200" x-data="{ currentResi: '{{ $trackingNumber ?? ($shipment['resi'] ?? '') }}' }">
+<section class="py-12 bg-slate-50 border-b border-slate-200" 
+         x-data="{ 
+             currentResi: '{{ $trackingNumber ?? ($shipment['resi'] ?? '') }}',
+             showPhotoModal: false,
+             photoModalUrl: '',
+             photoModalTitle: '',
+             openPhoto(url, title) {
+                 this.photoModalUrl = url;
+                 this.photoModalTitle = title;
+                 this.showPhotoModal = true;
+             }
+         }">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
         <!-- Search Input Bar (Smart Resi Search) -->
@@ -128,8 +139,8 @@
 
                 <!-- Status Badge -->
                 <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                    <span class="px-3.5 py-1.5 rounded-full text-xs font-bold {{ $shipment['current_stage_number'] === 8 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200' }} flex items-center gap-1.5">
-                        <i data-lucide="{{ $shipment['current_stage_number'] === 8 ? 'check-circle' : 'navigation' }}" class="w-3.5 h-3.5"></i>
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-bold {{ $shipment['current_stage_number'] === 5 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200' }} flex items-center gap-1.5">
+                        <i data-lucide="{{ $shipment['current_stage_number'] === 5 ? 'check-circle' : 'navigation' }}" class="w-3.5 h-3.5"></i>
                         {{ $shipment['status_badge'] }}
                     </span>
                     <span class="text-xs font-semibold text-slate-500">
@@ -138,28 +149,65 @@
                 </div>
             </div>
 
-            <!-- Pipeline Visual 8 Tahap Pengiriman -->
-            <div class="py-8 border-b border-slate-200">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-6">
-                    Progres 8 Tahap Perjalanan Kargo:
+            <!-- Pipeline Visual 5 Status Utama Perjalanan Kargo (Macro Status) -->
+            <div class="py-6 border-b border-slate-200">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-4 flex items-center gap-1.5">
+                    <i data-lucide="activity" class="w-4 h-4 text-blue-600"></i>
+                    <span>Alur 5 Status Utama Perjalanan Kargo:</span>
                 </span>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                     @foreach($shipment['stages'] as $stg)
-                        <div class="relative flex flex-col items-center text-center p-2.5 rounded-xl border {{ $stg['done'] ? ($stg['current'] ?? false ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-500/20' : 'bg-slate-50 border-slate-200') : 'bg-white border-dashed border-slate-200 opacity-60' }}">
-                            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold mb-2 {{ $stg['done'] ? ($stg['current'] ?? false ? 'bg-blue-600 text-white animate-pulse' : 'bg-emerald-600 text-white') : 'bg-slate-200 text-slate-500' }}">
+                        <div class="relative flex flex-col items-center text-center p-3 rounded-xl border {{ $stg['done'] ? ($stg['current'] ?? false ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-500/20' : 'bg-emerald-50/60 border-emerald-200') : 'bg-white border-dashed border-slate-200 opacity-60' }}">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold mb-2 {{ $stg['done'] ? ($stg['current'] ?? false ? 'bg-blue-600 text-white shadow-md animate-pulse' : 'bg-emerald-600 text-white') : 'bg-slate-200 text-slate-500' }}">
                                 @if($stg['done'] && !($stg['current'] ?? false))
-                                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                    <i data-lucide="check" class="w-4 h-4"></i>
                                 @else
                                     {{ $stg['step'] }}
                                 @endif
                             </div>
-                            <p class="text-[11px] font-bold text-slate-900 leading-tight">{{ $stg['name'] }}</p>
-                            <p class="text-[10px] text-slate-500 mt-0.5 leading-tight">{{ $stg['desc'] }}</p>
+                            <p class="text-xs font-bold text-slate-900 leading-tight">{{ $stg['name'] }}</p>
+                            <p class="text-[11px] text-slate-500 mt-1 leading-tight">{{ $stg['desc'] }}</p>
                         </div>
                     @endforeach
                 </div>
             </div>
+
+            <!-- Segmen Rute Multimodal (Multi-Leg Journey) -->
+            @if(!empty($shipment['legs']) && count($shipment['legs']) > 0)
+                <div class="py-3 border-b border-slate-200">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2.5 flex items-center gap-1.5">
+                        <i data-lucide="git-commit" class="w-3.5 h-3.5 text-blue-600"></i>
+                        <span>Segmen Rute Perjalanan Multimodal:</span>
+                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @foreach($shipment['legs'] as $lIdx => $leg)
+                            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium {{ $leg['status'] === 'completed' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : ($leg['status'] === 'in_transit' ? 'bg-blue-50 text-blue-800 border-blue-300 ring-1 ring-blue-400 font-bold' : 'bg-slate-50 text-slate-600 border-slate-200') }}">
+                                <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold {{ $leg['status'] === 'completed' ? 'bg-emerald-600 text-white' : ($leg['status'] === 'in_transit' ? 'bg-blue-600 text-white' : 'bg-slate-300 text-slate-700') }}">
+                                    {{ $leg['leg_order'] }}
+                                </span>
+                                <span>{{ $leg['origin_name'] }} &rarr; {{ $leg['destination_name'] }}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase {{ $leg['moda'] === 'laut' ? 'bg-blue-100 text-blue-700' : ($leg['moda'] === 'udara' ? 'bg-purple-100 text-purple-700' : 'bg-amber-100 text-amber-800') }}">
+                                    @if($leg['moda'] === 'laut') 🚢 Laut @elseif($leg['moda'] === 'udara') ✈️ Udara @else 🚚 Darat @endif
+                                </span>
+                                @if(!empty($leg['armada_name']))
+                                    <span class="text-[10px] text-slate-500 font-normal">({{ $leg['armada_name'] }})</span>
+                                @endif
+                                @if($leg['status'] === 'completed')
+                                    <span class="text-[10px] text-emerald-600 font-bold">✓ Selesai</span>
+                                @elseif($leg['status'] === 'in_transit')
+                                    <span class="text-[10px] text-blue-600 font-bold animate-pulse">● Aktif</span>
+                                @else
+                                    <span class="text-[10px] text-slate-400">Menunggu</span>
+                                @endif
+                            </div>
+                            @if(!$loop->last)
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             <!-- Data Pengirim, Konsinyee & Rute Pelabuhan B2B -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 text-xs">
@@ -205,30 +253,79 @@
         <!-- 2 Kolom: Timeline Riwayat Checkpoints & Peta Rute Interaktif + Bukti Serah Terima (POD) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
             
-            <!-- Kolom Kiri: Checkpoints Timeline -->
+            <!-- Kolom Kiri: Checkpoints Timeline ala TikTok Shop -->
             <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
                 <div class="flex items-center justify-between pb-4 border-b border-slate-200 mb-6">
-                    <h3 class="text-base font-bold text-slate-900">Riwayat Checkpoint Pergerakan Kargo</h3>
-                    <span class="text-xs text-slate-500">Urutan Waktu Terkini</span>
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+                            <i data-lucide="history" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Riwayat Pergerakan Kargo</h3>
+                            <p class="text-[11px] text-slate-500">Timeline aktivitas aktual (urutan terkini di atas)</p>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="relative pl-6 space-y-6 border-l-2 border-blue-200 ml-2">
-                    @forelse($shipment['checkpoints'] as $cp)
+                    @forelse($shipment['checkpoints'] as $cIdx => $cp)
                         <div class="relative">
-                            <!-- Bullet Marker -->
-                            <div class="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full {{ $cp['is_current'] ? 'bg-blue-600 ring-4 ring-blue-100' : 'bg-slate-300' }}"></div>
+                            <!-- Bullet Marker (Active pulse on latest) -->
+                            <div class="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full {{ $cIdx === 0 ? 'bg-blue-600 ring-4 ring-blue-100 animate-pulse' : 'bg-slate-300' }}"></div>
                             
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1">
-                                <h4 class="text-xs font-bold text-slate-900">{{ $cp['title'] }}</h4>
-                                <span class="text-[11px] text-slate-400 tabular-nums">{{ $cp['time'] }}</span>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h4 class="text-xs font-bold text-slate-900">{{ $cp['title'] }}</h4>
+                                    @if(!empty($cp['macro_status']))
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                            {{ $cp['macro_status'] }}
+                                        </span>
+                                    @endif
+                                    @if(!empty($cp['leg_info']))
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {{ ($cp['leg_info']['moda'] ?? '') === 'laut' ? 'bg-blue-50 text-blue-700 border border-blue-200' : (($cp['leg_info']['moda'] ?? '') === 'udara' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-amber-50 text-amber-800 border border-amber-200') }}">
+                                            @if(($cp['leg_info']['moda'] ?? '') === 'laut') 🚢 Laut @elseif(($cp['leg_info']['moda'] ?? '') === 'udara') ✈️ Udara @else 🚚 Darat @endif
+                                        </span>
+                                    @endif
+                                    @if($cIdx === 0)
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                            Status Terkini
+                                        </span>
+                                    @endif
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-mono tabular-nums">{{ $cp['time'] }}</span>
                             </div>
 
-                            <p class="text-xs text-slate-600 leading-relaxed mb-1">{{ $cp['desc'] }}</p>
+                            <p class="text-xs text-slate-600 leading-relaxed mb-2">{{ $cp['desc'] }}</p>
                             
-                            <div class="flex items-center gap-3 text-[11px] text-slate-500">
-                                <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-slate-400"></i> {{ $cp['location'] }}</span>
-                                <span>•</span>
-                                <span class="text-slate-400">Petugas: {{ $cp['pic'] }}</span>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500">
+                                <div class="flex items-center gap-2">
+                                    <span class="flex items-center gap-1 font-semibold text-slate-700">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                                        {{ $cp['location'] }}
+                                    </span>
+                                    @if(!empty($cp['pic']))
+                                        <span class="text-slate-300">•</span>
+                                        <span class="text-slate-400">Oleh: {{ $cp['pic'] }}</span>
+                                    @endif
+                                </div>
+
+                                {{-- Bukti Foto Awal (Pick Up) / Akhir (POD) --}}
+                                @if(!empty($cp['has_pickup_photo']) && !empty($shipment['pickup_photo']))
+                                    <button type="button"
+                                            @click="openPhoto('{{ $shipment['pickup_photo'] }}', 'Bukti Pengambilan Kargo (Pick Up Awal)')"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition-colors">
+                                        <i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                        <span>Lihat Bukti Pengambilan</span>
+                                    </button>
+                                @endif
+                                @if(!empty($cp['has_pod_photo']) && !empty($shipment['pod_photo']))
+                                    <button type="button"
+                                            @click="openPhoto('{{ $shipment['pod_photo'] }}', 'Bukti Serah Terima Kargo (POD Akhir)')"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-bold transition-colors">
+                                        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-blue-600"></i>
+                                        <span>Lihat Bukti Penerimaan (POD)</span>
+                                    </button>
+                                @endif
                             </div>
                         </div>
                     @empty
@@ -442,6 +539,33 @@
             </div>
 
         </div>
+
+        <!-- MODAL POPUP: LIGHTBOX PRATINJAU FOTO BUKTI -->
+        <div x-show="showPhotoModal" 
+             x-cloak 
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm"
+             @keydown.escape.window="showPhotoModal = false">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-5 space-y-4 overflow-hidden"
+                 @click.outside="showPhotoModal = false">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2" x-text="photoModalTitle"></h3>
+                    <button type="button" @click="showPhotoModal = false" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="rounded-xl overflow-hidden bg-slate-100 border border-slate-200 max-h-[70vh] flex items-center justify-center">
+                    <img :src="photoModalUrl" alt="Foto Bukti" class="max-w-full max-h-[70vh] object-contain">
+                </div>
+                <div class="flex justify-between items-center pt-1 text-xs">
+                    <a :href="photoModalUrl" target="_blank" class="text-blue-600 hover:underline font-semibold flex items-center gap-1">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Foto Ukuran Asli
+                    </a>
+                    <button type="button" @click="showPhotoModal = false" class="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
         @else
         <!-- Not Found State -->
         <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-xs">
@@ -547,6 +671,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const status = @json(strtolower($shipment['status'] ?? ''));
     const etdRaw = @json($shipment['etd_raw'] ?? null);
     const etaRaw = @json($shipment['eta_raw'] ?? null);
+    const legs = @json($shipment['legs'] ?? []);
 
     const originLat = @json($shipment['origin_lat'] ?? ($shipment['raw']->origin_lat ?? null));
     const originLng = @json($shipment['origin_lng'] ?? ($shipment['raw']->origin_lng ?? null));
@@ -559,11 +684,291 @@ document.addEventListener('DOMContentLoaded', async function () {
     const exactOriginCoord = hasExactOrigin ? [Number(originLat), Number(originLng)] : null;
     const exactDestCoord = hasExactDest ? [Number(destLat), Number(destLng)] : null;
 
+    const isDelivered = stageNum >= 5 || status.includes('delivered') || status.includes('terkirim') || status.includes('selesai');
+
+    // ── LAYER PETA (MULTI-LAYER SWITCHER) ─────────────────────────
+    const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    });
+
+    const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18,
+        attribution: 'Tiles &copy; Esri'
+    });
+
+    const openSeaMapLayer = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; <a href="http://www.openseamap.org">OpenSeaMap</a>'
+    });
+
+    const map = L.map('routeMap', {
+        scrollWheelZoom: false,
+        layers: [osmLayer]
+    }).setView([ -0.7893, 113.9213 ], 5);
+
+    window.routeLeafletMap = map;
+
+    L.control.layers(
+        { "Peta Utama (OpenStreetMap)": osmLayer, "Tampilan Satelit (Esri)": satelliteLayer },
+        { "Rambu Laut (OpenSeaMap)": openSeaMapLayer },
+        { position: 'topright' }
+    ).addTo(map);
+
+    const allBounds = L.latLngBounds([]);
+
+    // Multi-Leg Segments Rendering
+    if (Array.isArray(legs) && legs.length > 0) {
+        let hasSeaSegment = false;
+        let activeLeg = null;
+        let activeLegMidCoord = null;
+        let lastLegEndCoord = null;
+        let firstLegStartCoord = null;
+
+        for (let i = 0; i < legs.length; i++) {
+            const leg = legs[i];
+            const legModa = String(leg.moda || 'darat').toLowerCase();
+            if (legModa === 'laut') hasSeaSegment = true;
+
+            // Resolve Origin & Destination Coordinates for this leg
+            // Prioritaskan koordinat pinpoint GPS murni
+            let fromCoord = null;
+            if (i === 0 && hasExactOrigin) {
+                fromCoord = exactOriginCoord;
+            } else if (Array.isArray(leg.origin) && leg.origin.length === 2 && leg.origin[0] != null && !isNaN(leg.origin[0])) {
+                fromCoord = [Number(leg.origin[0]), Number(leg.origin[1])];
+            } else {
+                fromCoord = await resolveCoordinate(leg.origin_name, [1.1611, 104.0044]);
+            }
+
+            let toCoord = null;
+            if (i === legs.length - 1 && hasExactDest) {
+                toCoord = exactDestCoord;
+            } else if (Array.isArray(leg.destination) && leg.destination.length === 2 && leg.destination[0] != null && !isNaN(leg.destination[0])) {
+                toCoord = [Number(leg.destination[0]), Number(leg.destination[1])];
+            } else {
+                toCoord = await resolveCoordinate(leg.destination_name, [-6.1025, 106.8833]);
+            }
+
+            if (i === 0) firstLegStartCoord = fromCoord;
+            if (i === legs.length - 1) lastLegEndCoord = toCoord;
+
+            allBounds.extend(fromCoord);
+            allBounds.extend(toCoord);
+
+            // Seluruh moda (Darat, Laut, Udara) menggunakan garis lurus langsung tanpa OSRM
+            const legRouteCoords = [fromCoord, toCoord];
+
+            let strokeColor = '#94A3B8';
+            let dashArray = '4, 6';
+            let strokeWidth = 3;
+            let strokeOpacity = 0.65;
+
+            const isLegCompleted = isDelivered || leg.status === 'completed';
+            const isLegActive = !isDelivered && (leg.status === 'in_transit' || leg.status === 'active');
+
+            if (isLegCompleted) {
+                strokeColor = '#10B981';
+                dashArray = legModa === 'darat' ? null : (legModa === 'udara' ? '6, 6' : '8, 8');
+                strokeWidth = 3.5;
+                strokeOpacity = 0.9;
+            } else if (isLegActive) {
+                if (legModa === 'laut') {
+                    strokeColor = '#2563EB';
+                    dashArray = '8, 8';
+                } else if (legModa === 'udara') {
+                    strokeColor = '#7C3AED';
+                    dashArray = '6, 6';
+                } else {
+                    strokeColor = '#D97706';
+                    dashArray = null;
+                }
+                strokeWidth = 4.5;
+                strokeOpacity = 1.0;
+            } else {
+                dashArray = legModa === 'darat' ? '4, 4' : (legModa === 'udara' ? '6, 6' : '8, 8');
+            }
+
+            const polyline = L.polyline(legRouteCoords, {
+                color: strokeColor,
+                weight: strokeWidth,
+                dashArray: dashArray,
+                opacity: strokeOpacity,
+            }).addTo(map);
+
+            const modaLabel = legModa === 'laut' ? 'Laut (Kapal) 🚢' : (legModa === 'udara' ? 'Udara (Pesawat) ✈️' : 'Darat (Truk) 🚚');
+            const statusLabel = isLegCompleted ? 'Selesai Ditempuh' : (isLegActive ? 'Sedang Berjalan (Aktif)' : 'Menunggu Jadwal');
+            polyline.bindPopup(
+                `<b>Segmen ${leg.leg_order}:</b> ${leg.origin_name} &rarr; ${leg.destination_name}<br>` +
+                `<b>Moda:</b> ${modaLabel}<br>` +
+                `<b>Armada:</b> ${leg.armada_name || 'Armada Logistik DTS'}<br>` +
+                `<span style="font-weight: bold; color: ${strokeColor};">Status: ${statusLabel}</span>`
+            );
+
+            // Titik Asal A
+            if (i === 0) {
+                const originIcon = L.divIcon({
+                    className: 'custom-map-marker',
+                    html: '<div style="background-color: #10B981; width: 28px; height: 28px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: bold;">A</div>',
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14],
+                });
+                L.marker(fromCoord, { icon: originIcon }).addTo(map).bindPopup(`<b>Titik Keberangkatan Asal:</b><br>${leg.origin_name}`);
+            }
+
+            // Titik Transit
+            if (i < legs.length - 1) {
+                const transitIcon = L.divIcon({
+                    className: 'custom-map-marker',
+                    html: `<div style="background-color: #0284C7; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-size: 10px; font-weight: bold;">T${i+1}</div>`,
+                    iconSize: [26, 26],
+                    iconAnchor: [13, 13],
+                });
+                L.marker(toCoord, { icon: transitIcon }).addTo(map).bindPopup(`<b>Titik Transit ${i+1}:</b><br>${leg.destination_name}`);
+            }
+
+            // Titik Tujuan B
+            if (i === legs.length - 1) {
+                const destIcon = L.divIcon({
+                    className: 'custom-map-marker',
+                    html: '<div style="background-color: #4F46E5; width: 28px; height: 28px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: bold;">B</div>',
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14],
+                });
+                L.marker(toCoord, { icon: destIcon }).addTo(map).bindPopup(`<b>Titik Tujuan Akhir (Konsinyee):</b><br>${leg.destination_name}`);
+            }
+
+            // Tambahkan Marker Ikon Armada (Truk / Kapal / Pesawat) di tengah segmen garis
+            const legMidCoord = [
+                (fromCoord[0] + toCoord[0]) / 2,
+                (fromCoord[1] + toCoord[1]) / 2,
+            ];
+
+            let legVehicleEmoji = '🚚';
+            let legVehicleBg = '#D97706';
+            let legModaShort = 'Truk';
+            if (legModa === 'laut') {
+                legVehicleEmoji = '🚢';
+                legVehicleBg = '#2563EB';
+                legModaShort = 'Kapal';
+            } else if (legModa === 'udara') {
+                legVehicleEmoji = '✈️';
+                legVehicleBg = '#7C3AED';
+                legModaShort = 'Pesawat';
+            }
+
+            const segmentVehicleIcon = L.divIcon({
+                className: 'custom-segment-vehicle-marker',
+                html: `
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div style="
+                            background-color: ${isLegCompleted ? '#10B981' : legVehicleBg};
+                            width: 32px;
+                            height: 32px;
+                            border-radius: 50%;
+                            border: 2px solid #ffffff;
+                            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 16px;
+                            cursor: pointer;
+                        ">
+                            ${legVehicleEmoji}
+                        </div>
+                        <div style="
+                            background: rgba(15, 23, 42, 0.85);
+                            color: #ffffff;
+                            font-size: 9px;
+                            font-weight: 700;
+                            padding: 1px 6px;
+                            border-radius: 9999px;
+                            white-space: nowrap;
+                            margin-top: 2px;
+                            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+                        ">
+                            ${legVehicleEmoji} ${legModaShort}
+                        </div>
+                    </div>
+                `,
+                iconSize: [36, 48],
+                iconAnchor: [18, 16],
+            });
+
+            L.marker(legMidCoord, { icon: segmentVehicleIcon, zIndexOffset: 300 })
+                .addTo(map)
+                .bindPopup(
+                    `<b>Segmen ${leg.leg_order}:</b> ${leg.origin_name} &rarr; ${leg.destination_name}<br>` +
+                    `<b>Moda:</b> ${modaLabel}<br>` +
+                    `<b>Armada:</b> ${leg.armada_name || 'Armada Logistik DTS'}<br>` +
+                    `<span style="font-weight: bold; color: ${strokeColor};">Status: ${statusLabel}</span>`
+                );
+
+            if (isLegActive && !activeLeg) {
+                activeLeg = leg;
+                activeLegMidCoord = legMidCoord;
+            }
+        }
+
+        if (hasSeaSegment) {
+            openSeaMapLayer.addTo(map);
+        }
+
+        let fleetCoord = lastLegEndCoord;
+        let isUdaraActive = false;
+        let isDaratActive = false;
+        let activeArmadaName = @json($shipment['fleet_name'] ?: 'Armada DTS');
+        let activeSegmentText = 'Tiba di Tujuan Akhir';
+
+        if (isDelivered) {
+            fleetCoord = lastLegEndCoord;
+            activeSegmentText = 'Kargo telah selesai diserahterimakan ke konsinyee (POD Sah).';
+        } else if (activeLeg && activeLegMidCoord) {
+            fleetCoord = activeLegMidCoord;
+            const legModa = String(activeLeg.moda || 'darat').toLowerCase();
+            isUdaraActive = legModa === 'udara';
+            isDaratActive = legModa === 'darat';
+            activeArmadaName = activeLeg.armada_name || activeArmadaName;
+            activeSegmentText = `Sedang Berjalan di Segmen ${activeLeg.leg_order}: ${activeLeg.origin_name} &rarr; ${activeLeg.destination_name} (${legModa.toUpperCase()})`;
+        } else {
+            fleetCoord = firstLegStartCoord || [1.1611, 104.0044];
+            activeSegmentText = 'Kargo dalam persiapan penjemputan di gudang asal.';
+        }
+
+        let fleetHtml = '';
+        if (isDelivered) {
+            fleetHtml = '<div class="fleet-pulse-emerald" style="background-color: #10B981; width: 36px; height: 36px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(16,185,129,0.5); display: flex; align-items: center; justify-content: center; font-size: 16px; color: white; font-weight: bold;">✓</div>';
+        } else if (isUdaraActive) {
+            fleetHtml = '<div class="fleet-pulse-purple" style="background-color: #7C3AED; width: 36px; height: 36px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(124,58,237,0.5); display: flex; align-items: center; justify-content: center; font-size: 18px;">✈️</div>';
+        } else if (isDaratActive) {
+            fleetHtml = '<div class="fleet-pulse-amber" style="background-color: #D97706; width: 36px; height: 36px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(217,119,6,0.5); display: flex; align-items: center; justify-content: center; font-size: 18px;">🚚</div>';
+        } else {
+            fleetHtml = '<div class="fleet-pulse-blue" style="background-color: #1E40AF; width: 36px; height: 36px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 12px rgba(30,64,175,0.5); display: flex; align-items: center; justify-content: center; font-size: 18px;">🚢</div>';
+        }
+
+        const fleetMarkerIcon = L.divIcon({
+            className: 'custom-map-marker',
+            html: fleetHtml,
+            iconSize: [36, 36],
+            iconAnchor: [18, 18],
+        });
+
+        L.marker(fleetCoord, { icon: fleetMarkerIcon })
+            .addTo(map)
+            .bindPopup(
+                `<b>Posisi Aktual Armada:</b><br>${activeArmadaName}<br>` +
+                `<small style="color: #2563EB; font-weight: 600;">${activeSegmentText}</small>`
+            )
+            .openPopup();
+
+        map.fitBounds(allBounds, { padding: [40, 40], maxZoom: 9 });
+        return;
+    }
+
     // Deteksi Klasifikasi Moda Layanan (Case-Insensitive)
     const isLaut = moda.includes('laut') || moda.includes('sea') || moda.includes('fcl') || moda.includes('lcl') || moda.includes('kapal');
     const isUdara = moda.includes('udara') || moda.includes('air') || moda.includes('pesawat');
     const isDarat = (moda.includes('darat') || moda.includes('truck') || moda.includes('truk') || moda.includes('land') || moda.includes('reguler')) && !isLaut && !isUdara;
-    const isDelivered = stageNum >= 8 || status.includes('delivered') || status.includes('terkirim');
 
     const hasValidCache = Boolean(
         cachedRouteGeojson &&
@@ -671,45 +1076,18 @@ document.addEventListener('DOMContentLoaded', async function () {
         return [p0, [midLat, midLon], p1];
     }
 
-    function downsampleRouteCoords(coords, maxPoints = 1200) {
-        if (!Array.isArray(coords) || coords.length <= maxPoints) return coords;
-        const step = (coords.length - 1) / (maxPoints - 1);
-        const sampled = [];
-        for (let i = 0; i < maxPoints - 1; i++) {
-            sampled.push(coords[Math.round(i * step)]);
-        }
-        sampled.push(coords[coords.length - 1]);
-        return sampled;
-    }
-
-    // Tentukan Titik Koordinat Posisi Terkini Armada & Garis Rute
+    // Tentukan Titik Koordinat Posisi Terkini Armada & Garis Rute (Seluruh moda menggunakan garis lurus langsung)
     let currentFleetCoord;
-    let fullRouteCoords = [];
-    let shouldPersistCache = false;
+    const fullRouteCoords = [originCoord, destCoord];
+    const shouldPersistCache = false;
 
-    if (isLaut || isUdara) {
-        // Mode Laut & Udara: Garis lurus langsung dari titik asal (Pin A) ke tujuan (Pin B)
-        fullRouteCoords = [originCoord, destCoord];
-    } else if (hasValidCache) {
-        fullRouteCoords = cachedRouteGeojson.coordinates;
-    } else if (isDarat) {
-        // Coba rute darat nyata OSRM jalan raya sekali lalu cache ke database
-        try {
-            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originCoord[1]},${originCoord[0]};${destCoord[1]},${destCoord[0]}?overview=full&geometries=geojson`;
-            const osrmRes = await fetch(osrmUrl);
-            const osrmData = await osrmRes.json();
-            if (osrmData.code === 'Ok' && osrmData.routes && osrmData.routes.length > 0) {
-                fullRouteCoords = downsampleRouteCoords(osrmData.routes[0].geometry.coordinates.map(c => [c[1], c[0]]));
-                shouldPersistCache = true;
-            }
-        } catch (err) {
-            console.warn('OSRM request fallback:', err);
-        }
-        if (fullRouteCoords.length === 0) {
-            fullRouteCoords = [originCoord, destCoord];
-        }
+    if (isDelivered) {
+        currentFleetCoord = destCoord;
     } else {
-        fullRouteCoords = [originCoord, destCoord];
+        // Interpolasi posisi linier langsung antara origin dan destCoord sesuai progressRatio
+        const curLat = originCoord[0] + (destCoord[0] - originCoord[0]) * progressRatio;
+        const curLng = originCoord[1] + (destCoord[1] - originCoord[1]) * progressRatio;
+        currentFleetCoord = [curLat, curLng];
     }
 
     if (isDelivered) {

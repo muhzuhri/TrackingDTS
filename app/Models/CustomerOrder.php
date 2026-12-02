@@ -14,7 +14,9 @@ class CustomerOrder extends Model
         'user_id',
         'shipment_id',
         'nomor_penawaran',
+        'file_penawaran',
         'nomor_po',
+        'file_po',
         'penerima_nama',
         'penerima_pic',
         'penerima_telepon',
@@ -27,6 +29,7 @@ class CustomerOrder extends Model
         'penerima_kelurahan',
         'penerima_kode_pos',
         'catatan',
+        'cs_notes',
         'status',
     ];
 

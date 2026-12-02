@@ -73,23 +73,6 @@
         @endif
     </a>
 
-    <!-- Persetujuan Akun Pelanggan -->
-    <a href="{{ route('dashboard.admin.customer-approvals') }}"
-       class="flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.admin.customer-approvals*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-indigo-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-        <div class="flex items-center gap-3">
-            <i data-lucide="user-check" class="w-4 h-4 {{ request()->routeIs('dashboard.admin.customer-approvals*') ? 'text-indigo-600' : 'text-slate-400' }}"></i>
-            <span>Persetujuan Pelanggan</span>
-        </div>
-        @php
-            $pendingCustomerCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'pending')->count();
-        @endphp
-        @if($pendingCustomerCount > 0)
-            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
-                {{ $pendingCustomerCount }}
-            </span>
-        @endif
-    </a>
-
     <div class="pt-4 px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
         Keamanan Akun
     </div>

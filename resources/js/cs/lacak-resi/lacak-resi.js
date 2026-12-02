@@ -2,7 +2,6 @@ import {
     calculateBearing,
     createFlightArc,
     createMaritimeRoute,
-    downsampleRouteCoords,
     resolveCoordinate,
 } from './port-coordinates.js';
 import { readJsonScript, refreshIcons } from '../../utils/dom.js';
@@ -100,115 +99,11 @@ async function initCsTrackingMap() {
     }
 
     const L = window.L;
-    const moda = String(config.serviceMode || 'laut').toLowerCase();
-    const status = String(config.status || '').toLowerCase();
     const stageNum = Number(config.stageNum || 3);
-    const originName = config.origin || 'Batam';
-    const destName = config.destination || 'Jakarta';
-    const cachedRouteGeojson = config.cachedRouteGeojson || null;
+    const status = String(config.status || '').toLowerCase();
+    const isDelivered = stageNum >= 5 || status.includes('delivered') || status.includes('terkirim') || status.includes('selesai');
 
-    // Deteksi Klasifikasi Moda Layanan (Case-Insensitive)
-    const isLaut = moda.includes('laut') || moda.includes('sea') || moda.includes('fcl') || moda.includes('lcl') || moda.includes('kapal');
-    const isUdara = moda.includes('udara') || moda.includes('air') || moda.includes('pesawat');
-    const isDarat = (moda.includes('darat') || moda.includes('truck') || moda.includes('truk') || moda.includes('land') || moda.includes('reguler')) && !isLaut && !isUdara;
-    const isDelivered = stageNum >= 8 || status.includes('delivered') || status.includes('terkirim');
-
-    const hasExactOrigin = config.originLat !== null && config.originLat !== undefined && config.originLng !== null && config.originLng !== undefined && !isNaN(Number(config.originLat)) && !isNaN(Number(config.originLng));
-    const hasExactDest = config.destLat !== null && config.destLat !== undefined && config.destLng !== null && config.destLng !== undefined && !isNaN(Number(config.destLat)) && !isNaN(Number(config.destLng));
-
-    const exactOriginCoord = hasExactOrigin ? [Number(config.originLat), Number(config.originLng)] : null;
-    const exactDestCoord = hasExactDest ? [Number(config.destLat), Number(config.destLng)] : null;
-
-    const hasValidCache = Boolean(
-        cachedRouteGeojson &&
-        Array.isArray(cachedRouteGeojson.origin) && cachedRouteGeojson.origin.length === 2 &&
-        Array.isArray(cachedRouteGeojson.destination) && cachedRouteGeojson.destination.length === 2 &&
-        Array.isArray(cachedRouteGeojson.coordinates) && cachedRouteGeojson.coordinates.length >= 2 &&
-        (!exactOriginCoord || (Math.abs(cachedRouteGeojson.origin[0] - exactOriginCoord[0]) < 0.001 && Math.abs(cachedRouteGeojson.origin[1] - exactOriginCoord[1]) < 0.001)) &&
-        (!exactDestCoord || (Math.abs(cachedRouteGeojson.destination[0] - exactDestCoord[0]) < 0.001 && Math.abs(cachedRouteGeojson.destination[1] - exactDestCoord[1]) < 0.001)) &&
-        (!cachedRouteGeojson.origin_name || cachedRouteGeojson.origin_name === originName) &&
-        (!cachedRouteGeojson.destination_name || cachedRouteGeojson.destination_name === destName) &&
-        (!cachedRouteGeojson.mode || cachedRouteGeojson.mode === moda)
-    );
-
-    const originCoord = exactOriginCoord || (hasValidCache
-        ? cachedRouteGeojson.origin
-        : await resolveCoordinate(originName, [1.1611, 104.0044]));
-    const destCoord = exactDestCoord || (hasValidCache
-        ? cachedRouteGeojson.destination
-        : await resolveCoordinate(destName, [-6.1025, 106.8833]));
-
-    const { progressRatio, etaProgressDetail } = computeProgress({
-        isDelivered,
-        stageNum,
-        etdRaw: config.etdRaw,
-        etaRaw: config.etaRaw,
-    });
-
-    let fullRouteCoords = [];
-    let shouldPersistCache = false;
-
-    if (isLaut || isUdara) {
-        // Mode Laut & Udara: Garis lurus langsung dari titik asal (Pin A) ke tujuan (Pin B)
-        fullRouteCoords = [originCoord, destCoord];
-    } else if (hasValidCache) {
-        fullRouteCoords = cachedRouteGeojson.coordinates;
-    } else if (isDarat) {
-        try {
-            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originCoord[1]},${originCoord[0]};${destCoord[1]},${destCoord[0]}?overview=full&geometries=geojson`;
-            const osrmRes = await fetch(osrmUrl);
-            const osrmData = await osrmRes.json();
-            if (osrmData.code === 'Ok' && osrmData.routes?.length > 0) {
-                fullRouteCoords = downsampleRouteCoords(osrmData.routes[0].geometry.coordinates.map((c) => [c[1], c[0]]));
-                shouldPersistCache = true;
-            }
-        } catch (err) {
-            console.warn('OSRM request fallback:', err);
-        }
-        if (fullRouteCoords.length === 0) {
-            fullRouteCoords = [originCoord, destCoord];
-        }
-    } else {
-        fullRouteCoords = [originCoord, destCoord];
-    }
-
-    let currentFleetCoord;
-    if (isDelivered) {
-        currentFleetCoord = destCoord;
-    } else if (isLaut || isUdara) {
-        // Interpolasi posisi linier langsung antara origin dan destCoord sesuai progressRatio
-        const curLat = originCoord[0] + (destCoord[0] - originCoord[0]) * progressRatio;
-        const curLng = originCoord[1] + (destCoord[1] - originCoord[1]) * progressRatio;
-        currentFleetCoord = [curLat, curLng];
-    } else {
-        const fleetIdx = Math.min(Math.floor(progressRatio * (fullRouteCoords.length - 1)), fullRouteCoords.length - 1);
-        currentFleetCoord = fullRouteCoords[fleetIdx] || originCoord;
-    }
-
-    if (shouldPersistCache && config.shipmentId && config.cacheRouteUrl && fullRouteCoords.length >= 2) {
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || config.csrfToken || '';
-        fetch(config.cacheRouteUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify({
-                shipment_id: config.shipmentId,
-                route_geojson: {
-                    origin: originCoord,
-                    destination: destCoord,
-                    coordinates: fullRouteCoords,
-                    origin_name: originName,
-                    destination_name: destName,
-                    mode: moda,
-                },
-            }),
-        }).catch((err) => console.warn('Gagal menyimpan cache rute:', err));
-    }
-
-    // Multi-layer base maps (Default OpenStreetMap + Esri Satelit + OpenSeaMap Overlay)
+    // Multi-layer base maps
     const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -225,13 +120,9 @@ async function initCsTrackingMap() {
     const map = L.map('routeMap', {
         scrollWheelZoom: false,
         layers: [osmLayer],
-    }).setView(currentFleetCoord, 5);
+    }).setView([ -0.7893, 113.9213 ], 5);
 
     window.routeLeafletMap = map;
-
-    if (isLaut) {
-        openSeaMapLayer.addTo(map);
-    }
 
     L.control.layers(
         {
@@ -244,65 +135,293 @@ async function initCsTrackingMap() {
         { position: 'topright' }
     ).addTo(map);
 
-    const originIcon = L.divIcon({
-        className: 'custom-map-marker',
-        html: '<div style="background-color: #10B981; width: 28px; height: 28px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: bold;">A</div>',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-    });
-    L.marker(originCoord, { icon: originIcon })
-        .addTo(map)
-        .bindPopup(`<b>Titik Keberangkatan Asal:</b><br>${escapeHtml(originName)}`);
+    const legs = Array.isArray(config.legs) && config.legs.length > 0 ? config.legs : null;
+    const allBounds = L.latLngBounds([]);
 
-    const destIcon = L.divIcon({
-        className: 'custom-map-marker',
-        html: '<div style="background-color: #4F46E5; width: 28px; height: 28px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: bold;">B</div>',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-    });
-    L.marker(destCoord, { icon: destIcon })
-        .addTo(map)
-        .bindPopup(`<b>Titik Tujuan Akhir:</b><br>${escapeHtml(destName)}`);
+    // Multi-Leg Segments Rendering
+    if (legs && legs.length > 0) {
+        let hasSeaSegment = false;
+        let activeLeg = null;
+        let activeLegMidCoord = null;
+        let lastLegEndCoord = null;
+        let firstLegStartCoord = null;
 
-    let routeLineColor = '#2563EB';
-    let routeDashArray = '8, 8';
-    if (isUdara) {
-        routeLineColor = '#7C3AED';
-        routeDashArray = '6, 6';
-    } else if (isDarat) {
-        routeLineColor = '#D97706';
-        routeDashArray = null;
+        for (let i = 0; i < legs.length; i++) {
+            const leg = legs[i];
+            const legModa = String(leg.moda || 'darat').toLowerCase();
+            if (legModa === 'laut') hasSeaSegment = true;
+
+            // Resolve Origin & Destination Coordinates for this leg
+            // Prioritaskan koordinat pinpoint GPS murni untuk titik awal (Pin A) dan titik tujuan akhir (Pin B)
+            let fromCoord = null;
+            if (i === 0 && config.originLat != null && config.originLng != null && !isNaN(config.originLat) && !isNaN(config.originLng)) {
+                fromCoord = [Number(config.originLat), Number(config.originLng)];
+            } else if (Array.isArray(leg.origin) && leg.origin.length === 2 && leg.origin[0] != null && !isNaN(leg.origin[0])) {
+                fromCoord = [Number(leg.origin[0]), Number(leg.origin[1])];
+            } else {
+                fromCoord = await resolveCoordinate(leg.origin_name, [1.1611, 104.0044]);
+            }
+
+            let toCoord = null;
+            if (i === legs.length - 1 && config.destLat != null && config.destLng != null && !isNaN(config.destLat) && !isNaN(config.destLng)) {
+                toCoord = [Number(config.destLat), Number(config.destLng)];
+            } else if (Array.isArray(leg.destination) && leg.destination.length === 2 && leg.destination[0] != null && !isNaN(leg.destination[0])) {
+                toCoord = [Number(leg.destination[0]), Number(leg.destination[1])];
+            } else {
+                toCoord = await resolveCoordinate(leg.destination_name, [-6.1025, 106.8833]);
+            }
+
+            if (i === 0) firstLegStartCoord = fromCoord;
+            if (i === legs.length - 1) lastLegEndCoord = toCoord;
+
+            allBounds.extend(fromCoord);
+            allBounds.extend(toCoord);
+
+            // Garis Rute: Seluruh moda (Darat, Laut, Udara) menggunakan garis lurus langsung
+            const legRouteCoords = [fromCoord, toCoord];
+
+            // Warna & Style Garis Polyline berdasarkan Status & Moda
+            let strokeColor = '#94A3B8'; // default pending: abu-abu
+            let dashArray = '4, 6';
+            let strokeWidth = 3;
+            let strokeOpacity = 0.65;
+
+            const isLegCompleted = isDelivered || leg.status === 'completed';
+            const isLegActive = !isDelivered && (leg.status === 'in_transit' || leg.status === 'active');
+
+            if (isLegCompleted) {
+                strokeColor = '#10B981'; // hijau selesai
+                dashArray = legModa === 'darat' ? null : (legModa === 'udara' ? '6, 6' : '8, 8');
+                strokeWidth = 3.5;
+                strokeOpacity = 0.9;
+            } else if (isLegActive) {
+                if (legModa === 'laut') {
+                    strokeColor = '#2563EB'; // biru laut
+                    dashArray = '8, 8';
+                } else if (legModa === 'udara') {
+                    strokeColor = '#7C3AED'; // ungu udara
+                    dashArray = '6, 6';
+                } else {
+                    strokeColor = '#D97706'; // amber darat
+                    dashArray = null;
+                }
+                strokeWidth = 4.5;
+                strokeOpacity = 1.0;
+            } else {
+                // Pending
+                dashArray = legModa === 'darat' ? '4, 4' : (legModa === 'udara' ? '6, 6' : '8, 8');
+            }
+
+            const polyline = L.polyline(legRouteCoords, {
+                color: strokeColor,
+                weight: strokeWidth,
+                dashArray: dashArray,
+                opacity: strokeOpacity,
+            }).addTo(map);
+
+            const modaLabel = legModa === 'laut' ? 'Laut (Kapal) 🚢' : (legModa === 'udara' ? 'Udara (Pesawat) ✈️' : 'Darat (Truk) 🚚');
+            const statusLabel = isLegCompleted ? 'Selesai Ditempuh' : (isLegActive ? 'Sedang Berjalan (Aktif)' : 'Menunggu Jadwal');
+            polyline.bindPopup(
+                `<b>Segmen ${leg.leg_order}:</b> ${escapeHtml(leg.origin_name)} &rarr; ${escapeHtml(leg.destination_name)}<br>` +
+                `<b>Moda:</b> ${modaLabel}<br>` +
+                `<b>Armada:</b> ${escapeHtml(leg.armada_name || 'Armada Logistik DTS')}<br>` +
+                `<span style="font-weight: bold; color: ${strokeColor};">Status: ${statusLabel}</span>`
+            );
+
+            // Tandai titik Asal (Leg 1)
+            if (i === 0) {
+                const originIcon = L.divIcon({
+                    className: 'custom-map-marker',
+                    html: '<div style="background-color: #10B981; width: 28px; height: 28px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: bold;">A</div>',
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14],
+                });
+                L.marker(fromCoord, { icon: originIcon })
+                    .addTo(map)
+                    .bindPopup(`<b>Titik Keberangkatan Awal (Asal):</b><br>${escapeHtml(leg.origin_name)}`);
+            }
+
+            // Tandai titik Transit (Perantara antar segmen)
+            if (i < legs.length - 1) {
+                const transitIcon = L.divIcon({
+                    className: 'custom-map-marker',
+                    html: `<div style="background-color: #0284C7; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-size: 10px; font-weight: bold;">T${i+1}</div>`,
+                    iconSize: [26, 26],
+                    iconAnchor: [13, 13],
+                });
+                L.marker(toCoord, { icon: transitIcon })
+                    .addTo(map)
+                    .bindPopup(`<b>Titik Transit ${i+1}:</b><br>${escapeHtml(leg.destination_name)}`);
+            }
+
+            // Tandai titik Tujuan Akhir (Leg Terakhir)
+            if (i === legs.length - 1) {
+                const destIcon = L.divIcon({
+                    className: 'custom-map-marker',
+                    html: '<div style="background-color: #4F46E5; width: 28px; height: 28px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: bold;">B</div>',
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14],
+                });
+                L.marker(toCoord, { icon: destIcon })
+                    .addTo(map)
+                    .bindPopup(`<b>Titik Tujuan Akhir (Konsinyee):</b><br>${escapeHtml(leg.destination_name)}`);
+            }
+
+            // Tambahkan Marker Ikon Armada (Truk / Kapal / Pesawat) di tengah segmen garis
+            const legMidCoord = [
+                (fromCoord[0] + toCoord[0]) / 2,
+                (fromCoord[1] + toCoord[1]) / 2,
+            ];
+
+            let legVehicleEmoji = '🚚';
+            let legVehicleBg = '#D97706';
+            let legModaShort = 'Truk';
+            if (legModa === 'laut') {
+                legVehicleEmoji = '🚢';
+                legVehicleBg = '#2563EB';
+                legModaShort = 'Kapal';
+            } else if (legModa === 'udara') {
+                legVehicleEmoji = '✈️';
+                legVehicleBg = '#7C3AED';
+                legModaShort = 'Pesawat';
+            }
+
+            const segmentVehicleIcon = L.divIcon({
+                className: 'custom-segment-vehicle-marker',
+                html: `
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <div style="
+                            background-color: ${isLegCompleted ? '#10B981' : legVehicleBg};
+                            width: 32px;
+                            height: 32px;
+                            border-radius: 50%;
+                            border: 2px solid #ffffff;
+                            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 16px;
+                            cursor: pointer;
+                        ">
+                            ${legVehicleEmoji}
+                        </div>
+                        <div style="
+                            background: rgba(15, 23, 42, 0.85);
+                            color: #ffffff;
+                            font-size: 9px;
+                            font-weight: 700;
+                            padding: 1px 6px;
+                            border-radius: 9999px;
+                            white-space: nowrap;
+                            margin-top: 2px;
+                            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+                        ">
+                            ${legVehicleEmoji} ${legModaShort}
+                        </div>
+                    </div>
+                `,
+                iconSize: [36, 48],
+                iconAnchor: [18, 16],
+            });
+
+            L.marker(legMidCoord, { icon: segmentVehicleIcon, zIndexOffset: 300 })
+                .addTo(map)
+                .bindPopup(
+                    `<b>Segmen ${leg.leg_order}:</b> ${escapeHtml(leg.origin_name)} &rarr; ${escapeHtml(leg.destination_name)}<br>` +
+                    `<b>Moda:</b> ${modaLabel}<br>` +
+                    `<b>Armada:</b> ${escapeHtml(leg.armada_name || 'Armada Logistik DTS')}<br>` +
+                    `<span style="font-weight: bold; color: ${strokeColor};">Status: ${statusLabel}</span>`
+                );
+
+            // Cek jika leg ini adalah leg yang sedang aktif berjalan
+            if (isLegActive && !activeLeg) {
+                activeLeg = leg;
+                // Titik tengah garis lurus segmen aktif
+                activeLegMidCoord = legMidCoord;
+            }
+        }
+
+        if (hasSeaSegment) {
+            openSeaMapLayer.addTo(map);
+        }
+
+        // Tentukan Posisi & Ikon Armada Aktif
+        let fleetCoord = lastLegEndCoord;
+        let isUdaraActive = false;
+        let isDaratActive = false;
+        let activeArmadaName = config.fleetName || 'Armada Logistik DTS';
+        let activeSegmentText = 'Tiba di Tujuan Akhir';
+
+        if (isDelivered) {
+            fleetCoord = lastLegEndCoord;
+            activeSegmentText = 'Kargo telah selesai diserahkan ke konsinyee (POD Sah).';
+        } else if (activeLeg && activeLegMidCoord) {
+            fleetCoord = activeLegMidCoord;
+            const legModa = String(activeLeg.moda || 'darat').toLowerCase();
+            isUdaraActive = legModa === 'udara';
+            isDaratActive = legModa === 'darat';
+            activeArmadaName = activeLeg.armada_name || activeArmadaName;
+            activeSegmentText = `Sedang Berjalan di Segmen ${activeLeg.leg_order}: ${activeLeg.origin_name} &rarr; ${activeLeg.destination_name} (${legModa.toUpperCase()})`;
+        } else {
+            fleetCoord = firstLegStartCoord || [1.1611, 104.0044];
+            activeSegmentText = 'Kargo dalam persiapan penjemputan di gudang asal.';
+        }
+
+        const fleetMarkerIcon = L.divIcon({
+            className: 'custom-map-marker',
+            html: buildFleetMarkerHtml({ isDelivered, isUdara: isUdaraActive, isDarat: isDaratActive }, fleetCoord, lastLegEndCoord || fleetCoord),
+            iconSize: [36, 36],
+            iconAnchor: [18, 18],
+        });
+
+        L.marker(fleetCoord, { icon: fleetMarkerIcon })
+            .addTo(map)
+            .bindPopup(
+                `<b>Posisi Aktual Armada:</b><br>${escapeHtml(activeArmadaName)}<br>` +
+                `<small style="color: #2563EB; font-weight: 600;">${escapeHtml(activeSegmentText)}</small>`
+            )
+            .openPopup();
+
+        map.fitBounds(allBounds, {
+            padding: [35, 35],
+            maxZoom: 9,
+        });
+
+        return;
     }
 
-    const routePolyline = L.polyline(fullRouteCoords, {
-        color: routeLineColor,
+    // Fallback: Rute Konvensional Tunggal (Garis lurus langsung tanpa OSRM)
+    const originName = config.origin || 'Batam';
+    const destName = config.destination || 'Jakarta';
+    const moda = String(config.serviceMode || 'laut').toLowerCase();
+    const isLaut = moda.includes('laut') || moda.includes('sea') || moda.includes('fcl') || moda.includes('lcl') || moda.includes('kapal');
+    const isUdara = moda.includes('udara') || moda.includes('air') || moda.includes('pesawat');
+    const isDarat = !isLaut && !isUdara;
+
+    const originCoord = (config.originLat != null && config.originLng != null && !isNaN(config.originLat) && !isNaN(config.originLng))
+        ? [Number(config.originLat), Number(config.originLng)]
+        : await resolveCoordinate(originName, [1.1611, 104.0044]);
+
+    const destCoord = (config.destLat != null && config.destLng != null && !isNaN(config.destLat) && !isNaN(config.destLng))
+        ? [Number(config.destLat), Number(config.destLng)]
+        : await resolveCoordinate(destName, [-6.1025, 106.8833]);
+
+    allBounds.extend(originCoord);
+    allBounds.extend(destCoord);
+
+    const routeCoords = [originCoord, destCoord];
+
+    let strokeColor = isDelivered ? '#10B981' : (isDarat ? '#D97706' : (isUdara ? '#7C3AED' : '#2563EB'));
+    let dashArray = isDarat ? null : (isUdara ? '6, 6' : '8, 8');
+
+    const polyline = L.polyline(routeCoords, {
+        color: strokeColor,
         weight: 3.5,
-        dashArray: routeDashArray,
+        dashArray: dashArray,
         opacity: 0.85,
     }).addTo(map);
 
-    const fleetMarkerIcon = L.divIcon({
-        className: 'custom-map-marker',
-        html: buildFleetMarkerHtml({ isDelivered, isUdara, isDarat }, currentFleetCoord, destCoord),
-        iconSize: [36, 36],
-        iconAnchor: [18, 18],
-    });
-
-    const fleetLabel = escapeHtml(config.fleetName || 'Armada DTS');
-    const statusLabel = escapeHtml(config.statusBadge || config.status || '-');
-    const etaLabel = escapeHtml(etaProgressDetail);
-
-    L.marker(currentFleetCoord, { icon: fleetMarkerIcon })
-        .addTo(map)
-        .bindPopup(
-            `<b>Posisi Aktual Armada:</b><br>${fleetLabel}<br><small>Status: ${statusLabel}</small><br><span style="font-size: 11px; color: #2563EB; font-weight: 600;">${etaLabel}</span>`
-        )
-        .openPopup();
-
-    map.fitBounds(routePolyline.getBounds(), {
-        padding: [30, 30],
-        maxZoom: 9,
-    });
+    map.fitBounds(allBounds, { padding: [35, 35], maxZoom: 9 });
 }
 
 document.addEventListener('DOMContentLoaded', () => {

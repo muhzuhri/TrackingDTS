@@ -50,6 +50,71 @@ class ManagerController extends Controller
     }
 
     /**
+     * Menu Baru: Laporan Total Transaksi & Penagihan (Ringkasan Eksekutif).
+     */
+    public function financialReport(Request $request): View
+    {
+        return view('manager.laporan-keuangan.index', $this->buildFinancialReportData($request));
+    }
+
+    /**
+     * Halaman Cetak / Download PDF Laporan Total Transaksi & Penagihan.
+     */
+    public function financialReportPdf(Request $request): View
+    {
+        return view('manager.laporan-keuangan.pdf', $this->buildFinancialReportData($request));
+    }
+
+    /**
+     * Susun data ringkasan total transaksi, penagihan, dan rincian untuk Manager.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildFinancialReportData(Request $request): array
+    {
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
+
+        $shipmentQuery = Shipment::with('payment')->orderBy('id', 'desc');
+        $paymentQuery = \App\Models\Payment::query();
+
+        if (!empty($startDate)) {
+            $shipmentQuery->whereDate('created_at', '>=', $startDate);
+            $paymentQuery->whereDate('created_at', '>=', $startDate);
+        }
+
+        if (!empty($endDate)) {
+            $shipmentQuery->whereDate('created_at', '<=', $endDate);
+            $paymentQuery->whereDate('created_at', '<=', $endDate);
+        }
+
+        $shipments = $shipmentQuery->get();
+        $totalShipments = $shipments->count();
+        $totalKoli = $shipments->sum('total_pcs');
+        $totalBerat = $shipments->sum('total_berat');
+        $totalTransactionValue = (float) $shipments->sum('total_tarif');
+
+        $totalInvoiceBilled = (float) (clone $paymentQuery)->sum('jumlah');
+        $totalPaid = (float) (clone $paymentQuery)->where('status_pembayaran', 'Paid')->sum('jumlah');
+        $totalUnpaid = (float) (clone $paymentQuery)->where('status_pembayaran', 'Unpaid')->sum('jumlah');
+        $selisih = $totalTransactionValue - $totalInvoiceBilled;
+
+        return compact(
+            'shipments',
+            'startDate',
+            'endDate',
+            'totalShipments',
+            'totalKoli',
+            'totalBerat',
+            'totalTransactionValue',
+            'totalInvoiceBilled',
+            'totalPaid',
+            'totalUnpaid',
+            'selisih'
+        );
+    }
+
+    /**
      * Ekspor Laporan Pengiriman ke File CSV.
      */
     public function exportCsv(Request $request): StreamedResponse
@@ -330,5 +395,73 @@ class ManagerController extends Controller
         $user->delete();
 
         return redirect()->back()->with('success', "Akun pegawai '{$name}' berhasil dihapus dari sistem.");
+    }
+
+    /**
+     * Menu: Konfirmasi & Persetujuan Akhir Pendaftaran Akun Pelanggan oleh General Manager.
+     */
+    public function customerApprovals(Request $request): View
+    {
+        $status = $request->input('status', 'pending_manager');
+        $search = $request->input('search');
+
+        $query = User::whereIn('role', ['customer', 'pelanggan']);
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('username', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status && $status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        $customers = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
+
+        $pendingManagerCount = User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'pending_manager')->count();
+        $approvedCount = User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'approved')->count();
+        $rejectedCount = User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'rejected')->count();
+        $totalCount = User::whereIn('role', ['customer', 'pelanggan'])->count();
+
+        return view('manager.customer-approvals.customer-approvals', compact(
+            'customers',
+            'pendingManagerCount',
+            'approvedCount',
+            'rejectedCount',
+            'totalCount',
+            'status',
+            'search'
+        ));
+    }
+
+    /**
+     * General Manager Menyetujui & Mengaktifkan Akun Pelanggan Resmi.
+     */
+    public function approveCustomer(int $id): RedirectResponse
+    {
+        $user = User::whereIn('role', ['customer', 'pelanggan'])->findOrFail($id);
+        $user->update([
+            'status' => 'approved',
+            'is_active' => true,
+        ]);
+
+        return redirect()->back()->with('success', "Akun pelanggan {$user->name} ({$user->email}) resmi disetujui General Manager! Pelanggan kini dapat login dan mengajukan pesanan.");
+    }
+
+    /**
+     * General Manager Menolak Pendaftaran Akun Pelanggan.
+     */
+    public function rejectCustomer(int $id): RedirectResponse
+    {
+        $user = User::whereIn('role', ['customer', 'pelanggan'])->findOrFail($id);
+        $user->update([
+            'status' => 'rejected',
+            'is_active' => false,
+        ]);
+
+        return redirect()->back()->with('success', "Pendaftaran akun pelanggan {$user->name} ({$user->email}) telah ditolak.");
     }
 }

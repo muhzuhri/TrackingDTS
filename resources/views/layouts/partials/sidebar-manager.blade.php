@@ -18,6 +18,13 @@
         <span>Laporan Pengiriman</span>
     </a>
 
+    <!-- Laporan Total Transaksi & Penagihan -->
+    <a href="{{ route('dashboard.manager.financial-report') }}"
+       class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.financial-report*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.financial-report*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+        <span>Laporan Transaksi</span>
+    </a>
+
     <!-- Kinerja Layanan -->
     <a href="{{ route('dashboard.manager.performance') }}"
        class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.performance*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
@@ -55,6 +62,23 @@
         @if($mgrPendingInvoiceCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
                 {{ $mgrPendingInvoiceCount }}
+            </span>
+        @endif
+    </a>
+
+    <!-- Persetujuan Akun Pelanggan -->
+    <a href="{{ route('dashboard.manager.customer-approvals') }}"
+       class="flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.customer-approvals*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+        <div class="flex items-center gap-3">
+            <i data-lucide="user-check" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.customer-approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+            <span>Persetujuan Pelanggan</span>
+        </div>
+        @php
+            $mgrPendingCustomerCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'pending_manager')->count();
+        @endphp
+        @if($mgrPendingCustomerCount > 0)
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
+                {{ $mgrPendingCustomerCount }}
             </span>
         @endif
     </a>

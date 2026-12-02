@@ -5,10 +5,7 @@
             <h3 class="text-base font-bold text-slate-900">4. Perhitungan Tarif & Ketentuan Pajak Kepabeanan (BM, PPH, PPN)</h3>
             <p class="text-xs text-slate-500">Masing-masing komponen pajak memiliki kolom harga barang, persentase tarif, dan perhitungan total.</p>
         </div>
-        <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded bg-slate-100 text-slate-600 border border-slate-200">
-            <i data-lucide="shield" class="w-3.5 h-3.5 text-blue-600"></i>
-            B2B & Kepabeanan FTZ
-        </span>
+        
     </div>
 
     <!-- 3 KOLOM MANDIRI: BM, PPH, PPN (SATU PER SATU) -->
@@ -211,9 +208,6 @@
                     </span>
                 </div>
 
-                <div class="text-[10px] text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
-                    * Pajak pabean (BM, PPH, PPN) tersimpan khusus untuk <strong>Dokumen Kepabeanan Pabean</strong> dan tidak dicantumkan pada Commercial Invoice.
-                </div>
             </div>
 
             <!-- Hidden Inputs untuk Submit Backend -->

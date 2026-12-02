@@ -9,7 +9,18 @@
 @endpush
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6" x-data="{
+    showCheckpointModal: false,
+    showPhotoModal: false,
+    photoModalTitle: '',
+    photoModalUrl: '',
+    selectedMacroStatus: '{{ $shipment['status'] ?? 'Dalam Perjalanan & Transit' }}',
+    openPhoto(url, title) {
+        this.photoModalUrl = url;
+        this.photoModalTitle = title;
+        this.showPhotoModal = true;
+    }
+}">
 
     <!-- Search Box Card (Smart Resi Search) -->
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
@@ -49,14 +60,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 gap-4">
                 <div>
-                    <div class="flex items-center gap-2 flex-wrap mb-1">
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Live Active</span>
-                        @if(!empty($shipment['fasilitas_ftz']))
-                            <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                PPFTZ-03 Fasilitas FTZ (070)
-                            </span>
-                        @endif
-                    </div>
+                    
                     <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-0.5">{{ $shipment['resi'] ?? ($shipment['no_resi'] ?? '') }}</h2>
                     <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
                         <span>No. B/L: <strong class="text-slate-800 font-mono">{{ $shipment['no_bl'] }}</strong></span>
@@ -77,42 +81,80 @@
                 </div>
 
                 <!-- Status & Action Buttons -->
-                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                    <span class="px-3.5 py-1.5 rounded-full text-xs font-bold {{ ($shipment['current_stage_number'] ?? 1) === 8 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200' }} flex items-center gap-1.5">
-                        <i data-lucide="{{ ($shipment['current_stage_number'] ?? 1) === 8 ? 'check-circle' : 'navigation' }}" class="w-3.5 h-3.5"></i>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold {{ ($shipment['current_stage_number'] ?? 1) === 5 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200' }} flex items-center gap-1.5">
+                        <i data-lucide="{{ ($shipment['current_stage_number'] ?? 1) === 5 ? 'check-circle' : 'navigation' }}" class="w-3.5 h-3.5"></i>
                         {{ $shipment['status_badge'] ?? ($shipment['status'] ?? 'Active') }}
                     </span>
                     <span class="text-xs font-semibold text-slate-500">
                         Est. Tiba: <strong class="text-slate-900 tabular-nums">{{ $shipment['estimated_arrival'] ?? '-' }}</strong>
                     </span>
+                    
                     <a href="{{ route('print.resi', $shipment['raw']->id ?? 1) }}" target="_blank" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300 flex items-center gap-1">
                         <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Resi
                     </a>
                 </div>
             </div>
 
-            <!-- Pipeline Visual 8 Tahap Pengiriman -->
+            <!-- Pipeline Visual 5 Status Utama Perjalanan Kargo (Macro Status) -->
             <div class="py-4 border-b border-slate-200">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-4">
-                    Progres 8 Tahap Perjalanan Kargo:
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-4 flex items-center gap-1.5">
+                    <i data-lucide="activity" class="w-4 h-4 text-blue-600"></i>
+                    <span>Alur 5 Status Utama Perjalanan Kargo:</span>
                 </span>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                     @foreach($shipment['stages'] as $stg)
-                        <div class="relative flex flex-col items-center text-center p-2.5 rounded-xl border {{ $stg['done'] ? ($stg['current'] ?? false ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-500/20' : 'bg-slate-50 border-slate-200') : 'bg-white border-dashed border-slate-200 opacity-60' }}">
-                            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold mb-2 {{ $stg['done'] ? ($stg['current'] ?? false ? 'bg-blue-600 text-white animate-pulse' : 'bg-emerald-600 text-white') : 'bg-slate-200 text-slate-500' }}">
+                        <div class="relative flex flex-col items-center text-center p-3 rounded-xl border {{ $stg['done'] ? ($stg['current'] ?? false ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-500/20' : 'bg-emerald-50/60 border-emerald-200') : 'bg-white border-dashed border-slate-200 opacity-60' }}">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold mb-2 {{ $stg['done'] ? ($stg['current'] ?? false ? 'bg-blue-600 text-white shadow-md animate-pulse' : 'bg-emerald-600 text-white') : 'bg-slate-200 text-slate-500' }}">
                                 @if($stg['done'] && !($stg['current'] ?? false))
-                                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                    <i data-lucide="check" class="w-4 h-4"></i>
                                 @else
                                     {{ $stg['step'] }}
                                 @endif
                             </div>
-                            <p class="text-[11px] font-bold text-slate-900 leading-tight">{{ $stg['name'] }}</p>
-                            <p class="text-[10px] text-slate-500 mt-0.5 leading-tight">{{ $stg['desc'] }}</p>
+                            <p class="text-xs font-bold text-slate-900 leading-tight">{{ $stg['name'] }}</p>
+                            <p class="text-[11px] text-slate-500 mt-1 leading-tight">{{ $stg['desc'] }}</p>
                         </div>
                     @endforeach
                 </div>
             </div>
+
+            <!-- Segmen Rute Multimodal (Multi-Leg Journey) -->
+            @if(!empty($shipment['legs']) && count($shipment['legs']) > 0)
+                <div class="py-3 border-b border-slate-200">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2.5 flex items-center gap-1.5">
+                        <i data-lucide="git-commit" class="w-3.5 h-3.5 text-blue-600"></i>
+                        <span>Segmen Rute Perjalanan Multimodal:</span>
+                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @foreach($shipment['legs'] as $lIdx => $leg)
+                            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium {{ $leg['status'] === 'completed' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : ($leg['status'] === 'in_transit' ? 'bg-blue-50 text-blue-800 border-blue-300 ring-1 ring-blue-400 font-bold' : 'bg-slate-50 text-slate-600 border-slate-200') }}">
+                                <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold {{ $leg['status'] === 'completed' ? 'bg-emerald-600 text-white' : ($leg['status'] === 'in_transit' ? 'bg-blue-600 text-white' : 'bg-slate-300 text-slate-700') }}">
+                                    {{ $leg['leg_order'] }}
+                                </span>
+                                <span>{{ $leg['origin_name'] }} &rarr; {{ $leg['destination_name'] }}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase {{ $leg['moda'] === 'laut' ? 'bg-blue-100 text-blue-700' : ($leg['moda'] === 'udara' ? 'bg-purple-100 text-purple-700' : 'bg-amber-100 text-amber-800') }}">
+                                    @if($leg['moda'] === 'laut') 🚢 Laut @elseif($leg['moda'] === 'udara') ✈️ Udara @else 🚚 Darat @endif
+                                </span>
+                                @if(!empty($leg['armada_name']))
+                                    <span class="text-[10px] text-slate-500 font-normal">({{ $leg['armada_name'] }})</span>
+                                @endif
+                                @if($leg['status'] === 'completed')
+                                    <span class="text-[10px] text-emerald-600 font-bold">✓ Selesai</span>
+                                @elseif($leg['status'] === 'in_transit')
+                                    <span class="text-[10px] text-blue-600 font-bold animate-pulse">● Aktif</span>
+                                @else
+                                    <span class="text-[10px] text-slate-400">Menunggu</span>
+                                @endif
+                            </div>
+                            @if(!$loop->last)
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             <!-- Data Pengirim, Konsinyee & Rute Pelabuhan B2B -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2 text-xs">
@@ -145,10 +187,7 @@
                                 @if(!empty($shipment['eta'])) | ETA: {{ $shipment['eta'] }} @endif
                             </p>
                         @endif
-                        <p class="pt-1 text-emerald-700 font-bold flex items-center gap-1">
-                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                            {{ $shipment['customs_doc'] }} ({{ $shipment['customs_status'] }})
-                        </p>
+                        
                     </div>
                 </div>
             </div>
@@ -157,30 +196,80 @@
         <!-- 2 Kolom: Timeline Riwayat Checkpoints & Peta Rute Interaktif (Leaflet.js) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             
-            <!-- Kolom Kiri: Checkpoints Timeline -->
+            <!-- Kolom Kiri: Checkpoints Timeline ala TikTok Shop -->
             <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
                 <div class="flex items-center justify-between pb-4 border-b border-slate-200 mb-6">
-                    <h3 class="text-base font-bold text-slate-900">Riwayat Checkpoint Pergerakan Kargo</h3>
-                    <span class="text-xs text-slate-500">Urutan Waktu Terkini</span>
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+                            <i data-lucide="history" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Riwayat Pergerakan Kargo</h3>
+                            <p class="text-[11px] text-slate-500">Timeline aktivitas (urutan terkini di atas)</p>
+                        </div>
+                    </div>
+                    
                 </div>
 
                 <div class="relative pl-6 space-y-6 border-l-2 border-blue-200 ml-2">
-                    @forelse($shipment['checkpoints'] as $cp)
+                    @forelse($shipment['checkpoints'] as $cIdx => $cp)
                         <div class="relative">
-                            <!-- Bullet Marker -->
-                            <div class="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full {{ $cp['is_current'] ? 'bg-blue-600 ring-4 ring-blue-100' : 'bg-slate-300' }}"></div>
+                            <!-- Bullet Marker (Active pulse on latest) -->
+                            <div class="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full {{ $cIdx === 0 ? 'bg-blue-600 ring-4 ring-blue-100 animate-pulse' : 'bg-slate-300' }}"></div>
                             
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1">
-                                <h4 class="text-xs font-bold text-slate-900">{{ $cp['title'] }}</h4>
-                                <span class="text-[11px] text-slate-400 tabular-nums">{{ $cp['time'] }}</span>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h4 class="text-xs font-bold text-slate-900">{{ $cp['title'] }}</h4>
+                                    @if(!empty($cp['macro_status']))
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                            {{ $cp['macro_status'] }}
+                                        </span>
+                                    @endif
+                                    @if(!empty($cp['leg_info']))
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {{ ($cp['leg_info']['moda'] ?? '') === 'laut' ? 'bg-blue-50 text-blue-700 border border-blue-200' : (($cp['leg_info']['moda'] ?? '') === 'udara' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-amber-50 text-amber-800 border border-amber-200') }}">
+                                            @if(($cp['leg_info']['moda'] ?? '') === 'laut') 🚢 Laut @elseif(($cp['leg_info']['moda'] ?? '') === 'udara') ✈️ Udara @else 🚚 Darat @endif
+                                        </span>
+                                    @endif
+                                    @if($cIdx === 0)
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                            Status Terkini
+                                        </span>
+                                    @endif
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-mono tabular-nums">{{ $cp['time'] }}</span>
                             </div>
 
-                            <p class="text-xs text-slate-600 leading-relaxed mb-1">{{ $cp['desc'] }}</p>
+                            <p class="text-xs text-slate-600 leading-relaxed mb-2">{{ $cp['desc'] }}</p>
                             
-                            <div class="flex items-center gap-3 text-[11px] text-slate-500">
-                                <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-slate-400"></i> {{ $cp['location'] }}</span>
-                                <span>•</span>
-                                <span class="text-slate-400">Petugas: {{ $cp['pic'] }}</span>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500">
+                                <div class="flex items-center gap-2">
+                                    <span class="flex items-center gap-1 font-semibold text-slate-700">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                                        {{ $cp['location'] }}
+                                    </span>
+                                    @if(!empty($cp['pic']))
+                                        <span class="text-slate-300">•</span>
+                                        <span class="text-slate-400">Oleh: {{ $cp['pic'] }}</span>
+                                    @endif
+                                </div>
+
+                                {{-- Bukti Foto Awal (Pick Up) / Akhir (POD) --}}
+                                @if(!empty($cp['has_pickup_photo']) && !empty($shipment['pickup_photo']))
+                                    <button type="button"
+                                            @click="openPhoto('{{ $shipment['pickup_photo'] }}', 'Bukti Pengambilan Kargo (Pick Up Awal)')"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition-colors">
+                                        <i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                        <span>Lihat Bukti Pengambilan</span>
+                                    </button>
+                                @endif
+                                @if(!empty($cp['has_pod_photo']) && !empty($shipment['pod_photo']))
+                                    <button type="button"
+                                            @click="openPhoto('{{ $shipment['pod_photo'] }}', 'Bukti Serah Terima Kargo (POD Akhir)')"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-bold transition-colors">
+                                        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-blue-600"></i>
+                                        <span>Lihat Bukti Penerimaan (POD)</span>
+                                    </button>
+                                @endif
                             </div>
                         </div>
                     @empty
@@ -362,6 +451,183 @@
             </div>
         </div>
 
+        <!-- MODAL POPUP: TAMBAH CHECKPOINT / UPDATE STATUS CS -->
+        <div x-show="showCheckpointModal" 
+             x-cloak 
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto"
+             @keydown.escape.window="showCheckpointModal = false">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg p-6 sm:p-7 space-y-5 my-8"
+                 @click.outside="showCheckpointModal = false">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
+                            <i data-lucide="git-commit" class="w-4 h-4"></i>
+                        </div>
+                        
+                    </div>
+                    <button type="button" @click="showCheckpointModal = false" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <form action="{{ route('dashboard.cs.tracking.checkpoint', $shipment['id']) }}" 
+                      method="POST" 
+                      enctype="multipart/form-data" 
+                      class="space-y-4 text-xs">
+                    @csrf
+
+                    <!-- Macro Status Dropdown -->
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Status Utama (Macro Status) *</label>
+                        <select name="macro_status" 
+                                x-model="selectedMacroStatus"
+                                required
+                                class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <option value="Booking Diterima">1. Booking Diterima &amp; Terdaftar</option>
+                            <option value="Pick Up / Penjemputan">2. Pick Up / Penjemputan Barang (Wajib Foto Awal)</option>
+                            <option value="Dalam Perjalanan &amp; Transit">3. Dalam Perjalanan &amp; Transit Pelabuhan/Hub</option>
+                            <option value="Proses Pengantaran Akhir">4. Proses Pengantaran Akhir ke Penerima</option>
+                            <option value="Selesai (POD)">5. Selesai / Diterima Konsinyee (Wajib Foto POD)</option>
+                        </select>
+                    </div>
+
+                    <!-- Segmen Aktif (Jika Multimodal) -->
+                    @if(!empty($shipment['legs']) && count($shipment['legs']) > 1)
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Pilih Segmen Perjalanan yang Sedang Aktif</label>
+                        <select name="active_leg_id" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            @foreach($shipment['legs'] as $l)
+                                <option value="{{ $l['id'] }}" {{ $l['status'] === 'in_transit' ? 'selected' : '' }}>
+                                    Segmen {{ $l['leg_order'] }}: {{ $l['origin_name'] }} &rarr; {{ $l['destination_name'] }} ({{ $l['moda_label'] ?? $l['moda'] }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @endif
+
+                    <!-- Judul Checkpoint & Lokasi -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block font-bold text-slate-700 mb-1">Judul Aktivitas Checkpoint *</label>
+                            <input type="text" 
+                                   name="title" 
+                                   required 
+                                   placeholder="Contoh: Truk Tiba di Pelabuhan Tanjung Perak" 
+                                   class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Lokasi Kejadian Aktual *</label>
+                            <input type="text" 
+                                   name="location_name" 
+                                   required 
+                                   placeholder="Contoh: Dermaga Jamrud Utara, Surabaya" 
+                                   class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Waktu Kejadian (Opsional)</label>
+                            <input type="datetime-local" 
+                                   name="happened_at" 
+                                   value="{{ now()->format('Y-m-d\TH:i') }}"
+                                   class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                    </div>
+
+                    <!-- Field Khusus: Foto Penjemputan Awal (Hanya untuk Pick Up) -->
+                    <div x-show="selectedMacroStatus === 'Pick Up / Penjemputan' || selectedMacroStatus === 'Pick Up'" 
+                         x-cloak 
+                         class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 space-y-2">
+                        <label class="block font-bold text-emerald-900 flex items-center gap-1.5">
+                            <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i>
+                            <span>Upload Foto Bukti Pengambilan Awal (Pick Up) *</span>
+                        </label>
+                        <input type="file" 
+                               name="pickup_photo" 
+                               accept="image/*"
+                               class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
+                        <p class="text-[10px] text-emerald-700">Wajibkan foto kargo saat dimuat ke armada awal di gudang pengirim sebagai bukti awal kondisi kargo.</p>
+                    </div>
+
+                    <!-- Field Khusus: Foto POD & Nama Penerima (Hanya untuk Selesai / POD) -->
+                    <div x-show="selectedMacroStatus === 'Selesai (POD)' || selectedMacroStatus === 'Terkirim'" 
+                         x-cloak 
+                         class="p-3.5 rounded-xl bg-blue-50 border border-blue-300 space-y-3">
+                        <label class="block font-bold text-blue-900 flex items-center gap-1.5">
+                            <i data-lucide="check-check" class="w-4 h-4 text-blue-600"></i>
+                            <span>Upload Foto Bukti Serah Terima Akhir (POD) *</span>
+                        </label>
+                        <input type="file" 
+                               name="pod_photo" 
+                               accept="image/*"
+                               class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer">
+                        
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Nama Penerima / PIC Sah (Konsinyee)</label>
+                            <input type="text" 
+                                   name="pod_penerima" 
+                                   placeholder="Nama staf gudang / PIC penerima" 
+                                   class="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                    </div>
+
+                    <!-- Catatan Info untuk Status Transit (Tidak butuh foto) -->
+                    <div x-show="selectedMacroStatus !== 'Pick Up / Penjemputan' && selectedMacroStatus !== 'Pick Up' && selectedMacroStatus !== 'Selesai (POD)' && selectedMacroStatus !== 'Terkirim'"
+                         class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-500 flex items-center gap-2">
+                        <i data-lucide="info" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                        <span>Status transit perjalanan tidak mewajibkan upload foto (cukup log lokasi dan waktu aktivitas).</span>
+                    </div>
+
+                    <!-- Keterangan Tambahan -->
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Keterangan / Catatan Tambahan</label>
+                        <textarea name="description" 
+                                  rows="2" 
+                                  placeholder="Keterangan singkat kondisi kargo, nomor kontainer, atau nama kapal..."
+                                  class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                        <button type="button" 
+                                @click="showCheckpointModal = false" 
+                                class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit" 
+                                class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-colors flex items-center gap-1.5">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span>Simpan Checkpoint</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL POPUP: LIGHTBOX PRATINJAU FOTO BUKTI -->
+        <div x-show="showPhotoModal" 
+             x-cloak 
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm"
+             @keydown.escape.window="showPhotoModal = false">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-5 space-y-4 overflow-hidden"
+                 @click.outside="showPhotoModal = false">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2" x-text="photoModalTitle"></h3>
+                    <button type="button" @click="showPhotoModal = false" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="rounded-xl overflow-hidden bg-slate-100 border border-slate-200 max-h-[70vh] flex items-center justify-center">
+                    <img :src="photoModalUrl" alt="Foto Bukti" class="max-w-full max-h-[70vh] object-contain">
+                </div>
+                <div class="flex justify-between items-center pt-1 text-xs">
+                    <a :href="photoModalUrl" target="_blank" class="text-blue-600 hover:underline font-semibold flex items-center gap-1">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Foto Ukuran Asli
+                    </a>
+                    <button type="button" @click="showPhotoModal = false" class="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+
     @else
         <!-- Not Found Card -->
         <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-xs">
@@ -391,6 +657,7 @@
         'status' => strtolower($shipment['status'] ?? ''),
         'statusBadge' => $shipment['status_badge'] ?? ($shipment['status'] ?? ''),
         'fleetName' => $shipment['fleet_name'] ?: 'Armada DTS',
+        'legs' => $shipment['legs'] ?? [],
         'etdRaw' => $shipment['etd_raw'] ?? null,
         'etaRaw' => $shipment['eta_raw'] ?? null,
         'cacheRouteUrl' => route('public.tracking.cacheRoute'),

@@ -118,6 +118,8 @@
             </div>
         </div>
 
+        <!-- Grafik Distribusi Status (1 Kolom) -->
+
         <!-- Grafik Donat Distribusi Status (1 Kolom) -->
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
@@ -128,6 +130,95 @@
             </div>
             <div class="h-64 flex items-center justify-center">
                 <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Baris 2 Grafik: Pendapatan Bulanan & Pengiriman/Pendapatan Tahunan -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Grafik Pendapatan Bulanan -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Tren Pendapatan Bulanan (Lunas)</h3>
+                    <p class="text-xs text-slate-500">Akumulasi pembayaran lunas dalam 6 bulan terakhir (Juta Rp).</p>
+                </div>
+                <span class="px-2 py-1 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                    Juta Rp
+                </span>
+            </div>
+            <div class="h-64 w-full">
+                <canvas id="monthlyRevenueChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Grafik Pengiriman & Pendapatan Tahunan -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Pengiriman & Pendapatan Tahunan</h3>
+                    <p class="text-xs text-slate-500">Perbandingan volume pengiriman & pendapatan lunas 5 tahun terakhir.</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-semibold">
+                    <span class="flex items-center gap-1 text-indigo-600">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Pengiriman
+                    </span>
+                    <span class="flex items-center gap-1 text-emerald-600">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Pendapatan
+                    </span>
+                </div>
+            </div>
+            <div class="h-64 w-full">
+                <canvas id="yearlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Baris 3: Perbandingan Total Nilai Transaksi vs Total Tagihan Invoice -->
+    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900">Perbandingan Nilai Transaksi vs Tagihan Invoice</h3>
+                <p class="text-xs text-slate-500">Perbedaan antara total tarif pengiriman (shipments) dan total tagihan yang tercatat pada invoice (payments).</p>
+            </div>
+            <span class="px-2 py-1 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 self-start sm:self-auto">
+                Rekonsiliasi Keuangan
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+            <!-- Ringkasan Angka -->
+            <div class="space-y-3">
+                <div class="p-3.5 rounded-lg bg-indigo-50/70 border border-indigo-100">
+                    <p class="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider">Total Nilai Transaksi (Tarif)</p>
+                    <p class="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
+                        Rp {{ number_format($stats['total_transaction_value'], 0, ',', '.') }}
+                    </p>
+                </div>
+                <div class="p-3.5 rounded-lg bg-sky-50/70 border border-sky-100">
+                    <p class="text-[11px] font-semibold text-sky-700 uppercase tracking-wider">Total Tagihan Invoice</p>
+                    <p class="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
+                        Rp {{ number_format($stats['total_invoice_billed'], 0, ',', '.') }}
+                    </p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">
+                        Lunas: <span class="font-semibold text-emerald-600">Rp {{ number_format($stats['total_revenue_paid'], 0, ',', '.') }}</span>
+                        &bull; Belum Lunas: <span class="font-semibold text-rose-600">Rp {{ number_format($stats['total_revenue_unpaid'], 0, ',', '.') }}</span>
+                    </p>
+                </div>
+                @php
+                    $selisihTransaksiInvoice = $stats['total_transaction_value'] - $stats['total_invoice_billed'];
+                @endphp
+                <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <p class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Selisih (Belum Ditagihkan / Penyesuaian)</p>
+                    <p class="text-base font-extrabold {{ $selisihTransaksiInvoice == 0 ? 'text-emerald-600' : 'text-amber-600' }} mt-0.5 tabular-nums">
+                        Rp {{ number_format($selisihTransaksiInvoice, 0, ',', '.') }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Grafik Perbandingan -->
+            <div class="lg:col-span-2 h-64 w-full">
+                <canvas id="transactionVsInvoiceChart"></canvas>
             </div>
         </div>
     </div>
@@ -315,6 +406,176 @@
                         }
                     },
                     cutout: '68%'
+                }
+            });
+        }
+
+        // 3. Bar Chart: Pendapatan Bulanan (Juta Rp)
+        const monthlyRevCtx = document.getElementById('monthlyRevenueChart');
+        if (monthlyRevCtx) {
+            const rawMonthlyRev = {!! json_encode($monthlyRevenue) !!};
+            const monthlyRevMillions = rawMonthlyRev.map(v => Math.round(v / 1000000));
+
+            new Chart(monthlyRevCtx, {
+                type: 'bar',
+                data: {
+                    labels: {!! json_encode($monthlyLabels) !!},
+                    datasets: [{
+                        label: 'Pendapatan Lunas (Juta Rp)',
+                        data: monthlyRevMillions,
+                        backgroundColor: '#0ea5e9',
+                        borderRadius: 6,
+                        barPercentage: 0.55,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function (ctx) {
+                                    return 'Rp ' + ctx.parsed.y.toLocaleString('id-ID') + ' Juta';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 11 }, color: '#64748b' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 11 }, color: '#64748b' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 4. Dual-Axis Bar Chart: Pengiriman & Pendapatan Tahunan
+        const yearlyCtx = document.getElementById('yearlyChart');
+        if (yearlyCtx) {
+            const rawYearlyRev = {!! json_encode($yearlyRevenue) !!};
+            const yearlyRevMillions = rawYearlyRev.map(v => Math.round(v / 1000000));
+
+            new Chart(yearlyCtx, {
+                type: 'bar',
+                data: {
+                    labels: {!! json_encode($yearlyLabels) !!},
+                    datasets: [
+                        {
+                            label: 'Total Pengiriman (Order)',
+                            data: {!! json_encode($yearlyCounts) !!},
+                            backgroundColor: '#6366f1',
+                            borderRadius: 6,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.7,
+                            yAxisID: 'yVolume',
+                        },
+                        {
+                            label: 'Pendapatan Lunas (Juta Rp)',
+                            data: yearlyRevMillions,
+                            backgroundColor: '#10b981',
+                            borderRadius: 6,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.7,
+                            yAxisID: 'yRevenue',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 11 }, color: '#64748b' }
+                        },
+                        yVolume: {
+                            type: 'linear',
+                            position: 'left',
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { precision: 0, font: { family: 'Plus Jakarta Sans', size: 10 }, color: '#6366f1' },
+                            title: { display: true, text: 'Pengiriman', font: { size: 10 }, color: '#6366f1' }
+                        },
+                        yRevenue: {
+                            type: 'linear',
+                            position: 'right',
+                            beginAtZero: true,
+                            grid: { display: false },
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 10 }, color: '#10b981' },
+                            title: { display: true, text: 'Juta Rp', font: { size: 10 }, color: '#10b981' }
+                        }
+                    }
+                }
+            });
+        }
+        // 5. Bar Chart: Perbandingan Nilai Transaksi vs Tagihan Invoice (Juta Rp)
+        const txInvCtx = document.getElementById('transactionVsInvoiceChart');
+        if (txInvCtx) {
+            const txInvValues = [
+                {{ round($stats['total_transaction_value'] / 1000000, 2) }},
+                {{ round($stats['total_invoice_billed'] / 1000000, 2) }},
+                {{ round($stats['total_revenue_paid'] / 1000000, 2) }},
+                {{ round($stats['total_revenue_unpaid'] / 1000000, 2) }},
+            ];
+
+            new Chart(txInvCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Nilai Transaksi (Tarif)', 'Total Tagihan Invoice', 'Tagihan Lunas (Paid)', 'Belum Lunas (Unpaid)'],
+                    datasets: [{
+                        label: 'Nominal (Juta Rp)',
+                        data: txInvValues,
+                        backgroundColor: ['#6366f1', '#0ea5e9', '#10b981', '#f43f5e'],
+                        borderRadius: 6,
+                        barPercentage: 0.5,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function (ctx) {
+                                    return 'Rp ' + ctx.parsed.y.toLocaleString('id-ID') + ' Juta';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 11 }, color: '#64748b' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { family: 'Plus Jakarta Sans', size: 11 }, color: '#64748b' },
+                            title: { display: true, text: 'Juta Rp', font: { size: 10 }, color: '#64748b' }
+                        }
+                    }
                 }
             });
         }

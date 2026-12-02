@@ -2,7 +2,6 @@
 
 @section('title', 'Input Booking Kargo B2B & FTZ - CS DTS')
 @section('page_title', 'Pendaftaran Pengiriman Kargo & Kepabeanan FTZ')
-@section('page_subtitle', 'Standar operasional B2B, faktur pajak kode 070, bill of lading & integrasi dokumen kepabeanan Batam')
 
 @section('content')
 <div class="max-w-6xl mx-auto space-y-6"
@@ -24,7 +23,7 @@
     </div>
 
     <!-- Booking Form Card -->
-    <form action="{{ route('dashboard.cs.booking.store') }}" method="POST" class="space-y-8">
+    <form action="{{ route('dashboard.cs.booking.store') }}" method="POST" enctype="multipart/form-data" class="space-y-8">
         @csrf
         {{-- Hidden field: tanggal rencana = hari ini --}}
         <input type="hidden" name="tanggal_rencana" value="{{ date('Y-m-d') }}">
@@ -88,6 +87,16 @@
     {!! json_encode([
         'batamZonesConfig' => \App\Models\Shipment::BATAM_FCL_ZONES,
         'provincesList' => $provincesList ?? config('wilayah.provinces', []),
+        'prefillReceiver' => (isset($prefillOrder) && $prefillOrder) ? [
+            'alamat' => $prefillOrder->penerima_alamat,
+            'provinsi' => $prefillOrder->penerima_provinsi,
+            'kota' => $prefillOrder->penerima_kota,
+            'kecamatan' => $prefillOrder->penerima_kecamatan,
+            'kelurahan' => $prefillOrder->penerima_kelurahan,
+            'kode_pos' => $prefillOrder->penerima_kode_pos,
+            'lat' => $prefillOrder->penerima_lat ? number_format((float)$prefillOrder->penerima_lat, 7, '.', '') : null,
+            'lng' => $prefillOrder->penerima_lng ? number_format((float)$prefillOrder->penerima_lng, 7, '.', '') : null,
+        ] : null,
     ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
 </script>
 @endsection

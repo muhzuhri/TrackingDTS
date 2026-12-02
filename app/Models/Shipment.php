@@ -54,7 +54,36 @@ class Shipment extends Model
         'origin_lng' => 'float',
         'dest_lat' => 'float',
         'dest_lng' => 'float',
+        'vendor_lat' => 'float',
+        'vendor_lng' => 'float',
+        'pickup_at' => 'datetime',
+        'pod_at' => 'datetime',
     ];
+
+    /**
+     * Relasi ke segmen rute multimodal (legs)
+     */
+    public function legs()
+    {
+        return $this->hasMany(ShipmentLeg::class)->orderBy('leg_order', 'asc');
+    }
+
+    /**
+     * Relasi ke timeline riwayat checkpoints dinamis
+     */
+    public function checkpoints()
+    {
+        return $this->hasMany(ShipmentCheckpoint::class)->orderBy('happened_at', 'desc');
+    }
+
+    /**
+     * Ambil segmen rute yang sedang aktif berjalan.
+     */
+    public function activeLeg(): ?ShipmentLeg
+    {
+        return $this->legs()->where('status', 'in_transit')->first()
+            ?: $this->legs()->where('status', 'pending')->first();
+    }
 
     /**
      * Relasi ke barang (items)

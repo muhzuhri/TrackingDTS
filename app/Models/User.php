@@ -53,7 +53,12 @@ class User extends Authenticatable
 
     public function isPending(): bool
     {
-        return $this->status === 'pending';
+        return in_array($this->status, ['pending', 'pending_manager', 'pending_cs']);
+    }
+
+    public function isPendingManager(): bool
+    {
+        return $this->status === 'pending_manager';
     }
 
     public function isRejected(): bool

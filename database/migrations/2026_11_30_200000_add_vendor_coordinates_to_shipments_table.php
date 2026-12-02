@@ -1,0 +1,38 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('shipments', function (Blueprint $table) {
+            if (!Schema::hasColumn('shipments', 'vendor_lat')) {
+                $table->decimal('vendor_lat', 10, 7)->nullable()->after('vendor_kodepos');
+            }
+            if (!Schema::hasColumn('shipments', 'vendor_lng')) {
+                $table->decimal('vendor_lng', 11, 7)->nullable()->after('vendor_lat');
+            }
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('shipments', function (Blueprint $table) {
+            if (Schema::hasColumn('shipments', 'vendor_lng')) {
+                $table->dropColumn('vendor_lng');
+            }
+            if (Schema::hasColumn('shipments', 'vendor_lat')) {
+                $table->dropColumn('vendor_lat');
+            }
+        });
+    }
+};

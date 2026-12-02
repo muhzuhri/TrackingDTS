@@ -90,8 +90,24 @@
                 <strong class="text-slate-900" x-text="({{ $s }}.nama_kapal || '-') + ({{ $s }}.no_voyage ? ' (' + {{ $s }}.no_voyage + ')' : '')"></strong>
             </div>
             <div>
+                <span class="text-slate-400 block text-[10px]">Nomor Penawaran DTS</span>
+                <strong class="font-mono text-slate-900" x-text="{{ $s }}.nomor_penawaran || '-'"></strong>
+                <template x-if="{{ $s }}.file_penawaran">
+                    <a :href="'/storage/' + {{ $s }}.file_penawaran" target="_blank"
+                       class="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded border border-blue-200 transition-colors">
+                        <i data-lucide="file-text" class="w-3 h-3"></i> Berkas Penawaran
+                    </a>
+                </template>
+            </div>
+            <div>
                 <span class="text-slate-400 block text-[10px]">No. PO Pelanggan</span>
                 <strong class="font-mono text-slate-900" x-text="{{ $s }}.no_po_pelanggan || '-'"></strong>
+                <template x-if="{{ $s }}.file_po_pelanggan">
+                    <a :href="'/storage/' + {{ $s }}.file_po_pelanggan" target="_blank"
+                       class="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200 transition-colors">
+                        <i data-lucide="paperclip" class="w-3 h-3"></i> Berkas PO
+                    </a>
+                </template>
             </div>
             <div>
                 <span class="text-slate-400 block text-[10px]">No. Invoice Pelanggan</span>
@@ -100,6 +116,14 @@
             <div>
                 <span class="text-slate-400 block text-[10px]">No. B/L & Faktur Pajak</span>
                 <strong class="font-mono text-slate-900" x-text="({{ $s }}.no_bl || '-') + ' / ' + ({{ $s }}.no_faktur_pajak || '-')"></strong>
+            </div>
+            <div>
+                <span class="text-slate-400 block text-[10px]">No. SIPDEC &amp; Izin Dishub</span>
+                <strong class="font-mono text-amber-700" x-text="({{ $s }}.no_sipdec || '-') + ' / ' + ({{ $s }}.no_surat_dishub || '-')"></strong>
+            </div>
+            <div>
+                <span class="text-slate-400 block text-[10px]">No. SPPB (Bea Cukai)</span>
+                <strong class="font-mono text-blue-700" x-text="{{ $s }}.no_sppb || '-'"></strong>
             </div>
             <div>
                 <span class="text-slate-400 block text-[10px]">Tgl Berangkat / Tiba / Tempo</span>
@@ -139,7 +163,15 @@
                     <template x-for="(it, idx) in ({{ $s }}.items || [])" :key="it.id || idx">
                         <tr>
                             <td class="py-2 px-3 text-center text-slate-400 font-mono" x-text="idx + 1"></td>
-                            <td class="py-2 px-3 font-semibold text-slate-900" x-text="it.deskripsi"></td>
+                            <td class="py-2 px-3 text-slate-900">
+                                <span class="font-semibold block" x-text="it.deskripsi"></span>
+                                <template x-if="it.jenis_barang === 'Dangerous Goods'">
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 mt-0.5">
+                                        <i data-lucide="alert-triangle" class="w-3 h-3 text-amber-600"></i>
+                                        <span x-text="'DG: ' + (it.dg_class || 'Dangerous Goods')"></span>
+                                    </span>
+                                </template>
+                            </td>
                             <td class="py-2 px-3 text-center font-mono" x-text="(it.qty || it.qty_pkg || 1) + ' Koli'"></td>
                             <td class="py-2 px-3 text-center font-mono text-slate-500"
                                 x-text="(it.panjang > 0 || it.lebar > 0 || it.tinggi > 0) ? (it.panjang + ' × ' + it.lebar + ' × ' + it.tinggi) : '-'"></td>

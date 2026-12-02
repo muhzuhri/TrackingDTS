@@ -9,13 +9,20 @@
 /**
  * Buat custom pin marker Leaflet (DivIcon) berbentuk tetesan pin modern.
  *
- * @param {'sender'|'receiver'} role
+ * @param {'sender'|'receiver'|'vendor'} role
  * @returns {L.DivIcon}
  */
 export function createPinIcon(role = 'sender') {
-    const isSender = role === 'sender';
-    const bgColor = isSender ? '#2563EB' : '#059669'; // Blue-600 untuk Origin A, Emerald-600 untuk Destination B
-    const label = isSender ? 'A' : 'B';
+    let bgColor = '#2563EB'; // Blue-600 untuk Origin A
+    let label = 'A';
+
+    if (role === 'receiver') {
+        bgColor = '#059669'; // Emerald-600 untuk Destination B
+        label = 'B';
+    } else if (role === 'vendor') {
+        bgColor = '#D97706'; // Amber-600 untuk Vendor V
+        label = 'V';
+    }
 
     const html = `
         <div style="
@@ -49,6 +56,48 @@ export function createPinIcon(role = 'sender') {
         iconSize: [32, 32],
         iconAnchor: [16, 32],
         popupAnchor: [0, -32],
+    });
+}
+
+/**
+ * Buat custom pin marker Leaflet (DivIcon) untuk Titik Transit (T1, T2...).
+ *
+ * @param {string} label
+ * @returns {L.DivIcon}
+ */
+export function createTransitPinIcon(label = 'T1') {
+    const html = `
+        <div style="
+            background-color: #0284C7;
+            width: 30px;
+            height: 30px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            border: 2.5px solid #FFFFFF;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            transition: transform 0.15s ease;
+        ">
+            <span style="
+                transform: rotate(45deg);
+                color: #FFFFFF;
+                font-size: 11px;
+                font-weight: 800;
+                font-family: ui-sans-serif, system-ui, sans-serif;
+                user-select: none;
+            ">${label}</span>
+        </div>
+    `;
+
+    return window.L.divIcon({
+        className: 'custom-pin-marker custom-pin-transit',
+        html,
+        iconSize: [30, 30],
+        iconAnchor: [15, 30],
+        popupAnchor: [0, -30],
     });
 }
 

@@ -76,12 +76,19 @@ class StoreBookingRequest extends FormRequest
 
             'no_po_pelanggan'      => 'nullable|string|max:100',
             'nomor_penawaran'      => 'nullable|string|max:100',
+            'file_penawaran'       => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'file_po_pelanggan'    => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'no_sipdec'            => 'nullable|string|max:100',
+            'no_surat_dishub'      => 'nullable|string|max:100',
+            'no_sppb'              => 'nullable|string|max:100',
             'invoice_bill_to'      => 'required|in:pengirim,penerima,vendor',
             'customer_order_id'    => 'nullable|integer',
             'no_invoice_pelanggan' => 'nullable|string|max:100',
             'no_faktur_pajak'      => 'nullable|string|max:100',
             'fasilitas_ftz'        => 'nullable|boolean',
             'with_container'       => 'nullable|boolean',
+            'transit_points'       => 'nullable',
+            'final_leg_moda'       => 'nullable|string',
 
             'total_tarif'          => 'nullable|numeric|min:0',
             'dpp'                  => 'nullable|numeric|min:0',
@@ -104,6 +111,8 @@ class StoreBookingRequest extends FormRequest
 
             'items'                => 'required|array|min:1',
             'items.*.deskripsi'    => 'required|string|max:255',
+            'items.*.jenis_barang' => 'nullable|string|max:50',
+            'items.*.dg_class'     => 'nullable|string|max:100',
             'items.*.hs_code'      => 'nullable|string|max:50',
             'items.*.qty'          => 'nullable|integer|min:1',
             'items.*.qty_unit'     => 'nullable|integer|min:0',

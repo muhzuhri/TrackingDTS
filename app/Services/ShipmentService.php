@@ -75,8 +75,13 @@ class ShipmentService
             $totalBerat += $berat;
             $totalVolume += $cbm;
 
+            $jenisBarang = $it['jenis_barang'] ?? 'Non Dangerous Goods';
+            $dgClass = ($jenisBarang === 'Dangerous Goods') ? ($it['dg_class'] ?? null) : null;
+
             $normalizedItems[] = [
                 'deskripsi'      => $it['deskripsi'],
+                'jenis_barang'   => $jenisBarang,
+                'dg_class'       => $dgClass,
                 'hs_code'        => $it['hs_code'] ?? null,
                 'qty_unit'       => $qtyUnit,
                 'qty_pkg'        => $qtyPkg,
@@ -224,7 +229,7 @@ class ShipmentService
                 'dest_lat'             => $destLat,
                 'dest_lng'             => $destLng,
 
-                'invoice_bill_to'      => $data['invoice_bill_to'] ?? ($data['is_vendor'] ? 'vendor' : 'pengirim'),
+                'invoice_bill_to'      => $data['invoice_bill_to'] ?? (!empty($data['is_vendor']) ? 'vendor' : 'pengirim'),
                 'invoice_status'       => 'pending_admin',
 
                 'is_vendor'            => filter_var($data['is_vendor'] ?? false, FILTER_VALIDATE_BOOLEAN) || (($data['invoice_bill_to'] ?? '') === 'vendor'),
@@ -240,10 +245,17 @@ class ShipmentService
                 'vendor_kecamatan'     => $data['vendor_kecamatan'] ?? null,
                 'vendor_kelurahan'     => $data['vendor_kelurahan'] ?? null,
                 'vendor_kodepos'       => $data['vendor_kodepos'] ?? null,
+                'vendor_lat'           => (isset($data['vendor_lat']) && $data['vendor_lat'] !== '' && is_numeric($data['vendor_lat'])) ? (float) $data['vendor_lat'] : null,
+                'vendor_lng'           => (isset($data['vendor_lng']) && $data['vendor_lng'] !== '' && is_numeric($data['vendor_lng'])) ? (float) $data['vendor_lng'] : null,
 
                 'no_po_pelanggan'      => $data['no_po_pelanggan'] ?? null,
                 'nomor_penawaran'      => $data['nomor_penawaran'] ?? null,
+                'file_penawaran'       => $data['file_penawaran'] ?? null,
+                'file_po_pelanggan'    => $data['file_po_pelanggan'] ?? null,
                 'no_invoice_pelanggan' => $data['no_invoice_pelanggan'] ?? null,
+                'no_sipdec'            => $data['no_sipdec'] ?? null,
+                'no_surat_dishub'      => $data['no_surat_dishub'] ?? null,
+                'no_sppb'              => $data['no_sppb'] ?? null,
 
                 'moda_layanan'         => $data['moda_layanan'],
                 'kota_asal'            => $kotaAsal,
@@ -272,6 +284,7 @@ class ShipmentService
                 'total_tarif'          => $pricing['total_tarif'],
                 'tarif_freight'        => $pricing['tarif_freight'],
                 'jasa_dokumen'         => $pricing['jasa_dokumen'],
+                'sistem_pembayaran'    => $data['sistem_pembayaran'] ?? 'Cash / Tunai',
                 'harga_bm'             => $pricing['harga_bm'],
                 'persen_bm'            => $pricing['persen_bm'],
                 'total_bm'             => $pricing['total_bm'],
@@ -310,12 +323,108 @@ class ShipmentService
                 'updated_by'  => $actorName ?: session('auth_user.name', 'Sarah Amanda'),
             ]);
 
+            // Buat Segmen Perjalanan Multimodal (shipment_legs)
+            $rawTransit = $data['transit_points'] ?? [];
+            if (is_string($rawTransit)) {
+                $rawTransit = json_decode($rawTransit, true) ?: [];
+            }
+            $transitPoints = is_array($rawTransit)
+                ? array_values(array_filter($rawTransit, fn ($p) => !empty($p['location_name'])))
+                : [];
+
+            $firstLeg = null;
+            if (!empty($transitPoints)) {
+                $currentOriginName = ($data['pengirim_alamat'] ?? null) ?: ($portLoading ?: $kotaAsal);
+                $currentOriginLat = $originLat;
+                $currentOriginLng = $originLng;
+
+                foreach ($transitPoints as $tIdx => $tp) {
+                    $legOrder = $tIdx + 1;
+                    $legModa = $this->normalizeModa($tp['moda'] ?? 'darat');
+                    $leg = \App\Models\ShipmentLeg::create([
+                        'shipment_id'      => $shipment->id,
+                        'leg_order'        => $legOrder,
+                        'moda'             => $legModa,
+                        'origin_name'      => $currentOriginName,
+                        'origin_lat'       => $currentOriginLat,
+                        'origin_lng'       => $currentOriginLng,
+                        'destination_name' => $tp['location_name'],
+                        'destination_lat'  => !empty($tp['lat']) ? (float) $tp['lat'] : null,
+                        'destination_lng'  => !empty($tp['lng']) ? (float) $tp['lng'] : null,
+                        'armada_name'      => $tp['armada_name'] ?? null,
+                        'status'           => $legOrder === 1 ? 'in_transit' : 'pending',
+                        'started_at'       => $legOrder === 1 ? now() : null,
+                    ]);
+
+                    if ($legOrder === 1) {
+                        $firstLeg = $leg;
+                    }
+
+                    $currentOriginName = $tp['location_name'];
+                    $currentOriginLat = !empty($tp['lat']) ? (float) $tp['lat'] : null;
+                    $currentOriginLng = !empty($tp['lng']) ? (float) $tp['lng'] : null;
+                }
+
+                // Leg terakhir dari titik transit terakhir menuju tujuan akhir kargo
+                $finalLegOrder = count($transitPoints) + 1;
+                $finalModa = $this->normalizeModa($data['final_leg_moda'] ?? 'darat');
+                \App\Models\ShipmentLeg::create([
+                    'shipment_id'      => $shipment->id,
+                    'leg_order'        => $finalLegOrder,
+                    'moda'             => $finalModa,
+                    'origin_name'      => $currentOriginName,
+                    'origin_lat'       => $currentOriginLat,
+                    'origin_lng'       => $currentOriginLng,
+                    'destination_name' => ($data['penerima_alamat'] ?? null) ?: ($portDischarge ?: $kotaTujuan),
+                    'destination_lat'  => $destLat,
+                    'destination_lng'  => $destLng,
+                    'armada_name'      => $data['final_leg_armada'] ?? null,
+                    'status'           => 'pending',
+                ]);
+            } else {
+                // Rute langsung 1 segmen (fallback default)
+                $directModa = $this->normalizeModa($data['moda_layanan'] ?? 'darat');
+                $firstLeg = \App\Models\ShipmentLeg::create([
+                    'shipment_id'      => $shipment->id,
+                    'leg_order'        => 1,
+                    'moda'             => $directModa,
+                    'origin_name'      => ($data['pengirim_alamat'] ?? null) ?: ($portLoading ?: $kotaAsal),
+                    'origin_lat'       => $originLat,
+                    'origin_lng'       => $originLng,
+                    'destination_name' => ($data['penerima_alamat'] ?? null) ?: ($portDischarge ?: $kotaTujuan),
+                    'destination_lat'  => $destLat,
+                    'destination_lng'  => $destLng,
+                    'armada_name'      => $data['nama_kapal'] ?? null,
+                    'status'           => 'in_transit',
+                    'started_at'       => now(),
+                ]);
+            }
+
+            // Catat Checkpoint awal ke tabel shipment_checkpoints
+            \App\Models\ShipmentCheckpoint::create([
+                'shipment_id'     => $shipment->id,
+                'shipment_leg_id' => $firstLeg?->id,
+                'macro_status'    => 'Booking Diterima',
+                'title'           => 'Booking Kargo Diterima & Terdaftar',
+                'location_name'   => $portLoading ?: $kotaAsal,
+                'description'     => 'Surat muatan nomor ' . $shipment->no_resi . ' berhasil diterbitkan oleh Customer Service.',
+                'happened_at'     => now(),
+                'created_by'      => $actorName ?: session('auth_user.name', 'Customer Service DTS'),
+            ]);
+
             // Jika dibuat dari pengajuan order pelanggan, kaitkan shipment_id & perbarui status
             if (!empty($data['customer_order_id'])) {
-                \App\Models\CustomerOrder::where('id', $data['customer_order_id'])->update([
+                $orderUpdates = [
                     'shipment_id' => $shipment->id,
                     'status'      => 'booking_dibuat',
-                ]);
+                ];
+                if (!empty($shipment->file_penawaran)) {
+                    $orderUpdates['file_penawaran'] = $shipment->file_penawaran;
+                }
+                if (!empty($shipment->file_po_pelanggan)) {
+                    $orderUpdates['file_po'] = $shipment->file_po_pelanggan;
+                }
+                \App\Models\CustomerOrder::where('id', $data['customer_order_id'])->update($orderUpdates);
             }
 
             return $shipment;
@@ -335,6 +444,15 @@ class ShipmentService
         if (!empty($data['status_bea_cukai'])) {
             $shipment->status_bea_cukai = $data['status_bea_cukai'];
         }
+        if (array_key_exists('no_sipdec', $data)) {
+            $shipment->no_sipdec = $data['no_sipdec'];
+        }
+        if (array_key_exists('no_ijin_dishub', $data)) {
+            $shipment->no_ijin_dishub = $data['no_ijin_dishub'];
+        }
+        if (array_key_exists('no_sppb', $data)) {
+            $shipment->no_sppb = $data['no_sppb'];
+        }
 
         if (in_array($data['status'], ['Delivered', 'Selesai Diterima'], true)) {
             if (!empty($data['pod_penerima'])) {
@@ -348,6 +466,11 @@ class ShipmentService
         }
 
         $shipment->save();
+
+        if (!empty($data['status_pembayaran']) && $shipment->payment) {
+            $shipment->payment->status_pembayaran = $data['status_pembayaran'];
+            $shipment->payment->save();
+        }
 
         $keteranganHistory = $data['keterangan'] ?? '';
         if ($keteranganHistory === '') {
@@ -386,6 +509,11 @@ class ShipmentService
         $shipment->status = $previous->status;
         $shipment->save();
 
+        if (!empty($data['status_pembayaran']) && $shipment->payment) {
+            $shipment->payment->status_pembayaran = $data['status_pembayaran'];
+            $shipment->payment->save();
+        }
+
         return ['shipment' => $shipment, 'rolled_back' => true, 'previous' => $previous];
     }
 
@@ -399,7 +527,7 @@ class ShipmentService
         $search = trim((string) $rawSearch);
         $cleaned = preg_replace('/[^a-zA-Z0-9]/', '', $search);
         $dbShipment = null;
-        $withRelations = ['items', 'payment', 'trackingHistory'];
+        $withRelations = ['items', 'payment', 'trackingHistory', 'legs', 'checkpoints.leg'];
 
         if ($search !== '') {
             $dbShipment = Shipment::with($withRelations)
@@ -496,20 +624,38 @@ class ShipmentService
             'this_month_shipments' => $thisMonth,
             'growth_rate'          => $growthRate,
             'success_rate'         => $totalShipments > 0 ? round(($deliveredCount / $totalShipments) * 100, 1) : 100,
-            'total_revenue_paid'   => Payment::where('status_pembayaran', 'Paid')->sum('jumlah'),
-            'total_revenue_unpaid' => Payment::where('status_pembayaran', 'Unpaid')->sum('jumlah'),
+            'total_revenue_paid'      => (float) Payment::where('status_pembayaran', 'Paid')->sum('jumlah'),
+            'total_revenue_unpaid'    => (float) Payment::where('status_pembayaran', 'Unpaid')->sum('jumlah'),
+            'total_transaction_value' => (float) Shipment::sum('total_tarif'),
+            'total_invoice_billed'    => (float) Payment::sum('jumlah'),
             'available_fleets'     => Fleet::where('status_armada', 'Tersedia')->count(),
             'total_fleets'         => Fleet::count(),
         ];
 
         $monthlyLabels = [];
         $monthlyCounts = [];
+        $monthlyRevenue = [];
         for ($i = 5; $i >= 0; $i--) {
             $monthDate = $now->copy()->subMonths($i);
             $monthlyLabels[] = $monthDate->translatedFormat('M Y');
             $monthlyCounts[] = Shipment::whereMonth('created_at', $monthDate->month)
                 ->whereYear('created_at', $monthDate->year)
                 ->count();
+            $monthlyRevenue[] = (float) Payment::where('status_pembayaran', 'Paid')
+                ->whereMonth('created_at', $monthDate->month)
+                ->whereYear('created_at', $monthDate->year)
+                ->sum('jumlah');
+        }
+
+        $yearlyLabels = [];
+        $yearlyCounts = [];
+        $yearlyRevenue = [];
+        for ($y = $now->year - 4; $y <= $now->year; $y++) {
+            $yearlyLabels[] = (string) $y;
+            $yearlyCounts[] = Shipment::whereYear('created_at', $y)->count();
+            $yearlyRevenue[] = (float) Payment::where('status_pembayaran', 'Paid')
+                ->whereYear('created_at', $y)
+                ->sum('jumlah');
         }
 
         $statusDistribution = [
@@ -522,7 +668,17 @@ class ShipmentService
 
         $recentShipments = Shipment::with(['payment', 'items'])->orderBy('id', 'desc')->take(10)->get();
 
-        return compact('stats', 'monthlyLabels', 'monthlyCounts', 'statusDistribution', 'recentShipments');
+        return compact(
+            'stats',
+            'monthlyLabels',
+            'monthlyCounts',
+            'monthlyRevenue',
+            'yearlyLabels',
+            'yearlyCounts',
+            'yearlyRevenue',
+            'statusDistribution',
+            'recentShipments'
+        );
     }
 
     /**
@@ -539,8 +695,8 @@ class ShipmentService
 
         foreach ($modas as $moda) {
             $modaLabels[] = $moda;
-            $modaVolume[] = Shipment::where('moda_layanan', $moda)->count();
-            $modaRevenue[] = Shipment::where('moda_layanan', $moda)->sum('total_tarif');
+            $modaVolume[] = Shipment::where('moda_layanan', 'like', $moda . '%')->count();
+            $modaRevenue[] = (float) Shipment::where('moda_layanan', 'like', $moda . '%')->sum('total_tarif');
         }
 
         $topRoutes = Shipment::select('kota_asal', 'kota_tujuan', DB::raw('count(*) as total_volume'), DB::raw('sum(total_tarif) as total_omzet'))
@@ -811,150 +967,382 @@ class ShipmentService
     }
 
     /**
+     * Normalisasi string moda layanan ke enum 'darat', 'laut', atau 'udara'.
+     */
+    public function normalizeModa(?string $rawModa): string
+    {
+        $lower = strtolower((string) $rawModa);
+        if (str_contains($lower, 'laut') || str_contains($lower, 'sea') || str_contains($lower, 'fcl') || str_contains($lower, 'lcl') || str_contains($lower, 'kapal')) {
+            return 'laut';
+        }
+        if (str_contains($lower, 'udara') || str_contains($lower, 'air') || str_contains($lower, 'pesawat')) {
+            return 'udara';
+        }
+        return 'darat';
+    }
+
+    /**
+     * Tambah aktivitas checkpoint riwayat kargo (TikTok Shop style) & sinkronkan status segmen/foto.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function addCheckpoint(int $shipmentId, array $data, ?string $actorName = null): \App\Models\ShipmentCheckpoint
+    {
+        return DB::transaction(function () use ($shipmentId, $data, $actorName) {
+            $shipment = Shipment::with('legs')->findOrFail($shipmentId);
+            $actor = $actorName ?: session('auth_user.name', 'Operasional Logistik DTS');
+
+            $macroStatus = $data['macro_status'] ?? 'Dalam Perjalanan & Transit';
+            $title = $data['title'] ?? 'Laporan Posisi Kargo';
+            $locationName = $data['location_name'] ?? ($shipment->port_of_loading ?: $shipment->kota_asal);
+            $description = $data['description'] ?? null;
+            $happenedAt = !empty($data['happened_at']) ? Carbon::parse($data['happened_at']) : now();
+            $activeLegId = !empty($data['active_leg_id']) ? (int) $data['active_leg_id'] : null;
+
+            // Foto Bukti Awal (Pick Up)
+            if (isset($data['pickup_photo']) && $data['pickup_photo'] instanceof \Illuminate\Http\UploadedFile) {
+                $pickupPath = $data['pickup_photo']->store('tracking_photos/pickup', 'public');
+                $shipment->pickup_photo = $pickupPath;
+                $shipment->pickup_at = $happenedAt;
+            }
+
+            // Foto Bukti Akhir (POD)
+            if (isset($data['pod_photo']) && $data['pod_photo'] instanceof \Illuminate\Http\UploadedFile) {
+                $podPath = $data['pod_photo']->store('tracking_photos/pod', 'public');
+                $shipment->pod_photo = $podPath;
+                $shipment->pod_foto = $podPath;
+                $shipment->pod_at = $happenedAt;
+                $shipment->pod_tanggal = $happenedAt;
+            }
+            if (!empty($data['pod_penerima'])) {
+                $shipment->pod_penerima = $data['pod_penerima'];
+            }
+
+            // Sinkronkan status utama shipment
+            $statusMap = [
+                'Booking Diterima'           => 'Booking Diterima',
+                'Pick Up / Penjemputan'      => 'Penjemputan',
+                'Dalam Perjalanan & Transit' => 'In Transit',
+                'Proses Pengantaran Akhir'   => 'Pengantaran',
+                'Selesai (POD)'              => 'Terkirim',
+            ];
+            $shipment->status = $statusMap[$macroStatus] ?? $macroStatus;
+            $shipment->save();
+
+        if (!empty($data['status_pembayaran']) && $shipment->payment) {
+            $shipment->payment->status_pembayaran = $data['status_pembayaran'];
+            $shipment->payment->save();
+        }
+
+            // Pembaruan status legs
+            if ($macroStatus === 'Selesai (POD)') {
+                \App\Models\ShipmentLeg::where('shipment_id', $shipment->id)->update([
+                    'status'       => 'completed',
+                    'completed_at' => $happenedAt,
+                ]);
+            } elseif ($activeLegId) {
+                $targetLeg = \App\Models\ShipmentLeg::where('shipment_id', $shipment->id)->where('id', $activeLegId)->first();
+                if ($targetLeg) {
+                    \App\Models\ShipmentLeg::where('shipment_id', $shipment->id)
+                        ->where('leg_order', '<', $targetLeg->leg_order)
+                        ->update(['status' => 'completed', 'completed_at' => $happenedAt]);
+
+                    $targetLeg->update([
+                        'status'     => 'in_transit',
+                        'started_at' => $targetLeg->started_at ?: $happenedAt,
+                    ]);
+
+                    \App\Models\ShipmentLeg::where('shipment_id', $shipment->id)
+                        ->where('leg_order', '>', $targetLeg->leg_order)
+                        ->update(['status' => 'pending']);
+                }
+            }
+
+            // Simpan Checkpoint ke shipment_checkpoints
+            $checkpoint = \App\Models\ShipmentCheckpoint::create([
+                'shipment_id'     => $shipment->id,
+                'shipment_leg_id' => $activeLegId,
+                'macro_status'    => $macroStatus,
+                'title'           => $title,
+                'location_name'   => $locationName,
+                'description'     => $description,
+                'happened_at'     => $happenedAt,
+                'created_by'      => $actor,
+            ]);
+
+            // Simpan juga ke shipment_history untuk riwayat terintegrasi
+            ShipmentHistory::create([
+                'shipment_id' => $shipment->id,
+                'status'      => $title . ' (' . $macroStatus . ')',
+                'lokasi'      => $locationName,
+                'keterangan'  => $description ?: 'Pergerakan kargo tercatat resmi dalam sistem.',
+                'updated_by'  => $actor,
+                'created_at'  => $happenedAt,
+            ]);
+
+            return $checkpoint;
+        });
+    }
+
+    /**
      * Format objek Shipment menjadi array tampilan pelacakan lengkap.
      *
      * @return array<string, mixed>
      */
     private function formatTrackingPayload(Shipment $dbShipment, bool $forPublic): array
     {
-        $stageMap = [
-            'Booking' => 1, 'Booking Diterima' => 1,
-            'Pick Up' => 2, 'Penjemputan' => 2,
-            'On Process' => 3, 'Konsolidasi' => 3,
-            'Customs Clearance' => 4, 'Pemeriksaan Bea Cukai' => 4,
-            'In Transit' => 5, 'Dalam Perjalanan' => 5,
-            'Berthing' => 6, 'Sandar Pelabuhan' => 6,
-            'Delivery' => 7, 'Pengantaran' => 7,
-            'Delivered' => 8, 'Selesai Diterima' => 8, 'Tiba di Tujuan' => 8, 'Terkirim' => 8,
+        $macroMap = [
+            'Booking'                   => 1, 'Booking Diterima'          => 1,
+            'Pick Up'                   => 2, 'Penjemputan'               => 2, 'Pick Up / Penjemputan' => 2,
+            'On Process'                => 3, 'Konsolidasi'               => 3, 'In Transit'            => 3,
+            'Dalam Perjalanan'          => 3, 'Dalam Perjalanan & Transit'=> 3, 'Berthing'              => 3,
+            'Sandar Pelabuhan'          => 3, 'Customs Clearance'         => 3, 'Pemeriksaan Bea Cukai' => 3,
+            'Delivery'                  => 4, 'Pengantaran'               => 4, 'Proses Pengantaran Akhir' => 4,
+            'Delivered'                 => 5, 'Selesai Diterima'          => 5, 'Tiba di Tujuan'        => 5,
+            'Terkirim'                  => 5, 'Selesai (POD)'             => 5,
         ];
-        $currentStage = $stageMap[$dbShipment->status] ?? 3;
+        $currentMacro = $macroMap[$dbShipment->status] ?? 3;
 
-        $stages = [
-            ['step' => 1, 'name' => 'Booking Diterima', 'desc' => 'Order terkonfirmasi', 'done' => $currentStage >= 1, 'current' => $currentStage === 1],
-            ['step' => 2, 'name' => 'Pick Up Kargo', 'desc' => 'Gudang shipper Batam', 'done' => $currentStage >= 2, 'current' => $currentStage === 2],
-            ['step' => 3, 'name' => 'Warehouse Batam', 'desc' => 'Timbang & stuffing', 'done' => $currentStage >= 3, 'current' => $currentStage === 3],
-            ['step' => 4, 'name' => 'PPFTZ-03 Cleared', 'desc' => 'Bea Cukai Batam', 'done' => $currentStage >= 4, 'current' => $currentStage === 4],
-            ['step' => 5, 'name' => 'Pemuatan Armada', 'desc' => $dbShipment->port_of_loading ?: 'Hub Pelabuhan Asal', 'done' => $currentStage >= 5, 'current' => $currentStage === 5],
-            ['step' => 6, 'name' => 'Sandar Pelabuhan', 'desc' => $dbShipment->port_of_discharge ?: 'Pelabuhan Tujuan', 'done' => $currentStage >= 6, 'current' => $currentStage === 6],
-            ['step' => 7, 'name' => 'Langsir Delivery', 'desc' => 'Armada last-mile', 'done' => $currentStage >= 7, 'current' => $currentStage === 7],
-            ['step' => 8, 'name' => 'Selesai (POD)', 'desc' => 'Diterima konsinyee', 'done' => $currentStage >= 8, 'current' => $currentStage === 8],
+        // 4-5 Macro Status Universal
+        $macroStages = [
+            ['step' => 1, 'name' => 'Booking Diterima', 'desc' => 'Order terkonfirmasi', 'done' => $currentMacro >= 1, 'current' => $currentMacro === 1],
+            ['step' => 2, 'name' => 'Pick Up / Penjemputan', 'desc' => 'Diambil dari shipper', 'done' => $currentMacro >= 2, 'current' => $currentMacro === 2],
+            ['step' => 3, 'name' => 'Dalam Perjalanan & Transit', 'desc' => 'Pergerakan antarmoda', 'done' => $currentMacro >= 3, 'current' => $currentMacro === 3],
+            ['step' => 4, 'name' => 'Proses Pengantaran Akhir', 'desc' => 'Kurir menuju penerima', 'done' => $currentMacro >= 4, 'current' => $currentMacro === 4],
+            ['step' => 5, 'name' => 'Selesai (POD)', 'desc' => 'Diterima konsinyee sah', 'done' => $currentMacro >= 5, 'current' => $currentMacro === 5],
         ];
 
-        $operationalHistories = $dbShipment->trackingHistory
-            ->reject(fn (ShipmentHistory $h) => $h->isInternalAuditEntry())
-            ->values();
-
-        $checkpoints = [];
-        foreach ($operationalHistories as $idx => $history) {
-            $checkpoints[] = [
-                'time'       => $history->created_at->format('d M Y, H:i') . ' WIB',
-                'location'   => $history->lokasi ?: 'Hub Logistik Batam',
-                'title'      => $history->status,
-                'desc'       => $history->keterangan ?: 'Status pengiriman kargo tercatat dalam sistem terintegrasi.',
-                'pic'        => $history->petugas ?: $history->updated_by ?: 'Operasional Logistik DTS',
-                'is_current' => $idx === 0,
+        // Format Segmen Multimodal (shipment_legs)
+        $dbLegs = $dbShipment->legs;
+        if ($dbLegs->isEmpty()) {
+            $directModa = $this->normalizeModa($dbShipment->moda_layanan ?? 'darat');
+            $legsPayload = [
+                [
+                    'id'               => 0,
+                    'leg_order'        => 1,
+                    'moda'             => $directModa,
+                    'moda_label'       => match ($directModa) { 'laut' => 'Laut (Kapal)', 'udara' => 'Udara (Pesawat)', default => 'Darat (Truk)' },
+                    'moda_icon'        => match ($directModa) { 'laut' => 'ship', 'udara' => 'plane', default => 'truck' },
+                    'origin_name'      => $dbShipment->pengirim_alamat ?: ($dbShipment->port_of_loading ?: ($dbShipment->kota_asal ?: 'Hub Asal')),
+                    'origin'           => [$dbShipment->origin_lat !== null ? (float) $dbShipment->origin_lat : 1.1611, $dbShipment->origin_lng !== null ? (float) $dbShipment->origin_lng : 104.0044],
+                    'destination_name' => $dbShipment->penerima_alamat ?: ($dbShipment->port_of_discharge ?: ($dbShipment->kota_tujuan ?: 'Hub Tujuan')),
+                    'destination'      => [$dbShipment->dest_lat !== null ? (float) $dbShipment->dest_lat : -6.1025, $dbShipment->dest_lng !== null ? (float) $dbShipment->dest_lng : 106.8833],
+                    'armada_name'      => $dbShipment->nama_kapal ?: 'Armada Logistik DTS',
+                    'status'           => $currentMacro === 5 ? 'completed' : 'in_transit',
+                ],
             ];
+        } else {
+            $totalLegs = count($dbLegs);
+            $legsPayload = $dbLegs->map(function ($leg, $index) use ($dbShipment, $totalLegs) {
+                $origLat = $leg->origin_lat !== null ? (float) $leg->origin_lat : null;
+                $origLng = $leg->origin_lng !== null ? (float) $leg->origin_lng : null;
+                $destLat = $leg->destination_lat !== null ? (float) $leg->destination_lat : null;
+                $destLng = $leg->destination_lng !== null ? (float) $leg->destination_lng : null;
+
+                // Pastikan leg awal memprioritaskan pinpoint koordinat pengirim jika ada
+                if ($index === 0 && $dbShipment->origin_lat !== null && $dbShipment->origin_lng !== null) {
+                    $origLat = (float) $dbShipment->origin_lat;
+                    $origLng = (float) $dbShipment->origin_lng;
+                }
+                // Pastikan leg akhir memprioritaskan pinpoint koordinat penerima jika ada
+                if ($index === ($totalLegs - 1) && $dbShipment->dest_lat !== null && $dbShipment->dest_lng !== null) {
+                    $destLat = (float) $dbShipment->dest_lat;
+                    $destLng = (float) $dbShipment->dest_lng;
+                }
+
+                return [
+                    'id'               => $leg->id,
+                    'leg_order'        => $leg->leg_order,
+                    'moda'             => strtolower($leg->moda),
+                    'moda_label'       => $leg->moda_label,
+                    'moda_icon'        => $leg->moda_icon,
+                    'origin_name'      => $leg->origin_name,
+                    'origin'           => [$origLat, $origLng],
+                    'destination_name' => $leg->destination_name,
+                    'destination'      => [$destLat, $destLng],
+                    'armada_name'      => $leg->armada_name,
+                    'status'           => $leg->status,
+                ];
+            })->values()->all();
         }
 
-        // Jika riwayat fisik masih minim (misal baru booking), bangun milestone fisik kapal & barang sesuai tahapan saat ini
-        if (count($checkpoints) <= 1) {
-            $vesselName = $dbShipment->nama_kapal ?: 'KM DTS Trans Express';
-            $pol = $dbShipment->port_of_loading ?: ($dbShipment->kota_asal ?: 'Pelabuhan Batu Ampar Batam');
-            $pod = $dbShipment->port_of_discharge ?: ($dbShipment->kota_tujuan ?: 'Pelabuhan Tujuan');
-            $createdAt = $dbShipment->created_at ?: now();
+        // Susun Riwayat Checkpoints Dinamis (TikTok Shop Style)
+        $rawCheckpoints = $dbShipment->checkpoints;
+        $checkpoints = [];
 
-            // Rangkaian tahapan perjalanan fisik kargo & armada kapal
-            $physicalMilestones = [
-                1 => [
-                    'title'    => 'Booking Kargo Diterima & Terdaftar',
-                    'location' => $pol,
-                    'desc'     => 'Surat muatan nomor ' . $dbShipment->no_resi . ' diterbitkan. Kargo terdaftar resmi dalam manifes operasional DTS.',
-                    'pic'      => 'Customer Service DTS',
-                    'hours'    => 0,
-                ],
-                2 => [
-                    'title'    => 'Penjemputan / Kargo Tiba di Gudang Shipper',
-                    'location' => $dbShipment->pengirim_kota ? 'Gudang Shipper (' . $dbShipment->pengirim_kota . ')' : 'Hub Asal Batam',
-                    'desc'     => 'Armada pick-up telah menerima muatan kargo dari shipper (' . $dbShipment->pengirim_nama . ').',
-                    'pic'      => 'Tim First-Mile DTS Logistics',
-                    'hours'    => 2,
-                ],
-                3 => [
-                    'title'    => 'Pemeriksaan Gudang & Konsolidasi Kontainer',
-                    'location' => 'Warehouse Transit Batu Ampar Batam',
-                    'desc'     => 'Fisik kargo ditimbang (' . number_format($dbShipment->total_berat, 2) . ' Kg / ' . ($dbShipment->total_pcs ?: 1) . ' Koli), stuffing peti kemas, dan pemasangan e-seal kontainer selesai.',
-                    'pic'      => 'Supervisor Gudang & Terminal',
-                    'hours'    => 5,
-                ],
-                4 => [
-                    'title'    => 'Clearance Dokumen Kepabeanan Batam FTZ',
-                    'location' => 'Kantor Pelayanan Bea dan Cukai Tipe B Batam',
-                    'desc'     => 'Pemberitahuan Pabean Kawasan Bebas (PPFTZ-03) terverifikasi modul CEISA 4.0. Status Jalur Hijau (NPE) telah terbit.',
-                    'pic'      => 'PPJK DTS Batam FTZ',
-                    'hours'    => 8,
-                ],
-                5 => [
-                    'title'    => 'Pemuatan ke Kapal di Pelabuhan Asal',
-                    'location' => $pol,
-                    'desc'     => 'Kontainer selesai dimuat (loading/lashing) ke atas armada kapal ' . $vesselName . ($dbShipment->no_voyage ? ' (Voyage ' . $dbShipment->no_voyage . ')' : '') . '. Kapal bersiap tolak.',
-                    'pic'      => 'Operasional Pelabuhan & Stevedoring',
-                    'hours'    => 12,
-                ],
-                6 => [
-                    'title'    => 'Kapal Dalam Pelayaran Laut Menuju Pelabuhan Tujuan',
-                    'location' => 'Perairan Selat Karimun / Koridor Laut Kepri',
-                    'desc'     => 'Armada kapal ' . $vesselName . ' sedang berlayar dalam koridor laut aman mengarah ke ' . $pod . '. Posisi kapal terpantau GPS AIS.',
-                    'pic'      => 'Nahkoda & Operasional Maritim DTS',
-                    'hours'    => 18,
-                ],
-                7 => [
-                    'title'    => 'Kapal Bersandar di Pelabuhan Tujuan',
-                    'location' => $pod,
-                    'desc'     => 'Kapal telah sandar di dermaga ' . $pod . '. Peti kemas diturunkan (discharged) ke lapangan penumpukan terminal.',
-                    'pic'      => 'Terminal Operator ' . $pod,
-                    'hours'    => 28,
-                ],
-                8 => [
-                    'title'    => 'Muatan Telah Sampai & Selesai Diterima (POD)',
-                    'location' => $dbShipment->penerima_kota ?: $dbShipment->kota_tujuan,
-                    'desc'     => 'Kargo telah diserahterimakan langsung ke alamat penerima (' . $dbShipment->penerima_nama . '). Dokumen bukti serah terima (POD) sah dan ditandatangani.',
-                    'pic'      => 'Kurir Last-Mile DTS Logistics',
-                    'hours'    => 36,
-                ],
-            ];
+        if ($rawCheckpoints && $rawCheckpoints->isNotEmpty()) {
+            foreach ($rawCheckpoints as $idx => $cp) {
+                $checkpoints[] = [
+                    'id'               => $cp->id,
+                    'time'             => $cp->happened_at->format('d M Y, H:i') . ' WIB',
+                    'date_short'       => $cp->happened_at->format('d M Y'),
+                    'time_short'       => $cp->happened_at->format('H:i') . ' WIB',
+                    'macro_status'     => $cp->macro_status ?: 'Dalam Perjalanan & Transit',
+                    'title'            => $cp->title,
+                    'location'         => $cp->location_name,
+                    'desc'             => $cp->description ?: 'Laporan pergerakan fisik kargo tercatat resmi.',
+                    'pic'              => $cp->created_by ?: 'Operasional Logistik DTS',
+                    'is_current'       => $idx === 0,
+                    'leg'              => $cp->leg ? [
+                        'leg_order'    => $cp->leg->leg_order,
+                        'moda'         => $cp->leg->moda,
+                        'label'        => $cp->leg->moda_label,
+                        'icon'         => $cp->leg->moda_icon,
+                        'armada'       => $cp->leg->armada_name,
+                    ] : null,
+                    'has_pickup_photo' => ($cp->macro_status === 'Pick Up / Penjemputan' || str_contains(strtolower($cp->title), 'pick up') || str_contains(strtolower($cp->title), 'jemput')) && !empty($dbShipment->pickup_photo),
+                    'has_pod_photo'    => ($cp->macro_status === 'Selesai (POD)' || str_contains(strtolower($cp->title), 'selesai') || str_contains(strtolower($cp->title), 'terima')) && (!empty($dbShipment->pod_photo) || !empty($dbShipment->pod_foto)),
+                ];
+            }
+        } else {
+            // Fallback ke trackingHistory
+            $operationalHistories = $dbShipment->trackingHistory
+                ->reject(fn (ShipmentHistory $h) => $h->isInternalAuditEntry())
+                ->values();
 
-            // Tentukan sampai milestone mana kapal/barang sudah bergerak berdasarkan status kargo
-            $effectiveStage = max(1, min(8, $currentStage));
-            $builtCheckpoints = [];
-
-            for ($st = $effectiveStage; $st >= 1; $st--) {
-                if (!isset($physicalMilestones[$st])) {
-                    continue;
-                }
-                $m = $physicalMilestones[$st];
-                $checkpointTime = $createdAt->copy()->addHours($m['hours']);
-                if ($checkpointTime->isFuture()) {
-                    $checkpointTime = now()->subMinutes(($effectiveStage - $st) * 45 + 5);
-                }
-
-                $builtCheckpoints[] = [
-                    'time'       => $checkpointTime->format('d M Y, H:i') . ' WIB',
-                    'location'   => $m['location'],
-                    'title'      => $m['title'],
-                    'desc'       => $m['desc'],
-                    'pic'        => $m['pic'],
-                    'is_current' => $st === $effectiveStage,
+            foreach ($operationalHistories as $idx => $history) {
+                $checkpoints[] = [
+                    'id'               => $history->id,
+                    'time'             => $history->created_at->format('d M Y, H:i') . ' WIB',
+                    'date_short'       => $history->created_at->format('d M Y'),
+                    'time_short'       => $history->created_at->format('H:i') . ' WIB',
+                    'macro_status'     => 'Dalam Perjalanan & Transit',
+                    'title'            => $history->status,
+                    'location'         => $history->lokasi ?: 'Hub Logistik Batam',
+                    'desc'             => $history->keterangan ?: 'Status pengiriman kargo tercatat dalam sistem terintegrasi.',
+                    'pic'              => $history->petugas ?: $history->updated_by ?: 'Operasional Logistik DTS',
+                    'is_current'       => $idx === 0,
+                    'leg'              => null,
+                    'has_pickup_photo' => false,
+                    'has_pod_photo'    => false,
                 ];
             }
 
-            if (!empty($builtCheckpoints)) {
-                $checkpoints = $builtCheckpoints;
+            if (count($checkpoints) <= 1) {
+                $vesselName = $dbShipment->nama_kapal ?: 'KM DTS Trans Express';
+                $pol = $dbShipment->port_of_loading ?: ($dbShipment->kota_asal ?: 'Pelabuhan Batu Ampar Batam');
+                $pod = $dbShipment->port_of_discharge ?: ($dbShipment->kota_tujuan ?: 'Pelabuhan Tujuan');
+                $createdAt = $dbShipment->created_at ?: now();
+
+                $physicalMilestones = [
+                    1 => [
+                        'title'        => 'Booking Kargo Diterima & Terdaftar',
+                        'location'     => $pol,
+                        'macro_status' => 'Booking Diterima',
+                        'desc'         => 'Surat muatan nomor ' . $dbShipment->no_resi . ' diterbitkan. Kargo terdaftar resmi dalam manifes operasional DTS.',
+                        'pic'          => 'Customer Service DTS',
+                        'hours'        => 0,
+                    ],
+                    2 => [
+                        'title'        => 'Penjemputan / Kargo Tiba di Gudang Shipper',
+                        'location'     => $dbShipment->pengirim_kota ? 'Gudang Shipper (' . $dbShipment->pengirim_kota . ')' : 'Hub Asal Batam',
+                        'macro_status' => 'Pick Up / Penjemputan',
+                        'desc'         => 'Armada pick-up telah menerima muatan kargo dari shipper (' . $dbShipment->pengirim_nama . ').',
+                        'pic'          => 'Tim First-Mile DTS Logistics',
+                        'hours'        => 2,
+                    ],
+                    3 => [
+                        'title'        => 'Pemeriksaan Gudang & Konsolidasi Kontainer',
+                        'location'     => 'Warehouse Transit Batu Ampar Batam',
+                        'macro_status' => 'Dalam Perjalanan & Transit',
+                        'desc'         => 'Fisik kargo ditimbang (' . number_format($dbShipment->total_berat, 2) . ' Kg / ' . ($dbShipment->total_pcs ?: 1) . ' Koli), stuffing peti kemas, dan pemasangan e-seal kontainer selesai.',
+                        'pic'          => 'Supervisor Gudang & Terminal',
+                        'hours'        => 5,
+                    ],
+                    4 => [
+                        'title'        => 'Clearance Dokumen Kepabeanan Batam FTZ',
+                        'location'     => 'Kantor Pelayanan Bea dan Cukai Tipe B Batam',
+                        'macro_status' => 'Dalam Perjalanan & Transit',
+                        'desc'         => 'Pemberitahuan Pabean Kawasan Bebas (PPFTZ-03) terverifikasi modul CEISA 4.0. Status Jalur Hijau (NPE) telah terbit.',
+                        'pic'          => 'PPJK DTS Batam FTZ',
+                        'hours'        => 8,
+                    ],
+                    5 => [
+                        'title'        => 'Pemuatan ke Kapal di Pelabuhan Asal',
+                        'location'     => $pol,
+                        'macro_status' => 'Dalam Perjalanan & Transit',
+                        'desc'         => 'Kontainer selesai dimuat (loading/lashing) ke atas armada kapal ' . $vesselName . ($dbShipment->no_voyage ? ' (Voyage ' . $dbShipment->no_voyage . ')' : '') . '. Kapal bersiap tolak.',
+                        'pic'          => 'Operasional Pelabuhan & Stevedoring',
+                        'hours'        => 12,
+                    ],
+                    6 => [
+                        'title'        => 'Kapal Dalam Pelayaran Laut Menuju Pelabuhan Tujuan',
+                        'location'     => 'Perairan Selat Karimun / Koridor Laut Kepri',
+                        'macro_status' => 'Dalam Perjalanan & Transit',
+                        'desc'         => 'Armada kapal ' . $vesselName . ' sedang berlayar dalam koridor laut aman mengarah ke ' . $pod . '. Posisi kapal terpantau GPS AIS.',
+                        'pic'          => 'Nahkoda & Operasional Maritim DTS',
+                        'hours'        => 18,
+                    ],
+                    7 => [
+                        'title'        => 'Kapal Bersandar di Pelabuhan Tujuan',
+                        'location'     => $pod,
+                        'macro_status' => 'Proses Pengantaran Akhir',
+                        'desc'         => 'Kapal telah sandar di dermaga ' . $pod . '. Peti kemas diturunkan (discharged) ke lapangan penumpukan terminal.',
+                        'pic'          => 'Terminal Operator ' . $pod,
+                        'hours'        => 28,
+                    ],
+                    8 => [
+                        'title'        => 'Muatan Telah Sampai & Selesai Diterima (POD)',
+                        'location'     => $dbShipment->penerima_kota ?: $dbShipment->kota_tujuan,
+                        'macro_status' => 'Selesai (POD)',
+                        'desc'         => 'Kargo telah diserahterimakan langsung ke alamat penerima (' . $dbShipment->penerima_nama . '). Dokumen bukti serah terima (POD) sah dan ditandatangani.',
+                        'pic'          => 'Kurir Last-Mile DTS Logistics',
+                        'hours'        => 36,
+                    ],
+                ];
+
+                $effectiveMilestone = max(1, min(8, match($currentMacro) {
+                    5 => 8,
+                    4 => 7,
+                    3 => 5,
+                    2 => 2,
+                    default => 1,
+                }));
+
+                $builtCheckpoints = [];
+                for ($st = $effectiveMilestone; $st >= 1; $st--) {
+                    if (!isset($physicalMilestones[$st])) {
+                        continue;
+                    }
+                    $m = $physicalMilestones[$st];
+                    $checkpointTime = $createdAt->copy()->addHours($m['hours']);
+                    if ($checkpointTime->isFuture()) {
+                        $checkpointTime = now()->subMinutes(($effectiveMilestone - $st) * 45 + 5);
+                    }
+
+                    $builtCheckpoints[] = [
+                        'id'               => $st,
+                        'time'             => $checkpointTime->format('d M Y, H:i') . ' WIB',
+                        'date_short'       => $checkpointTime->format('d M Y'),
+                        'time_short'       => $checkpointTime->format('H:i') . ' WIB',
+                        'macro_status'     => $m['macro_status'],
+                        'title'            => $m['title'],
+                        'location'         => $m['location'],
+                        'desc'             => $m['desc'],
+                        'pic'              => $m['pic'],
+                        'is_current'       => $st === $effectiveMilestone,
+                        'leg'              => null,
+                        'has_pickup_photo' => false,
+                        'has_pod_photo'    => false,
+                    ];
+                }
+
+                if (!empty($builtCheckpoints)) {
+                    $checkpoints = $builtCheckpoints;
+                }
             }
         }
 
         $pkgTotal = $forPublic
             ? ($dbShipment->items->sum('qty_pkg') ?: $dbShipment->total_pcs) . ' PKG'
             : ($dbShipment->items->sum('qty') ?: $dbShipment->total_pcs) . ' Qty';
+
+        $podPhotoUrl = ($dbShipment->pod_photo ?: $dbShipment->pod_foto)
+            ? asset('storage/' . ($dbShipment->pod_photo ?: $dbShipment->pod_foto))
+            : null;
+        $pickupPhotoUrl = $dbShipment->pickup_photo
+            ? asset('storage/' . $dbShipment->pickup_photo)
+            : null;
 
         return [
             'raw'                  => $dbShipment,
@@ -993,29 +1381,35 @@ class ShipmentService
             'estimated_arrival'    => $dbShipment->eta ? Carbon::parse($dbShipment->eta)->format('d M Y') : 'Estimasi Sesuai Jadwal',
             'etd'                  => $dbShipment->etd ? Carbon::parse($dbShipment->etd)->format('d M Y') : null,
             'eta'                  => $dbShipment->eta ? Carbon::parse($dbShipment->eta)->format('d M Y') : null,
-            'current_stage_number' => $currentStage,
-            'current_status'       => $dbShipment->status . ' - ' . (optional($operationalHistories->first())->keterangan ?: 'Dalam penanganan operasional.'),
+            'current_stage_number' => $currentMacro,
+            'macro_stage_number'   => $currentMacro,
+            'macro_stages'         => $macroStages,
+            'legs'                 => $legsPayload,
+            'current_status'       => $dbShipment->status . ' - ' . (!empty($checkpoints[0]['title']) ? $checkpoints[0]['title'] : 'Dalam penanganan operasional.'),
             'status'               => $dbShipment->status,
             'status_badge'         => $dbShipment->status,
             'created_at_raw'       => $dbShipment->created_at ? $dbShipment->created_at->toIso8601String() : null,
             'etd_raw'              => $dbShipment->etd ? Carbon::parse($dbShipment->etd)->toIso8601String() : ($dbShipment->created_at ? $dbShipment->created_at->toIso8601String() : null),
             'eta_raw'              => $dbShipment->eta ? Carbon::parse($dbShipment->eta)->toIso8601String() : null,
-            'badge_color'          => $currentStage === 8 ? 'emerald' : ($currentStage >= 5 ? 'indigo' : 'amber'),
+            'badge_color'          => $currentMacro === 5 ? 'emerald' : ($currentMacro >= 3 ? 'blue' : 'amber'),
             'fasilitas_ftz'        => (bool) $dbShipment->fasilitas_ftz,
             'customs_doc'          => $dbShipment->fasilitas_ftz ? 'PPFTZ-03 Fasilitas FTZ (Kode 070)' : ($dbShipment->status_bea_cukai ?? 'Dokumen Pabean'),
             'customs_status'       => $dbShipment->status_bea_cukai ?? 'Pemeriksaan Selesai',
-            'stages'               => $stages,
+            'stages'               => $macroStages, // untuk kompatibilitas tampilan lama
             'checkpoints'          => $checkpoints,
+            'pickup_photo'         => $pickupPhotoUrl,
+            'pickup_at'            => $dbShipment->pickup_at ? $dbShipment->pickup_at->format('d M Y, H:i') : null,
+            'pod_photo'            => $podPhotoUrl,
             'pod_foto'             => $dbShipment->pod_foto,
             'pod_penerima'         => $dbShipment->pod_penerima,
-            'pod_tanggal'          => $dbShipment->pod_tanggal ? Carbon::parse($dbShipment->pod_tanggal)->format('d M Y, H:i') : null,
+            'pod_tanggal'          => $dbShipment->pod_at ? $dbShipment->pod_at->format('d M Y, H:i') : ($dbShipment->pod_tanggal ? Carbon::parse($dbShipment->pod_tanggal)->format('d M Y, H:i') : null),
             'pod'                  => [
-                'recipient_name' => $dbShipment->pod_penerima ?: ($currentStage === 8 ? 'Petugas Penerima Konsinyee' : 'Dalam Perjalanan'),
-                'received_time'  => $currentStage === 8
-                    ? ($dbShipment->pod_tanggal ? Carbon::parse($dbShipment->pod_tanggal)->format('d M Y, H:i') . ' WIB' : 'Telah Diterima Resmi')
+                'recipient_name'   => $dbShipment->pod_penerima ?: ($currentMacro === 5 ? 'Petugas Penerima Konsinyee' : 'Dalam Perjalanan'),
+                'received_time'    => $currentMacro === 5
+                    ? ($dbShipment->pod_at ? $dbShipment->pod_at->format('d M Y, H:i') . ' WIB' : ($dbShipment->pod_tanggal ? Carbon::parse($dbShipment->pod_tanggal)->format('d M Y, H:i') . ' WIB' : 'Telah Diterima'))
                     : 'Estimasi: ' . ($dbShipment->eta ? Carbon::parse($dbShipment->eta)->format('d M Y') : 'Sesuai Jadwal'),
-                'status'         => $currentStage === 8 ? 'Selesai Serah Terima (POD Sah)' : 'Dalam Proses Distribusi',
-                'photo'          => $dbShipment->pod_foto,
+                'status'           => $currentMacro === 5 ? 'Selesai Serah Terima (POD Sah)' : 'Dalam Proses Distribusi',
+                'photo'            => $podPhotoUrl,
             ],
             'items'                => $dbShipment->items,
         ];

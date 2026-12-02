@@ -53,6 +53,22 @@
             <p class="text-[11px] text-slate-400 mt-2">Sedang ditinjau oleh Customer Service</p>
         </div>
 
+        <!-- Perlu Revisi Pelanggan -->
+        <div class="bg-white p-4 rounded-xl border {{ $revisionCount > 0 ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200' }} shadow-2xs">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Perlu Revisi Dokumen</p>
+                    <p class="text-2xl font-bold {{ $revisionCount > 0 ? 'text-rose-600' : 'text-slate-700' }} mt-1 tabular-nums">{{ $revisionCount }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-lg {{ $revisionCount > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500' }} flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <p class="text-[11px] {{ $revisionCount > 0 ? 'text-rose-600 font-semibold' : 'text-slate-400' }} mt-2">
+                {{ $revisionCount > 0 ? 'Catatan CS menunggu perbaikan' : 'Tidak ada revisi aktif' }}
+            </p>
+        </div>
+
         <!-- Diproses / Booking Dibuat -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
             <div class="flex items-center justify-between">
@@ -80,20 +96,6 @@
             </div>
             <p class="text-[11px] text-slate-400 mt-2">Kargo telah tiba di penerima</p>
         </div>
-
-        <!-- Total Pengajuan -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-medium text-slate-500">Total Pengajuan</p>
-                    <p class="text-2xl font-bold text-slate-800 mt-1 tabular-nums">{{ $totalCount }}</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
-                    <i data-lucide="package" class="w-5 h-5"></i>
-                </div>
-            </div>
-            <p class="text-[11px] text-slate-400 mt-2">Riwayat pesanan perusahaan</p>
-        </div>
     </div>
 
     <!-- Filter & Search Toolbar -->
@@ -110,6 +112,15 @@
                 @if($pendingCount > 0)
                     <span class="px-1.5 py-0.2 text-[10px] rounded-full {{ $status === 'menunggu_cs' ? 'bg-white text-amber-700' : 'bg-amber-100 text-amber-800' }}">
                         {{ $pendingCount }}
+                    </span>
+                @endif
+            </a>
+            <a href="{{ route('dashboard.customer', ['status' => 'revision_needed', 'search' => $search]) }}"
+               class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 {{ $status === 'revision_needed' ? 'bg-rose-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                <span>Perlu Revisi</span>
+                @if($revisionCount > 0)
+                    <span class="px-1.5 py-0.2 text-[10px] rounded-full {{ $status === 'revision_needed' ? 'bg-white text-rose-700' : 'bg-rose-100 text-rose-800' }}">
+                        {{ $revisionCount }}
                     </span>
                 @endif
             </a>
@@ -169,6 +180,22 @@
                                         <span class="font-bold text-slate-900">{{ $order->nomor_po }}</span>
                                     </div>
                                     <p class="text-[11px] text-slate-500">Penawaran: <span class="font-medium text-slate-700">{{ $order->nomor_penawaran }}</span></p>
+                                    @if($order->file_po || $order->file_penawaran)
+                                        <div class="flex items-center gap-1.5 pt-0.5">
+                                            @if($order->file_po)
+                                                <a href="{{ asset('storage/' . $order->file_po) }}" target="_blank"
+                                                   class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors" title="Buka Berkas PO">
+                                                    <i data-lucide="paperclip" class="w-3 h-3"></i> PO File
+                                                </a>
+                                            @endif
+                                            @if($order->file_penawaran)
+                                                <a href="{{ asset('storage/' . $order->file_penawaran) }}" target="_blank"
+                                                   class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-colors" title="Buka Berkas Penawaran">
+                                                    <i data-lucide="file-text" class="w-3 h-3"></i> SPH File
+                                                </a>
+                                            @endif
+                                        </div>
+                                    @endif
                                 </div>
                             </td>
 
@@ -188,6 +215,11 @@
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                                         Menunggu CS
+                                    </span>
+                                @elseif($order->status === 'revision_needed')
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200" title="{{ $order->cs_notes }}">
+                                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i>
+                                        Perlu Revisi
                                     </span>
                                 @elseif($order->shipment)
                                     @php

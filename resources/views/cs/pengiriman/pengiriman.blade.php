@@ -21,7 +21,7 @@
                 </a>
                 <a href="{{ route('dashboard.cs.booking.create') }}" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">
                     <i data-lucide="plus" class="w-4 h-4"></i>
-                    <span>+ Booking Baru</span>
+                    <span>Booking Baru</span>
                 </a>
             </div>
         </div>
@@ -107,9 +107,7 @@
                             <td class="py-3 px-3 whitespace-nowrap">
                                 <p class="font-semibold text-slate-800">{{ $item->kota_asal }} &rarr; <span class="font-bold text-blue-700">{{ $item->kota_tujuan }}</span></p>
                                 <p class="text-[10px] text-slate-500 truncate max-w-[170px]" title="{{ $item->moda_layanan }}">{{ $item->moda_layanan }}</p>
-                                @if($item->ukuran_kontainer || $item->jumlah_kontainer)
-                                    <p class="text-[10px] font-semibold text-indigo-700">📦 {{ $item->jumlah_kontainer ? $item->jumlah_kontainer.'x ' : '' }}{{ $item->ukuran_kontainer }}</p>
-                                @endif
+                                
                             </td>
 
                             <!-- Koli & Berat -->
@@ -194,13 +192,16 @@
                                         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                                     </a>
 
-                                    <!-- Cetak Invoice -->
+                                    <!-- Cetak Invoice (Pending / Approved) -->
                                     <a href="{{ route('print.invoice', $item->id) }}" 
                                        target="_blank" 
-                                       title="Cetak Commercial Invoice"
+                                       title="{{ ($item->invoice_status ?? 'approved') === 'approved' ? 'Cetak Commercial Invoice Resmi' : 'Invoice Pending: Menunggu Persetujuan Admin & Manager' }}"
                                        aria-label="Cetak Commercial Invoice"
-                                       class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-emerald-600 hover:bg-slate-100 border border-slate-200 transition-colors">
-                                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                       class="relative w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-colors {{ ($item->invoice_status ?? 'approved') === 'approved' ? 'text-slate-600 hover:text-emerald-600 hover:bg-slate-100 border-slate-200' : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-300' }}">
+                                        <i data-lucide="{{ ($item->invoice_status ?? 'approved') === 'approved' ? 'file-text' : 'clock' }}" class="w-3.5 h-3.5"></i>
+                                        @if(($item->invoice_status ?? 'approved') !== 'approved')
+                                            <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" title="Pending Approval"></span>
+                                        @endif
                                     </a>
 
                                     <!-- Cetak Lembar Kepabeanan BM, PPH, PPN -->

@@ -75,14 +75,70 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
 
         /* Kertas A4 Fisik */
         .page-container {
+            position: relative;
+            overflow: hidden;
             width: 210mm;
             min-height: 297mm;
-            padding: 20mm 20mm;
+            padding: 13mm 16mm 12mm 16mm;
             margin: 40px auto 30px auto;
             background: #ffffff;
             box-shadow: 0 4px 15px rgba(0,0,0,0.35);
-            font-size: 10.5pt;
+            font-size: 9.5pt;
             line-height: 1.35;
+        }
+
+        /* Watermark Latar Belakang Resmi DTS */
+        .corporate-watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            user-select: none;
+            z-index: 0;
+            width: 100%;
+            text-align: center;
+        }
+        .watermark-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .watermark-logo {
+            width: 165px;
+            height: auto;
+            opacity: 0.055;
+            filter: grayscale(100%);
+            -webkit-filter: grayscale(100%);
+        }
+        .watermark-name {
+            font-size: 20pt;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: rgba(15, 23, 42, 0.065);
+            text-transform: uppercase;
+            white-space: nowrap;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        .watermark-tagline {
+            font-size: 8.5pt;
+            font-weight: 700;
+            letter-spacing: 3px;
+            color: rgba(15, 23, 42, 0.045);
+            text-transform: uppercase;
+            white-space: nowrap;
+            font-family: Arial, Helvetica, sans-serif;
+            margin-top: -4px;
+        }
+
+        .doc-content {
+            position: relative;
+            z-index: 1;
         }
 
         table {
@@ -178,6 +234,10 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
         }
 
         @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
             body {
                 background: none !important;
                 padding: 0 !important;
@@ -191,6 +251,24 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
                 box-shadow: none !important;
                 width: 100% !important;
                 min-height: auto !important;
+            }
+            .corporate-watermark {
+                display: flex !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .watermark-logo {
+                opacity: 0.065 !important;
+            }
+            .watermark-name {
+                color: rgba(0, 0, 0, 0.065) !important;
+            }
+            .watermark-tagline {
+                color: rgba(0, 0, 0, 0.045) !important;
+            }
+            table, tr, th, td, .tax-table th, .tax-table td, .info-grid td {
+                background-color: transparent !important;
+                background: transparent !important;
             }
         }
     </style>
@@ -223,23 +301,34 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
     <!-- Halaman Dokumen A4 -->
     <div class="page-container">
 
+        <!-- Watermark Latar Belakang Resmi (Logo & PT Dinamik Transindo Solusi) -->
+        <div class="corporate-watermark">
+            <div class="watermark-content">
+                <img src="{{ asset('images/logo-dts.png') }}" class="watermark-logo" alt="Watermark DTS">
+                <div class="watermark-name">PT DINAMIK TRANSINDO SOLUSI</div>
+                <div class="watermark-tagline">LOGISTICS &bull; FREIGHT FORWARDING &bull; CUSTOMS CLEARANCE</div>
+            </div>
+        </div>
+
+        <div class="doc-content">
+
         <!-- KOP SURAT -->
         <table>
             <tr>
-                <td style="width: 70px; vertical-align: top;">
-                    <img src="{{ asset('images/logo-dts.png') }}" class="logo-img" alt="Logo DTS">
+                <td style="width: 105px; vertical-align: middle; text-align: left;">
+                    <img src="{{ asset('images/logo-dts.png') }}" style="width: 95px; height: auto; max-height: 95px; object-fit: contain; display: block;" alt="Logo DTS">
                 </td>
-                <td style="padding-left: 10px; vertical-align: top;">
-                    <div class="company-name">PT. DINAMIK TRANSINDO SOLUSI</div>
-                    <div class="company-sub">
-                        Freight Forwarding, Intermodal Logistics & Customs Clearance Batam FTZ<br>
-                        Ruko Nasa Sentosa Blok C Nomor 16 RT. 000  Belian, Batam Kota, Kepulauan Riau<br>
-                        Telp: 081364449039 &bull; Email: sales@dinamiktransindo.com 
+                <td style="vertical-align: middle; text-align: center; padding: 0 6px;">
+                    <div class="company-name" style="font-size: 14pt; font-weight: 900; letter-spacing: 0.5px; color: #0f172a; line-height: 1.2; white-space: nowrap;">PT. DINAMIK TRANSINDO SOLUSI</div>
+                    <div class="company-sub" style="font-size: 7.8pt; color: #334155; margin-top: 5px; line-height: 1.45; text-align: left">
+                        Freight Forwarding, Intermodal Logistics &amp; Customs Clearance Batam FTZ<br>
+                        Ruko Nasa Sentosa Blok C No. 16, Belian, Batam Kota, Kota Batam, Kepulauan Riau 29432<br>
+                        Telepon: 0813-6444-9039 &bull; Email: sales@dinamiktransindo.com
                     </div>
                 </td>
-                <td style="width: 220px; text-align: right; vertical-align: top; font-size: 8.5pt;">
+                <td style="width: 165px; text-align: right; vertical-align: middle; font-size: 8pt;">
                     <div><strong>No. Dokumen:</strong></div>
-                    <div style="font-family: monospace; font-weight: bold; font-size: 9pt;">{{ $docNo }}</div>
+                    <div style="font-family: monospace; font-weight: bold; font-size: 7.5pt; white-space: nowrap;">{{ $docNo }}</div>
                     <div style="color: #555; margin-top: 3px;">Tgl: {{ date('d F Y', strtotime($shipment->created_at)) }}</div>
                 </td>
             </tr>
@@ -268,6 +357,15 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
                     <div><strong>Total Muatan:</strong> {{ $shipment->total_pcs }} Koli / {{ number_format($shipment->total_berat, 2) }} Kg</div>
                     @if($shipment->no_kontainer)
                         <div><strong>No. Kontainer:</strong> {{ $shipment->no_kontainer }}</div>
+                    @endif
+                    @if($shipment->no_sppb)
+                        <div><strong>No. SPPB Bea Cukai:</strong> {{ $shipment->no_sppb }}</div>
+                    @endif
+                    @if($shipment->no_sipdec)
+                        <div><strong>No. SIPDEC (DG):</strong> {{ $shipment->no_sipdec }}</div>
+                    @endif
+                    @if($shipment->no_surat_dishub)
+                        <div><strong>No. Surat Dishub:</strong> {{ $shipment->no_surat_dishub }}</div>
                     @endif
                 </td>
             </tr>
@@ -362,7 +460,28 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
             </tr>
         </table>
 
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 7.5pt; color: #555; border-top: 1px solid #ccc; padding-top: 6px; margin-top: 16px;">
+            <div>
+                Waktu Cetak: <span id="currentPrintTime">{{ now()->setTimezone('Asia/Jakarta')->translatedFormat('d/m/Y, H:i') }} WIB</span>
+            </div>
+            <div>
+                Sistem Manajemen Logistik Terpadu &bull; PT Dinamik Transindo Solusi
+            </div>
+        </div>
+
+        </div> <!-- /doc-content -->
     </div>
+
+    <script>
+        window.addEventListener('beforeprint', () => {
+            const timeEl = document.getElementById('currentPrintTime');
+            if (timeEl) {
+                const now = new Date();
+                const pad = (n) => String(n).padStart(2, '0');
+                timeEl.textContent = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
+            }
+        });
+    </script>
 
 </body>
 </html>

@@ -28,6 +28,7 @@ class DocumentPrintController extends Controller
 
     /**
      * Cetak Commercial Invoice (mendukung pratinjau arsip revisi ?rev={id}).
+     * Memeriksa alur approval berjenjang (CS -> Admin -> Manager) sebelum penerbitan resmi.
      */
     public function printInvoice(Request $request, int $id): View
     {
@@ -37,7 +38,16 @@ class DocumentPrintController extends Controller
             ['items', 'payment', 'creator', 'changeRequests']
         );
 
-        return view('print.invoice.invoice', compact('shipment', 'revisionInfo'));
+        $isApproved = ($shipment->invoice_status ?? 'approved') === 'approved';
+        $user = auth()->user();
+        $isStaffApprover = $user && in_array($user->role, ['admin', 'manager']);
+
+        // Jika invoice belum approved dan pengakses bukan staf verifikator/approver:
+        if (!$isApproved && !$isStaffApprover) {
+            return view('print.invoice.pending-approval', compact('shipment'));
+        }
+
+        return view('print.invoice.invoice', compact('shipment', 'revisionInfo', 'isApproved', 'isStaffApprover'));
     }
 
     /**

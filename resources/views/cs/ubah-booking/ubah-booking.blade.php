@@ -163,14 +163,26 @@
             </div>
 
             <!-- DOKUMEN REFERENSI PELANGGAN B2B -->
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nomor PO Pelanggan (Purchase Order)</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nomor PO Pelanggan</label>
                     <input type="text" name="no_po_pelanggan" value="{{ old('no_po_pelanggan', $shipment->no_po_pelanggan) }}" placeholder="Contoh: P00005-BTM" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Invoice / Packing List Klien</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Invoice Klien</label>
                     <input type="text" name="no_invoice_pelanggan" value="{{ old('no_invoice_pelanggan', $shipment->no_invoice_pelanggan) }}" placeholder="Contoh: IC/2026/00002" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">No. SIPDEC (DG)</label>
+                    <input type="text" name="no_sipdec" value="{{ old('no_sipdec', $shipment->no_sipdec) }}" placeholder="Contoh: SIPDEC/DTS/2026/044" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">No. Surat Dishub</label>
+                    <input type="text" name="no_surat_dishub" value="{{ old('no_surat_dishub', $shipment->no_surat_dishub) }}" placeholder="Contoh: 551.2/DISHUB/III/2026" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">No. SPPB (Bea Cukai)</label>
+                    <input type="text" name="no_sppb" value="{{ old('no_sppb', $shipment->no_sppb) }}" placeholder="Contoh: SPPB-00123/KPU.02/2026" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
                 </div>
             </div>
         </div>

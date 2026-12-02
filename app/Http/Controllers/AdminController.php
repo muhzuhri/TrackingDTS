@@ -56,12 +56,16 @@ class AdminController extends Controller
     public function updateStatus(Request $request, int $id): RedirectResponse
     {
         $validated = $request->validate([
-            'status'           => 'required|string',
-            'status_bea_cukai' => 'nullable|string',
-            'lokasi'           => 'required|string',
-            'keterangan'       => 'nullable|string',
-            'pod_penerima'     => 'nullable|string',
-            'pod_foto'         => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            'status'            => 'required|string',
+            'status_bea_cukai'  => 'nullable|string',
+            'no_sipdec'         => 'nullable|string|max:255',
+            'no_ijin_dishub'    => 'nullable|string|max:255',
+            'no_sppb'           => 'nullable|string|max:255',
+            'status_pembayaran' => 'nullable|in:Paid,Unpaid,Partial',
+            'lokasi'            => 'required|string',
+            'keterangan'        => 'nullable|string',
+            'pod_penerima'      => 'nullable|string',
+            'pod_foto'          => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
         ]);
 
         $shipment = $this->shipmentService->updateOperationalStatus($id, $validated, $request->file('pod_foto'));
@@ -390,74 +394,6 @@ class AdminController extends Controller
         ]);
 
         return redirect()->back()->with('success', "Penerbitan Invoice untuk Resi {$shipment->no_resi} ditolak dengan catatan revisi.");
-    }
-
-    /**
-     * Menu: Persetujuan Pendaftaran Akun Pelanggan (Customer Approvals).
-     */
-    public function customerApprovals(Request $request): View
-    {
-        $status = $request->input('status', 'all');
-        $search = $request->input('search');
-
-        $query = \App\Models\User::whereIn('role', ['customer', 'pelanggan']);
-
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('username', 'like', "%{$search}%");
-            });
-        }
-
-        if ($status && $status !== 'all') {
-            $query->where('status', $status);
-        }
-
-        $customers = $query->orderBy('created_at', 'desc')->paginate(15);
-
-        $pendingCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'pending')->count();
-        $approvedCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'approved')->count();
-        $rejectedCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'rejected')->count();
-        $totalCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->count();
-
-        return view('admin.customer-approvals.customer-approvals', compact(
-            'customers',
-            'pendingCount',
-            'approvedCount',
-            'rejectedCount',
-            'totalCount',
-            'status',
-            'search'
-        ));
-    }
-
-    /**
-     * Setujui pendaftaran akun Pelanggan.
-     */
-    public function approveCustomer(int $id): RedirectResponse
-    {
-        $user = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->findOrFail($id);
-        $user->update([
-            'status' => 'approved',
-            'is_active' => true,
-        ]);
-
-        return redirect()->back()->with('success', "Akun pelanggan {$user->name} ({$user->email}) berhasil disetujui! Pelanggan kini dapat login dan membuat pesanan.");
-    }
-
-    /**
-     * Tolak pendaftaran akun Pelanggan.
-     */
-    public function rejectCustomer(int $id): RedirectResponse
-    {
-        $user = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->findOrFail($id);
-        $user->update([
-            'status' => 'rejected',
-            'is_active' => false,
-        ]);
-
-        return redirect()->back()->with('success', "Pendaftaran akun pelanggan {$user->name} ({$user->email}) telah ditolak.");
     }
 
     /**

@@ -206,7 +206,11 @@
                                 </div>
                                 <div class="flex items-center gap-1.5" x-show="activeShipment">
                                     <a :href="activeShipment ? ('/print/resi/' + activeShipment.id) : '#'" target="_blank" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[10px]">Resi Terbaru</a>
-                                    <a :href="activeShipment ? ('/print/invoice/' + activeShipment.id) : '#'" target="_blank" class="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[10px]">Invoice Terbaru</a>
+                                    <a :href="activeShipment ? ('/print/invoice/' + activeShipment.id) : '#'" target="_blank"
+                                       class="px-2 py-1 rounded font-semibold text-[10px]"
+                                       :class="activeShipment && activeShipment.invoice_status === 'approved' ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'"
+                                       x-text="activeShipment && activeShipment.invoice_status === 'approved' ? 'Invoice Terbaru' : 'Invoice (Pending)'">
+                                    </a>
                                     <a :href="activeShipment ? ('/print/customs/' + activeShipment.id) : '#'" target="_blank" class="px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[10px]">Pajak Terbaru</a>
                                 </div>
                             </div>
@@ -263,7 +267,12 @@
             <div class="flex items-center justify-between pt-3 border-t border-slate-200">
                 <div class="flex items-center gap-2" x-show="activeShipment">
                     <a :href="activeShipment ? ('/print/resi/' + activeShipment.id) : '#'" target="_blank" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">Cetak Resi Terbaru</a>
-                    <a :href="activeShipment ? ('/print/invoice/' + activeShipment.id) : '#'" target="_blank" class="px-3 py-1.5 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg">Cetak Invoice Terbaru</a>
+                    <a :href="activeShipment ? ('/print/invoice/' + activeShipment.id) : '#'" target="_blank"
+                       class="px-3 py-1.5 text-xs font-semibold border rounded-lg transition-colors inline-flex items-center gap-1.5"
+                       :class="activeShipment && activeShipment.invoice_status === 'approved' ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-600" x-show="activeShipment && activeShipment.invoice_status !== 'approved'"></i>
+                        <span x-text="activeShipment && activeShipment.invoice_status === 'approved' ? 'Cetak Invoice Terbaru' : 'Invoice (Pending Persetujuan)'"></span>
+                    </a>
                     <a :href="activeShipment ? ('/print/customs/' + activeShipment.id) : '#'" target="_blank" class="px-3 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg">Cetak Pajak PPJK</a>
                 </div>
                 <button type="button" @click="detailModalOpen = false" class="px-5 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">
@@ -311,8 +320,10 @@
                             <i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-700"></i> Resi Terbaru (PDF)
                         </a>
                         <a :href="activeShipment ? ('/print/invoice/' + activeShipment.id) : '#'" target="_blank"
-                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-emerald-100 text-slate-800 border border-emerald-300 shadow-2xs">
-                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-700"></i> Invoice Terbaru (PDF)
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border shadow-2xs transition-colors"
+                           :class="activeShipment && activeShipment.invoice_status === 'approved' ? 'bg-white hover:bg-emerald-100 text-slate-800 border-emerald-300' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5" :class="activeShipment && activeShipment.invoice_status === 'approved' ? 'text-emerald-700' : 'text-amber-700'"></i>
+                            <span x-text="activeShipment && activeShipment.invoice_status === 'approved' ? 'Invoice Terbaru (PDF)' : 'Invoice (Pending Approval)'"></span>
                         </a>
                         <a :href="activeShipment ? ('/print/customs/' + activeShipment.id) : '#'" target="_blank"
                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-emerald-100 text-slate-800 border border-emerald-300 shadow-2xs">

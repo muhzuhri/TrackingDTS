@@ -41,7 +41,7 @@
         </div>
     @endif
 
-    <form action="{{ route('dashboard.customer.orders.store') }}" method="POST" class="space-y-6">
+    <form action="{{ route('dashboard.customer.orders.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
         @csrf
 
         <!-- SECTION 1: REFERENSI KESEPAKATAN (PENAWARAN & PO) -->
@@ -52,8 +52,8 @@
                         1
                     </div>
                     <div>
-                        <h2 class="text-sm font-bold text-slate-900">Referensi Kesepakatan (Penawaran & PO)</h2>
-                        <p class="text-[11px] text-slate-500">Nomor kesepakatan tarif resmi antara perusahaan Anda dan PT DTS Batam.</p>
+                        <h2 class="text-sm font-bold text-slate-900">Referensi Kesepakatan (Penawaran &amp; PO)</h2>
+                        <p class="text-[11px] text-slate-500">Nomor kesepakatan tarif resmi dan berkas dokumen pendukung antara perusahaan Anda dan PT DTS Batam.</p>
                     </div>
                 </div>
                 <span class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-blue-50 text-blue-700 border border-blue-200">
@@ -61,37 +61,67 @@
                 </span>
             </div>
 
-            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
-                <!-- Nomor Penawaran -->
-                <div>
-                    <label for="nomor_penawaran" class="block text-xs font-bold text-slate-700 mb-1.5">
-                        Nomor Surat Penawaran DTS <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                            <i data-lucide="file-badge" class="w-4 h-4"></i>
-                        </span>
-                        <input type="text" id="nomor_penawaran" name="nomor_penawaran" value="{{ old('nomor_penawaran') }}" required
-                               placeholder="Contoh: SPH-DTS/2026/XI/089"
-                               class="w-full pl-9 pr-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent">
+            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Nomor & Berkas Penawaran -->
+                <div class="space-y-3.5 p-4 rounded-xl bg-slate-50/80 border border-slate-200">
+                    <div>
+                        <label for="nomor_penawaran" class="block text-xs font-bold text-slate-800 mb-1.5">
+                            Nomor Surat Penawaran DTS <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="file-badge" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="nomor_penawaran" name="nomor_penawaran" value="{{ old('nomor_penawaran') }}" required
+                                   placeholder="Contoh: SPH-DTS/2026/XI/089"
+                                   class="w-full pl-9 pr-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent">
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1">Nomor surat penawaran harga resmi yang dikirimkan tim DTS via email.</p>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1">Nomor surat penawaran harga resmi yang dikirimkan tim DTS via email.</p>
+
+                    <div class="pt-3 border-t border-slate-200">
+                        <label for="file_penawaran" class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                            <span class="flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-600"></i>
+                                Upload Dokumen Penawaran DTS
+                            </span>
+                            <span class="text-[10px] font-normal text-slate-400">PDF, JPG, PNG (Maks 10MB)</span>
+                        </label>
+                        <input type="file" id="file_penawaran" name="file_penawaran" accept=".pdf,.jpg,.jpeg,.png"
+                               class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-300 rounded-lg bg-white p-1">
+                        <p class="text-[10px] text-slate-400 mt-1">Lampirkan berkas scan surat penawaran harga DTS jika tersedia.</p>
+                    </div>
                 </div>
 
-                <!-- Nomor PO -->
-                <div>
-                    <label for="nomor_po" class="block text-xs font-bold text-slate-700 mb-1.5">
-                        Nomor Purchase Order (PO) Perusahaan <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-                        </span>
-                        <input type="text" id="nomor_po" name="nomor_po" value="{{ old('nomor_po') }}" required
-                               placeholder="Contoh: PO-MM-2026-0045"
-                               class="w-full pl-9 pr-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent">
+                <!-- Nomor & Berkas PO -->
+                <div class="space-y-3.5 p-4 rounded-xl bg-slate-50/80 border border-slate-200">
+                    <div>
+                        <label for="nomor_po" class="block text-xs font-bold text-slate-800 mb-1.5">
+                            Nomor Purchase Order (PO) Perusahaan <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="nomor_po" name="nomor_po" value="{{ old('nomor_po') }}" required
+                                   placeholder="Contoh: PO-MM-2026-0045"
+                                   class="w-full pl-9 pr-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent">
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1">Nomor PO internal perusahaan Anda untuk pengiriman ini.</p>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1">Nomor PO internal perusahaan Anda untuk pengiriman ini.</p>
+
+                    <div class="pt-3 border-t border-slate-200">
+                        <label for="file_po" class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                            <span class="flex items-center gap-1.5">
+                                <i data-lucide="paperclip" class="w-3.5 h-3.5 text-blue-600"></i>
+                                Upload Dokumen Purchase Order (PO)
+                            </span>
+                            <span class="text-[10px] font-normal text-slate-400">PDF, JPG, PNG (Maks 10MB)</span>
+                        </label>
+                        <input type="file" id="file_po" name="file_po" accept=".pdf,.jpg,.jpeg,.png"
+                               class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-300 rounded-lg bg-white p-1">
+                        <p class="text-[10px] text-slate-400 mt-1">Lampirkan berkas PO resmi perusahaan Anda jika tersedia.</p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -224,44 +254,29 @@
                     </div>
                 </div>
 
-                <!-- Dropdown Wilayah Bertingkat Tujuan -->
+                <!-- Wilayah Penerima Berdasarkan Maps (Bebas Input Text seperti CS) -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Provinsi Tujuan *</label>
-                        <select x-model="destProv" @change="onProvChange()" required
-                                class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
-                            <option value="">-- Pilih Provinsi --</option>
-                            @foreach($provincesList as $prov)
-                                <option value="{{ $prov }}">{{ $prov }}</option>
-                            @endforeach
-                        </select>
-                        <input type="hidden" name="penerima_provinsi" :value="destProv">
+                        <input type="text" name="penerima_provinsi" x-model="destProv" list="customerProvinces" required
+                               placeholder="Contoh: DKI JAKARTA"
+                               class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-blue-600">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Kota / Kabupaten *</label>
-                        <select x-model="destCity" @change="onCityChange()" required
-                                class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
-                            <option value="">-- Pilih Kota/Kab --</option>
-                            <template x-for="c in cityOptions" :key="c">
-                                <option :value="c" x-text="c" :selected="c === destCity"></option>
-                            </template>
-                        </select>
-                        <input type="hidden" name="penerima_kota" :value="destCity">
+                        <input type="text" name="penerima_kota" x-model="destCity" required
+                               placeholder="Contoh: KOTA JAKARTA UTARA"
+                               class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-blue-600">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Kecamatan Tujuan *</label>
-                        <select x-model="destKec" required
-                                class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
-                            <option value="">-- Pilih Kecamatan --</option>
-                            <template x-for="k in kecOptions" :key="k">
-                                <option :value="k" x-text="k" :selected="k === destKec"></option>
-                            </template>
-                        </select>
-                        <input type="hidden" name="penerima_kecamatan" :value="destKec">
+                        <input type="text" name="penerima_kecamatan" x-model="destKec" required
+                               placeholder="Contoh: Tanjung Priok"
+                               class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
                     </div>
 
                     <div>
@@ -274,10 +289,17 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Kode Pos (Opsional)</label>
                         <input type="text" name="penerima_kode_pos" x-model="destPostal"
-                               placeholder="Contoh: 17530"
+                               placeholder="Contoh: 14350"
                                class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
                     </div>
                 </div>
+
+                <!-- Datalist Saran Provinsi -->
+                <datalist id="customerProvinces">
+                    @foreach($provincesList as $prov)
+                        <option value="{{ $prov }}"></option>
+                    @endforeach
+                </datalist>
 
                 <!-- Catatan Tambahan -->
                 <div class="pt-2 border-t border-slate-100">
@@ -340,7 +362,6 @@ function customerOrderForm() {
         init() {
             this.$nextTick(() => {
                 this.initMap();
-                this.loadCities();
             });
         },
 
@@ -458,83 +479,21 @@ function customerOrderForm() {
                 this.destKel = address.village || address.neighbourhood;
             }
 
-            // Normalisasi provinsi
+            // Normalisasi provinsi: langsung ambil dari OSM
             if (address.state) {
-                const stateUpper = address.state.toUpperCase();
-                const provOptions = @json($provincesList);
-                const matched = provOptions.find(p => stateUpper.includes(p) || p.includes(stateUpper));
-                if (matched) {
-                    this.destProv = matched;
-                    this.loadCities();
-                }
+                this.destProv = address.state.toUpperCase().replace(/^PROVINSI\s+/i, '').trim();
             }
 
+            // Normalisasi kota/kabupaten: langsung ambil dari OSM
             const rawCity = address.city || address.town || address.county || address.municipality || '';
             if (rawCity) {
-                setTimeout(() => {
-                    const matchedCity = this.cityOptions.find(c => c.toUpperCase().includes(rawCity.toUpperCase()));
-                    if (matchedCity) {
-                        this.destCity = matchedCity;
-                        this.loadKecamatan();
-                    } else {
-                        this.cityOptions.unshift(rawCity.toUpperCase());
-                        this.destCity = rawCity.toUpperCase();
-                    }
-                }, 100);
+                this.destCity = rawCity.toUpperCase().trim();
             }
 
-            const rawKec = address.city_district || address.suburb || '';
+            // Normalisasi kecamatan: langsung ambil dari OSM
+            const rawKec = address.city_district || address.suburb || address.district || '';
             if (rawKec) {
-                setTimeout(() => {
-                    if (!this.kecOptions.includes(rawKec)) {
-                        this.kecOptions.unshift(rawKec);
-                    }
-                    this.destKec = rawKec;
-                }, 200);
-            }
-        },
-
-        onProvChange() {
-            this.loadCities();
-        },
-
-        onCityChange() {
-            this.loadKecamatan();
-        },
-
-        loadCities() {
-            // Default sample cities jika wilayah API lokal tidak ada
-            if (this.destProv === 'DKI JAKARTA') {
-                this.cityOptions = ['KOTA JAKARTA PUSAT', 'KOTA JAKARTA UTARA', 'KOTA JAKARTA BARAT', 'KOTA JAKARTA SELATAN', 'KOTA JAKARTA TIMUR', 'KABUPATEN KEPULAUAN SERIBU'];
-            } else if (this.destProv === 'JAWA BARAT') {
-                this.cityOptions = ['KABUPATEN BEKASI', 'KOTA BEKASI', 'KABUPATEN BOGOR', 'KOTA BOGOR', 'KOTA BANDUNG', 'KABUPATEN KARAWANG'];
-            } else if (this.destProv === 'KEPULAUAN RIAU') {
-                this.cityOptions = ['KOTA BATAM', 'KOTA TANJUNGPINANG', 'KABUPATEN BINTAN', 'KABUPATEN KARIMUN'];
-            } else if (this.destProv === 'JAWA TIMUR') {
-                this.cityOptions = ['KOTA SURABAYA', 'KABUPATEN SIDOARJO', 'KABUPATEN GRESIK', 'KOTA MALANG'];
-            } else {
-                this.cityOptions = ['KOTA PUSAT', 'KABUPATEN WILAYAH'];
-            }
-
-            if (!this.cityOptions.includes(this.destCity)) {
-                this.destCity = this.cityOptions[0] || '';
-            }
-            this.loadKecamatan();
-        },
-
-        loadKecamatan() {
-            if (this.destCity === 'KOTA BATAM') {
-                this.kecOptions = ['Batu Ampar', 'Sekupang', 'Nongsa', 'Batam Kota', 'Lubuk Baja', 'Batu Aji', 'Sagulung'];
-            } else if (this.destCity === 'KABUPATEN BEKASI') {
-                this.kecOptions = ['Cikarang Pusat', 'Cikarang Selatan', 'Cikarang Barat', 'Cikarang Utara', 'Tambun Selatan'];
-            } else if (this.destCity === 'KOTA JAKARTA UTARA') {
-                this.kecOptions = ['Tanjung Priok', 'Penjaringan', 'Pademangan', 'Koja', 'Kelapa Gading'];
-            } else {
-                this.kecOptions = ['Kecamatan 1', 'Kecamatan 2', 'Kecamatan 3'];
-            }
-
-            if (!this.kecOptions.includes(this.destKec)) {
-                this.destKec = this.kecOptions[0] || '';
+                this.destKec = rawKec.trim();
             }
         }
     };

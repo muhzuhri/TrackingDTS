@@ -2,6 +2,7 @@ import { INDONESIA_CITIES, INDONESIA_DISTRICTS, getDistrictsFor } from './wilaya
 import { readJsonScript, refreshIcons } from '../../utils/dom.js';
 import {
     createPinIcon,
+    createTransitPinIcon,
     searchLocationNominatim,
     reverseGeocodeNominatim,
     matchProvince,
@@ -15,6 +16,7 @@ import {
  */
 export function bookingApp() {
     const config = readJsonScript('cs-input-booking-config', {});
+    const prefill = config.prefillReceiver || {};
 
     return {
         isVendor: false,
@@ -30,48 +32,73 @@ export function bookingApp() {
         portOfDischarge: 'Pelabuhan Tanjung Priok',
         namaKapal: '',
 
-        // Alamat & Bidang Teks Pengirim & Penerima
+        // Multimodal / Multi-Leg Routing (Titik Transit & Live Preview Map)
+        transitPoints: [],
+        finalLegModa: 'darat',
+        finalLegArmada: '',
+        previewMapInstance: null,
+        previewMarkers: [],
+        previewPolylines: [],
+        previewDebounceTimer: null,
+
+        // Alamat & Bidang Teks Pengirim, Penerima & Vendor
         senderAlamat: '',
         senderKelurahan: '',
         senderKodepos: '29433',
 
-        receiverAlamat: '',
-        receiverKelurahan: '',
-        receiverKodepos: '14350',
+        receiverAlamat: prefill.alamat || '',
+        receiverKelurahan: prefill.kelurahan || '',
+        receiverKodepos: prefill.kode_pos || '14350',
+
+        vendorAlamat: '',
+        vendorKelurahan: '',
+        vendorKodepos: '29433',
 
         // Koordinat Pinpoint Peta (Leaflet + Nominatim)
         originLat: '1.1611000',
         originLng: '104.0044000',
-        destLat: '-6.1025000',
-        destLng: '106.8833000',
+        destLat: prefill.lat || '-6.1025000',
+        destLng: prefill.lng || '106.8833000',
+        vendorLat: '',
+        vendorLng: '',
 
         // Kontrol Tampilan Peta
         showSenderMap: true,
         showReceiverMap: true,
+        showVendorMap: false,
 
         // Status Feedback Reverse Geocoding
         senderMapStatus: '',
         receiverMapStatus: '',
+        vendorMapStatus: '',
         isReverseGeocodingSender: false,
         isReverseGeocodingReceiver: false,
+        isReverseGeocodingVendor: false,
 
         // Autocomplete Pencarian Alamat Nominatim OSM
         senderSearchQuery: '',
         receiverSearchQuery: '',
+        vendorSearchQuery: '',
         senderSearchResults: [],
         receiverSearchResults: [],
+        vendorSearchResults: [],
         isSearchingSender: false,
         isSearchingReceiver: false,
+        isSearchingVendor: false,
         showSenderSearchDropdown: false,
         showReceiverSearchDropdown: false,
+        showVendorSearchDropdown: false,
         senderSearchDebounceTimer: null,
         receiverSearchDebounceTimer: null,
+        vendorSearchDebounceTimer: null,
 
         // Leaflet Map & Marker Instances
         senderMapInstance: null,
         senderMarkerInstance: null,
         receiverMapInstance: null,
         receiverMarkerInstance: null,
+        vendorMapInstance: null,
+        vendorMarkerInstance: null,
 
         get isFcl() {
             return this.modaLayanan === 'Laut FCL (Full Container)';
@@ -215,6 +242,292 @@ export function bookingApp() {
             }
         },
 
+        addTransitPoint() {
+            this.transitPoints.push({
+                location_name: '',
+                moda: 'laut',
+                armada_name: '',
+                lat: '',
+                lng: '',
+                searchResults: [],
+                showDropdown: false,
+                isSearching: false,
+                debounceTimer: null,
+            });
+            refreshIcons(this);
+            this.schedulePreviewMapUpdate();
+        },
+
+        removeTransitPoint(index) {
+            this.transitPoints.splice(index, 1);
+            this.schedulePreviewMapUpdate();
+        },
+
+        onTransitSearchInput(index) {
+            const tp = this.transitPoints[index];
+            if (!tp) return;
+            if (tp.debounceTimer) clearTimeout(tp.debounceTimer);
+
+            const query = String(tp.location_name || '').trim();
+            if (query.length < 3) {
+                tp.searchResults = [];
+                tp.showDropdown = false;
+                return;
+            }
+
+            tp.debounceTimer = setTimeout(async () => {
+                tp.isSearching = true;
+                const results = await searchLocationNominatim(query);
+                tp.searchResults = results;
+                tp.isSearching = false;
+                tp.showDropdown = results.length > 0;
+            }, 400); // Debounce 400ms
+        },
+
+        selectTransitSearchResult(index, item) {
+            const tp = this.transitPoints[index];
+            if (!tp) return;
+
+            const parts = item.display_name.split(',').map((s) => s.trim());
+            tp.location_name = parts.slice(0, 3).join(', ');
+            tp.lat = Number(item.lat).toFixed(7);
+            tp.lng = Number(item.lon).toFixed(7);
+            tp.showDropdown = false;
+            tp.searchResults = [];
+
+            // Deteksi otomatis saran moda berdasarkan nama lokasi
+            const lowerName = item.display_name.toLowerCase();
+            if (lowerName.includes('pelabuhan') || lowerName.includes('port') || lowerName.includes('dermaga') || lowerName.includes('harbour') || lowerName.includes('tanjung')) {
+                tp.moda = 'laut';
+            } else if (lowerName.includes('bandara') || lowerName.includes('airport') || lowerName.includes('udara') || lowerName.includes('aerodrome')) {
+                tp.moda = 'udara';
+            }
+
+            this.schedulePreviewMapUpdate();
+        },
+
+        get transitPointsJson() {
+            return JSON.stringify(
+                this.transitPoints.map((tp) => ({
+                    location_name: tp.location_name,
+                    moda: tp.moda,
+                    armada_name: tp.armada_name,
+                    lat: tp.lat,
+                    lng: tp.lng,
+                }))
+            );
+        },
+
+        initPreviewMap() {
+            if (typeof window.L === 'undefined') return;
+            const el = document.getElementById('multimodalPreviewMap');
+            if (!el) return;
+            if (this.previewMapInstance) {
+                this.previewMapInstance.invalidateSize();
+                return;
+            }
+
+            const initialOrigin = [parseFloat(this.originLat) || 1.1611, parseFloat(this.originLng) || 104.0044];
+            const map = window.L.map(el, {
+                scrollWheelZoom: false,
+            }).setView(initialOrigin, 5);
+
+            window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap',
+            }).addTo(map);
+
+            this.previewMapInstance = map;
+            this.$nextTick(() => {
+                map.invalidateSize();
+                this.renderMultimodalPreview();
+            });
+        },
+
+        refreshPreviewMap() {
+            if (this.previewMapInstance) {
+                this.previewMapInstance.invalidateSize();
+            }
+            this.renderMultimodalPreview();
+            refreshIcons(this);
+        },
+
+        schedulePreviewMapUpdate() {
+            if (this.previewDebounceTimer) clearTimeout(this.previewDebounceTimer);
+            this.previewDebounceTimer = setTimeout(() => {
+                this.renderMultimodalPreview();
+            }, 350);
+        },
+
+        async renderMultimodalPreview() {
+            if (!this.previewMapInstance) {
+                this.initPreviewMap();
+                if (!this.previewMapInstance) return;
+            }
+
+            const map = this.previewMapInstance;
+            map.invalidateSize();
+
+            this.previewMarkers.forEach((m) => map.removeLayer(m));
+            this.previewMarkers = [];
+            this.previewPolylines.forEach((p) => map.removeLayer(p));
+            this.previewPolylines = [];
+
+            const L = window.L;
+            const allBounds = L.latLngBounds([]);
+
+            const originCoord = [parseFloat(this.originLat) || 1.1611, parseFloat(this.originLng) || 104.0044];
+            const destCoord = [parseFloat(this.destLat) || -6.1025, parseFloat(this.destLng) || 106.8833];
+
+            allBounds.extend(originCoord);
+            allBounds.extend(destCoord);
+
+            // Marker Pin A (Pengirim)
+            const markerA = L.marker(originCoord, {
+                icon: createPinIcon('sender'),
+                draggable: false,
+            }).addTo(map).bindPopup(`<b>Titik Pengirim (A):</b><br>${this.senderAlamat || 'Lokasi Asal'}`);
+            this.previewMarkers.push(markerA);
+
+            // Marker Pin B (Penerima)
+            const markerB = L.marker(destCoord, {
+                icon: createPinIcon('receiver'),
+                draggable: false,
+            }).addTo(map).bindPopup(`<b>Titik Penerima (B):</b><br>${this.receiverAlamat || 'Lokasi Tujuan'}`);
+            this.previewMarkers.push(markerB);
+
+            const validTransits = this.transitPoints
+                .map((tp, idx) => ({ tp, idx }))
+                .filter(({ tp }) => tp.lat && tp.lng && !isNaN(parseFloat(tp.lat)) && !isNaN(parseFloat(tp.lng)));
+
+            const drawSegment = (from, to, rawModa, label) => {
+                const m = String(rawModa || 'darat').toLowerCase();
+                const isDarat = m.includes('darat') || m.includes('truck') || m.includes('truk') || m.includes('land');
+                const isLaut = m.includes('laut') || m.includes('sea') || m.includes('fcl') || m.includes('lcl') || m.includes('kapal');
+                const isUdara = m.includes('udara') || m.includes('air') || m.includes('pesawat');
+
+                const coords = [from, to];
+                let strokeColor = '#D97706';
+                let dashArray = null;
+                let vehicleEmoji = '🚚';
+                let vehicleName = 'Darat (Truk)';
+                let vehicleBg = '#D97706';
+                let modaShort = 'Truk';
+
+                if (isLaut) {
+                    strokeColor = '#2563EB'; // Biru laut
+                    dashArray = '8, 8';
+                    vehicleEmoji = '🚢';
+                    vehicleName = 'Laut (Kapal)';
+                    vehicleBg = '#2563EB';
+                    modaShort = 'Kapal';
+                } else if (isUdara) {
+                    strokeColor = '#7C3AED'; // Ungu udara
+                    dashArray = '6, 6';
+                    vehicleEmoji = '✈️';
+                    vehicleName = 'Udara (Pesawat)';
+                    vehicleBg = '#7C3AED';
+                    modaShort = 'Pesawat';
+                }
+
+                // 1. Gambar Garis Rute Segmen
+                const polyline = L.polyline(coords, {
+                    color: strokeColor,
+                    weight: 4,
+                    dashArray: dashArray,
+                    opacity: 0.9,
+                }).addTo(map).bindPopup(`<b>${label}</b><br>Moda Transportasi: <b>${vehicleName}</b>`);
+                this.previewPolylines.push(polyline);
+
+                // 2. Tampilkan Ikon Armada (Truk / Kapal / Pesawat) di tengah segmen garis
+                const midCoord = [
+                    (from[0] + to[0]) / 2,
+                    (from[1] + to[1]) / 2,
+                ];
+
+                const vehicleIcon = L.divIcon({
+                    className: 'custom-segment-vehicle-marker',
+                    html: `
+                        <div style="display: flex; flex-direction: column; align-items: center;">
+                            <div style="
+                                background-color: ${vehicleBg};
+                                width: 34px;
+                                height: 34px;
+                                border-radius: 50%;
+                                border: 2.5px solid #ffffff;
+                                box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                font-size: 17px;
+                                cursor: pointer;
+                            ">
+                                ${vehicleEmoji}
+                            </div>
+                            <div style="
+                                background: rgba(15, 23, 42, 0.9);
+                                color: #ffffff;
+                                font-size: 10px;
+                                font-weight: 700;
+                                padding: 2px 7px;
+                                border-radius: 9999px;
+                                white-space: nowrap;
+                                margin-top: 3px;
+                                text-align: center;
+                                box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+                                pointer-events: none;
+                                border: 1px solid rgba(255,255,255,0.25);
+                            ">
+                                ${vehicleEmoji} ${modaShort}
+                            </div>
+                        </div>
+                    `,
+                    iconSize: [40, 56],
+                    iconAnchor: [20, 17],
+                });
+
+                const vehicleMarker = L.marker(midCoord, {
+                    icon: vehicleIcon,
+                    zIndexOffset: 600,
+                }).addTo(map).bindPopup(`<b>${label}</b><br>Moda Transportasi: <b>${vehicleName}</b>`);
+
+                this.previewMarkers.push(vehicleMarker);
+            };
+
+            if (validTransits.length === 0) {
+                await drawSegment(originCoord, destCoord, this.modaLayanan, 'Rute Langsung: Pengirim &rarr; Penerima');
+            } else {
+                let currentPoint = originCoord;
+                for (let i = 0; i < validTransits.length; i++) {
+                    const { tp, idx } = validTransits[i];
+                    const transitCoord = [parseFloat(tp.lat), parseFloat(tp.lng)];
+                    allBounds.extend(transitCoord);
+
+                    const transitMarker = L.marker(transitCoord, {
+                        icon: createTransitPinIcon(`T${idx + 1}`),
+                        draggable: true,
+                    }).addTo(map).bindPopup(`<b>Titik Transit ${idx + 1}:</b><br>${tp.location_name || 'Transit'}<br><small class="text-blue-600 font-semibold">(Geser pin untuk sesuaikan titik)</small>`);
+
+                    transitMarker.on('dragend', (e) => {
+                        const newPos = e.target.getLatLng();
+                        tp.lat = Number(newPos.lat).toFixed(7);
+                        tp.lng = Number(newPos.lng).toFixed(7);
+                        this.schedulePreviewMapUpdate();
+                    });
+                    this.previewMarkers.push(transitMarker);
+
+                    await drawSegment(currentPoint, transitCoord, tp.moda, `Segmen ${i + 1}: Menuju Transit ${idx + 1}`);
+                    currentPoint = transitCoord;
+                }
+
+                await drawSegment(currentPoint, destCoord, this.finalLegModa, `Segmen Akhir: Transit Terakhir &rarr; Penerima`);
+            }
+
+            if (allBounds.isValid()) {
+                map.fitBounds(allBounds, { padding: [35, 35], maxZoom: 9 });
+            }
+        },
+
         onModaChange() {
             if (this.modaLayanan === 'Laut FCL (Full Container)') {
                 this.withContainer = true;
@@ -245,6 +558,8 @@ export function bookingApp() {
         items: [
             {
                 deskripsi: '',
+                jenis_barang: 'Non Dangerous Goods',
+                dg_class: '',
                 qty: 1,
                 panjang: 0,
                 lebar: 0,
@@ -256,6 +571,8 @@ export function bookingApp() {
         addItem() {
             this.items.push({
                 deskripsi: '',
+                jenis_barang: 'Non Dangerous Goods',
+                dg_class: '',
                 qty: 1,
                 panjang: 0,
                 lebar: 0,
@@ -330,15 +647,15 @@ export function bookingApp() {
 
         // Wilayah Indonesia & dropdown berjenjang
         kotaAsal: 'BATAM',
-        kotaTujuan: 'JAKARTA',
+        kotaTujuan: prefill.kota || 'JAKARTA',
 
         senderProvName: 'KEPULAUAN RIAU',
         senderRegName: 'KOTA BATAM',
         senderKecName: 'Batu Ampar',
 
-        receiverProvName: 'DKI JAKARTA',
-        receiverRegName: 'KOTA JAKARTA UTARA',
-        receiverKecName: 'Tanjung Priok',
+        receiverProvName: prefill.provinsi || 'DKI JAKARTA',
+        receiverRegName: prefill.kota || 'KOTA JAKARTA UTARA',
+        receiverKecName: prefill.kecamatan || 'Tanjung Priok',
 
         vendorProvName: 'KEPULAUAN RIAU',
         vendorRegName: 'KOTA BATAM',
@@ -455,7 +772,7 @@ export function bookingApp() {
                         }
                     });
                 }
-            } else {
+            } else if (role === 'receiver') {
                 this.showReceiverMap = !this.showReceiverMap;
                 if (this.showReceiverMap) {
                     this.$nextTick(() => {
@@ -466,6 +783,17 @@ export function bookingApp() {
                         }
                     });
                 }
+            } else if (role === 'vendor') {
+                this.showVendorMap = !this.showVendorMap;
+                if (this.showVendorMap) {
+                    this.$nextTick(() => {
+                        if (this.vendorMapInstance) {
+                            this.vendorMapInstance.invalidateSize();
+                        } else {
+                            this.initSingleMap('vendor');
+                        }
+                    });
+                }
             }
             refreshIcons(this);
         },
@@ -473,7 +801,7 @@ export function bookingApp() {
         initSingleMap(role) {
             if (typeof window.L === 'undefined') return;
 
-            const mapContainerId = role === 'sender' ? 'senderMap' : 'receiverMap';
+            const mapContainerId = role === 'sender' ? 'senderMap' : (role === 'receiver' ? 'receiverMap' : 'vendorMap');
             const el = document.getElementById(mapContainerId);
             if (!el) return;
 
@@ -485,14 +813,18 @@ export function bookingApp() {
                 this.receiverMapInstance.invalidateSize();
                 return;
             }
+            if (role === 'vendor' && this.vendorMapInstance) {
+                this.vendorMapInstance.invalidateSize();
+                return;
+            }
 
             const initialLat = role === 'sender'
                 ? parseFloat(this.originLat) || 1.1611
-                : parseFloat(this.destLat) || -6.1025;
+                : (role === 'receiver' ? parseFloat(this.destLat) || -6.1025 : parseFloat(this.vendorLat) || 1.1301);
             const initialLng = role === 'sender'
                 ? parseFloat(this.originLng) || 104.0044
-                : parseFloat(this.destLng) || 106.8833;
-            const initialZoom = role === 'sender' ? 14 : 12;
+                : (role === 'receiver' ? parseFloat(this.destLng) || 106.8833 : parseFloat(this.vendorLng) || 104.0529);
+            const initialZoom = role === 'sender' ? 14 : (role === 'receiver' ? 12 : 13);
 
             const map = window.L.map(el, {
                 scrollWheelZoom: false,
@@ -523,9 +855,12 @@ export function bookingApp() {
             if (role === 'sender') {
                 this.senderMapInstance = map;
                 this.senderMarkerInstance = marker;
-            } else {
+            } else if (role === 'receiver') {
                 this.receiverMapInstance = map;
                 this.receiverMarkerInstance = marker;
+            } else if (role === 'vendor') {
+                this.vendorMapInstance = map;
+                this.vendorMarkerInstance = marker;
             }
 
             this.$nextTick(() => {
@@ -536,27 +871,34 @@ export function bookingApp() {
         initAllMaps() {
             this.initSingleMap('sender');
             this.initSingleMap('receiver');
+            if (this.isVendor && this.showVendorMap) {
+                this.initSingleMap('vendor');
+            }
         },
 
         onSearchInput(role) {
-            const timerProp = role === 'sender' ? 'senderSearchDebounceTimer' : 'receiverSearchDebounceTimer';
+            const timerProp = role === 'sender' ? 'senderSearchDebounceTimer' : (role === 'receiver' ? 'receiverSearchDebounceTimer' : 'vendorSearchDebounceTimer');
             if (this[timerProp]) clearTimeout(this[timerProp]);
 
-            const query = (role === 'sender' ? this.senderSearchQuery : this.receiverSearchQuery).trim();
+            const query = (role === 'sender' ? this.senderSearchQuery : (role === 'receiver' ? this.receiverSearchQuery : this.vendorSearchQuery)).trim();
             if (query.length < 3) {
                 if (role === 'sender') {
                     this.senderSearchResults = [];
                     this.showSenderSearchDropdown = false;
-                } else {
+                } else if (role === 'receiver') {
                     this.receiverSearchResults = [];
                     this.showReceiverSearchDropdown = false;
+                } else {
+                    this.vendorSearchResults = [];
+                    this.showVendorSearchDropdown = false;
                 }
                 return;
             }
 
             this[timerProp] = setTimeout(async () => {
                 if (role === 'sender') this.isSearchingSender = true;
-                else this.isSearchingReceiver = true;
+                else if (role === 'receiver') this.isSearchingReceiver = true;
+                else this.isSearchingVendor = true;
 
                 const results = await searchLocationNominatim(query);
 
@@ -564,10 +906,14 @@ export function bookingApp() {
                     this.senderSearchResults = results;
                     this.isSearchingSender = false;
                     this.showSenderSearchDropdown = true;
-                } else {
+                } else if (role === 'receiver') {
                     this.receiverSearchResults = results;
                     this.isSearchingReceiver = false;
                     this.showReceiverSearchDropdown = true;
+                } else {
+                    this.vendorSearchResults = results;
+                    this.isSearchingVendor = false;
+                    this.showVendorSearchDropdown = true;
                 }
             }, 500); // Debounce 500ms
         },
@@ -581,11 +927,16 @@ export function bookingApp() {
                 this.senderSearchQuery = item.display_name.split(',').slice(0, 2).map((s) => s.trim()).join(', ');
                 if (this.senderMarkerInstance) this.senderMarkerInstance.setLatLng([lat, lon]);
                 if (this.senderMapInstance) this.senderMapInstance.setView([lat, lon], 16);
-            } else {
+            } else if (role === 'receiver') {
                 this.showReceiverSearchDropdown = false;
                 this.receiverSearchQuery = item.display_name.split(',').slice(0, 2).map((s) => s.trim()).join(', ');
                 if (this.receiverMarkerInstance) this.receiverMarkerInstance.setLatLng([lat, lon]);
                 if (this.receiverMapInstance) this.receiverMapInstance.setView([lat, lon], 16);
+            } else {
+                this.showVendorSearchDropdown = false;
+                this.vendorSearchQuery = item.display_name.split(',').slice(0, 2).map((s) => s.trim()).join(', ');
+                if (this.vendorMarkerInstance) this.vendorMarkerInstance.setLatLng([lat, lon]);
+                if (this.vendorMapInstance) this.vendorMapInstance.setView([lat, lon], 16);
             }
 
             this.applyExtractedAddress(role, item, lat, lon);
@@ -599,16 +950,21 @@ export function bookingApp() {
                 this.originLat = latFixed;
                 this.originLng = lngFixed;
                 this.isReverseGeocodingSender = true;
-            } else {
+            } else if (role === 'receiver') {
                 this.destLat = latFixed;
                 this.destLng = lngFixed;
                 this.isReverseGeocodingReceiver = true;
+            } else {
+                this.vendorLat = latFixed;
+                this.vendorLng = lngFixed;
+                this.isReverseGeocodingVendor = true;
             }
 
             const reverseData = await reverseGeocodeNominatim(lat, lng);
 
             if (role === 'sender') this.isReverseGeocodingSender = false;
-            else this.isReverseGeocodingReceiver = false;
+            else if (role === 'receiver') this.isReverseGeocodingReceiver = false;
+            else this.isReverseGeocodingVendor = false;
 
             if (reverseData) {
                 this.applyExtractedAddress(role, reverseData, lat, lng);
@@ -618,67 +974,76 @@ export function bookingApp() {
         applyExtractedAddress(role, nominatimData, lat, lon) {
             const details = extractAddressDetails(nominatimData);
             const isSender = role === 'sender';
+            const isReceiver = role === 'receiver';
+            const isVendor = role === 'vendor';
 
             if (isSender) {
                 this.originLat = Number(lat).toFixed(7);
                 this.originLng = Number(lon).toFixed(7);
-            } else {
+            } else if (isReceiver) {
                 this.destLat = Number(lat).toFixed(7);
                 this.destLng = Number(lon).toFixed(7);
+            } else {
+                this.vendorLat = Number(lat).toFixed(7);
+                this.vendorLng = Number(lon).toFixed(7);
             }
 
             // 1. Alamat Lengkap: isi jika kosong atau perbarui
-            const alamatProp = isSender ? 'senderAlamat' : 'receiverAlamat';
+            const alamatProp = isSender ? 'senderAlamat' : (isReceiver ? 'receiverAlamat' : 'vendorAlamat');
             if (details.addressText) {
                 if (!this[alamatProp] || this[alamatProp].trim() === '') {
                     this[alamatProp] = details.addressText;
                 }
             }
 
-            // 2. Provinsi: cocokkan dengan config/wilayah.php
-            if (details.rawState) {
-                const matchedProv = matchProvince(details.rawState, this.provincesList);
-                if (matchedProv) {
-                    if (!isSender || !this.isBatamLocal) {
-                        this[isSender ? 'senderProvName' : 'receiverProvName'] = matchedProv;
-                        this.populateCities(role);
-                    }
+            // 2. Provinsi: langsung gunakan hasil Maps (Nominatim), format rapi
+            const rawState = (details.rawState || '').toUpperCase().replace(/^PROVINSI\s+/i, '').trim();
+            if (rawState) {
+                if (isSender && !this.isBatamLocal) {
+                    this.senderProvName = rawState;
+                } else if (isReceiver) {
+                    this.receiverProvName = rawState;
+                } else if (isVendor) {
+                    this.vendorProvName = rawState;
                 }
             }
 
-            // 3. Kota / Kabupaten: cocokkan dengan daftar kota pada provinsi
-            const provName = this[isSender ? 'senderProvName' : 'receiverProvName'];
-            const availableCities = this.indonesiaData[provName] || [];
-            if (details.rawCity) {
-                const matchedCity = matchCity(details.rawCity, availableCities);
-                if (matchedCity) {
-                    if (!isSender || !this.isBatamLocal) {
-                        this[isSender ? 'senderRegName' : 'receiverRegName'] = matchedCity;
-                        this.populateDistricts(role);
-                    }
+            // 3. Kota / Kabupaten: langsung gunakan hasil Maps (Nominatim), format rapi
+            let rawCity = (details.rawCity || '').toUpperCase().trim();
+            if (rawCity) {
+                if (isSender && !this.isBatamLocal) {
+                    this.senderRegName = rawCity;
+                    this.kotaAsal = rawCity;
+                } else if (isReceiver) {
+                    this.receiverRegName = rawCity;
+                    this.kotaTujuan = rawCity;
+                } else if (isVendor) {
+                    this.vendorRegName = rawCity;
                 }
             }
 
-            // 4. Kecamatan
-            const cityName = this[isSender ? 'senderRegName' : 'receiverRegName'];
-            const availableDistricts = this.getDistrictsFor(cityName);
-            if (details.rawDistrict) {
-                const matchedDistrict = matchDistrict(details.rawDistrict, availableDistricts);
-                if (matchedDistrict) {
-                    if (!isSender || !this.isBatamLocal) {
-                        this[isSender ? 'senderKecName' : 'receiverKecName'] = matchedDistrict;
-                    }
+            // 4. Kecamatan: langsung gunakan hasil Maps (Nominatim), format Title Case
+            const rawDistrict = (details.rawDistrict || '').trim();
+            if (rawDistrict) {
+                if (isSender && !this.isBatamLocal) {
+                    this.senderKecName = rawDistrict;
+                } else if (isReceiver) {
+                    this.receiverKecName = rawDistrict;
+                } else if (isVendor) {
+                    this.vendorKecName = rawDistrict;
                 }
             }
 
             // 5. Kelurahan
             if (details.rawVillage) {
-                this[isSender ? 'senderKelurahan' : 'receiverKelurahan'] = details.rawVillage;
+                const kelProp = isSender ? 'senderKelurahan' : (isReceiver ? 'receiverKelurahan' : 'vendorKelurahan');
+                this[kelProp] = details.rawVillage;
             }
 
             // 6. Kode Pos
             if (details.postcode) {
-                this[isSender ? 'senderKodepos' : 'receiverKodepos'] = details.postcode;
+                const posProp = isSender ? 'senderKodepos' : (isReceiver ? 'receiverKodepos' : 'vendorKodepos');
+                this[posProp] = details.postcode;
             }
 
             // Notifikasi / Flash Status Sinkronisasi
@@ -688,31 +1053,48 @@ export function bookingApp() {
             if (isSender) {
                 this.senderMapStatus = statusMsg;
                 setTimeout(() => { this.senderMapStatus = ''; }, 4500);
-            } else {
+            } else if (isReceiver) {
                 this.receiverMapStatus = statusMsg;
                 setTimeout(() => { this.receiverMapStatus = ''; }, 4500);
+            } else {
+                this.vendorMapStatus = statusMsg;
+                setTimeout(() => { this.vendorMapStatus = ''; }, 4500);
             }
         },
 
         init() {
             this.$nextTick(() => {
-                this.populateCities('sender');
-                this.populateCities('receiver');
-                if (this.isVendor) {
-                    this.populateCities('vendor');
-                }
                 this.initAllMaps();
+                this.initPreviewMap();
                 if (window.lucide) window.lucide.createIcons();
             });
 
             this.$watch('isVendor', (val) => {
                 if (val) {
                     this.$nextTick(() => {
-                        this.populateCities('vendor');
                         if (window.lucide) window.lucide.createIcons();
                     });
                 }
             });
+
+            // Sinkronisasi otomatis Kota Asal & Kota Tujuan dari Pengirim & Penerima (tetap bisa diedit manual)
+            this.$watch('senderRegName', (val) => {
+                if (val && !this.isBatamLocal) {
+                    this.kotaAsal = val.toUpperCase().trim();
+                }
+            });
+            this.$watch('receiverRegName', (val) => {
+                if (val) {
+                    this.kotaTujuan = val.toUpperCase().trim();
+                }
+            });
+
+            this.$watch('originLat', () => this.schedulePreviewMapUpdate());
+            this.$watch('originLng', () => this.schedulePreviewMapUpdate());
+            this.$watch('destLat', () => this.schedulePreviewMapUpdate());
+            this.$watch('destLng', () => this.schedulePreviewMapUpdate());
+            this.$watch('modaLayanan', () => this.schedulePreviewMapUpdate());
+            this.$watch('finalLegModa', () => this.schedulePreviewMapUpdate());
         },
     };
 }
