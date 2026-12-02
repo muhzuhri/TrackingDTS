@@ -19,8 +19,8 @@
     "APP_PACKAGES_CACHE": "/tmp/packages.php",
     "APP_CONFIG_CACHE": "/tmp/config.php",
     "APP_ROUTES_CACHE": "/tmp/routes.php",
-    "SESSION_DRIVER": "database",
-    "CACHE_STORE": "database",
+    "SESSION_DRIVER": "cookie",
+    "CACHE_STORE": "array",
     "MYSQL_ATTR_SSL_CA": "/etc/ssl/certs/ca-certificates.crt"
   }
 }

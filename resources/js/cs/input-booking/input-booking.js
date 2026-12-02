@@ -596,6 +596,62 @@ export function bookingApp() {
             return this.items.reduce((sum, it) => sum + (parseFloat(it.berat) || 0), 0);
         },
 
+        get hasAnyDg() {
+            return this.items.some(it => it.jenis_barang === 'Dangerous Goods');
+        },
+
+        get isLautLcl() {
+            return this.modaLayanan.includes('Laut LCL');
+        },
+
+        get isVolumetricMode() {
+            return !this.isFcl && !this.isLautLcl;
+        },
+
+        volumetricDivisor: 4000,
+        tarifDasarPerUnit: 0,
+
+        get totalVolumeCbm() {
+            return this.items.reduce((sum, it) => {
+                const p = parseFloat(it.panjang) || 0;
+                const l = parseFloat(it.lebar) || 0;
+                const t = parseFloat(it.tinggi) || 0;
+                const q = parseInt(it.qty, 10) || 0;
+                return sum + (((p * l * t) / 1000000) * q);
+            }, 0);
+        },
+
+        get totalVolumeWeight() {
+            if (this.isLautLcl) {
+                return this.totalVolumeCbm * 1000;
+            }
+            const div = parseInt(this.volumetricDivisor, 10) || 4000;
+            return this.items.reduce((sum, it) => {
+                const p = parseFloat(it.panjang) || 0;
+                const l = parseFloat(it.lebar) || 0;
+                const t = parseFloat(it.tinggi) || 0;
+                const q = parseInt(it.qty, 10) || 0;
+                return sum + (((p * l * t) / div) * q);
+            }, 0);
+        },
+
+        get chargeableWeight() {
+            return Math.max(this.totalVolumeWeight, this.totalBeratKargo);
+        },
+
+        get chargeableUnit() {
+            if (this.isLautLcl) {
+                return this.chargeableWeight / 1000;
+            }
+            return this.chargeableWeight;
+        },
+
+        recalculateUnitTariff() {
+            if (!this.isBatamFclAutoPriced && (parseFloat(this.tarifDasarPerUnit) || 0) > 0) {
+                this.tarifFreight = Math.round((parseFloat(this.tarifDasarPerUnit) || 0) * this.chargeableUnit);
+            }
+        },
+
         // Keuangan & pajak kepabeanan
         hargaBm: 0,
         persenBm: 5,

@@ -23,7 +23,7 @@
                     <th class="py-2.5 px-2.5 w-9 text-center">No</th>
                     <th class="py-2.5 px-3 min-w-[180px]">Deskripsi Barang *</th>
                     <th class="py-2.5 px-2.5 w-40">Jenis Barang *</th>
-                    <th class="py-2.5 px-2.5 w-48">Kelas Dangerous Goods</th>
+                    <th x-show="hasAnyDg" x-cloak class="py-2.5 px-2.5 w-48">Kelas Dangerous Goods</th>
                     <th class="py-2.5 px-2.5 w-24 text-center">Qty / Koli *</th>
                     {{-- Jika BUKAN Laut FCL: Tampilkan P, L, T, B --}}
                     <template x-if="!isFcl">
@@ -64,7 +64,7 @@
                         </td>
 
                         {{-- Kolom Tingkatan Kelas Dangerous Goods --}}
-                        <td class="py-2.5 px-2.5">
+                        <td x-show="hasAnyDg" x-cloak class="py-2.5 px-2.5">
                             <template x-if="item.jenis_barang === 'Dangerous Goods'">
                                 <div>
                                     <select :name="'items[' + idx + '][dg_class]'"
