@@ -28,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        RateLimiter::for('register', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
+
         RateLimiter::for('login', function (Request $request) {
             $username = Str::lower((string) $request->input('username', 'guest'));
 
