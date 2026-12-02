@@ -1,0 +1,1 @@
+function e(e,t={}){let n=document.getElementById(e);if(!n||!n.textContent)return t;try{return JSON.parse(n.textContent)}catch{return t}}function t(e){e&&typeof e.$nextTick==`function`?e.$nextTick(()=>{window.lucide&&window.lucide.createIcons()}):window.lucide&&window.lucide.createIcons()}export{t as n,e as t};
