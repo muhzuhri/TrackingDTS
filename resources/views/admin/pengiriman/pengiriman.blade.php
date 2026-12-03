@@ -365,19 +365,79 @@
                 @csrf
                 @method('PUT')
 
-                <!-- 8-Tahap Status Operasional -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Status Operasional (8 Tahap Standar)</label>
-                    <select name="status" x-model="status" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
-                        <option value="Booking">Tahap 1: Booking (Booking & Pemuatan Gudang)</option>
-                        <option value="Pick Up">Tahap 2: Pick Up (Pengambilan Kargo / Pick Up)</option>
-                        <option value="On Process">Tahap 3: On Process (Konsolidasi & Timbang Ukur)</option>
-                        <option value="Customs Clearance">Tahap 4: Customs Clearance (Pemeriksaan Pabean BC Batam)</option>
-                        <option value="In Transit">Tahap 5: In Transit (Pelayaran Laut / Penerbangan)</option>
-                        <option value="Berthing">Tahap 6: Berthing (Sandar Pelabuhan / Bongkar Muat)</option>
-                        <option value="Delivery">Tahap 7: Delivery (Pengiriman Last-Mile ke Alamat)</option>
-                        <option value="Delivered">Tahap 8: Delivered (Selesai Diterima / BAST)</option>
-                    </select>
+                <!-- Status Operasional (Dinamis sesuai Rute & Titik Transit / Legs) -->
+                <div x-data="{
+                        openStatus: false,
+                        selectedStepIdx: null,
+                        get statusOptions() {
+                            if (selectedShipment && Array.isArray(selectedShipment.legs) && selectedShipment.legs.length > 0) {
+                                const asalUtama = selectedShipment.kota_asal || 'Asal';
+                                const tujuanUtama = selectedShipment.kota_tujuan || 'Tujuan';
+                                const opts = [
+                                    { value: 'Booking', legId: null, legStatus: null, label: '1. Paket sedang di-booking / dikemas di ' + asalUtama },
+                                    { value: 'Pick Up', legId: null, legStatus: null, label: '2. Paket sedang di-pick up (menunggu diambil kurir) di ' + asalUtama }
+                                ];
+                                selectedShipment.legs.forEach((leg, idx, arr) => {
+                                    const asal = idx === 0 ? asalUtama : (leg.origin_name || asalUtama);
+                                    const tujuan = idx === arr.length - 1 ? tujuanUtama : (leg.destination_name || tujuanUtama);
+                                    opts.push({
+                                        value: 'In Transit',
+                                        legId: leg.id,
+                                        legStatus: 'in_transit',
+                                        label: (idx * 2 + 3) + '. Paket sedang dikirimkan dari ' + asal + ' ke ' + tujuan + (leg.moda ? ' (' + leg.moda + ')' : '')
+                                    });
+                                    opts.push({
+                                        value: idx === arr.length - 1 ? 'Delivered' : 'Berthing',
+                                        legId: leg.id,
+                                        legStatus: 'completed',
+                                        label: (idx * 2 + 4) + '. ' + (idx === arr.length - 1 ? ('Paket sudah sampai & selesai diterima di ' + tujuan + ' (BAST)') : ('Paket sudah sampai di ' + tujuan + ' dan sedang diproses'))
+                                    });
+                                });
+                                return opts;
+                            }
+                            return [
+                                { value: 'Booking', legId: null, legStatus: null, label: 'Tahap 1: Booking (Booking & Pemuatan Gudang)' },
+                                { value: 'Pick Up', legId: null, legStatus: null, label: 'Tahap 2: Pick Up (Pengambilan Kargo / Pick Up)' },
+                                { value: 'On Process', legId: null, legStatus: null, label: 'Tahap 3: On Process (Konsolidasi & Timbang Ukur)' },
+                                { value: 'Customs Clearance', legId: null, legStatus: null, label: 'Tahap 4: Customs Clearance (Pemeriksaan Pabean BC Batam)' },
+                                { value: 'In Transit', legId: null, legStatus: null, label: 'Tahap 5: In Transit (Pelayaran Laut / Penerbangan)' },
+                                { value: 'Berthing', legId: null, legStatus: null, label: 'Tahap 6: Berthing (Sandar Pelabuhan / Bongkar Muat)' },
+                                { value: 'Delivery', legId: null, legStatus: null, label: 'Tahap 7: Delivery (Pengiriman Last-Mile ke Alamat)' },
+                                { value: 'Delivered', legId: null, legStatus: null, label: 'Tahap 8: Delivered (Selesai Diterima / BAST)' }
+                            ];
+                        },
+                        get selectedOption() {
+                            if (this.selectedStepIdx !== null && this.statusOptions[this.selectedStepIdx]) {
+                                return this.statusOptions[this.selectedStepIdx];
+                            }
+                            return this.statusOptions.find(o => o.value === status) || null;
+                        },
+                        get selectedLabel() {
+                            return this.selectedOption ? this.selectedOption.label : (status || 'Pilih Status Operasional');
+                        }
+                    }" x-init="$watch('selectedShipment', () => { selectedStepIdx = null; })" class="relative">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1"
+                           x-text="(selectedShipment && Array.isArray(selectedShipment.legs) && selectedShipment.legs.length > 0) ? 'Status Operasional (Sesuai Rute & Titik Transit)' : 'Status Operasional (8 Tahap Standar)'"></label>
+                    <input type="hidden" name="status" :value="status" required>
+                    <input type="hidden" name="active_leg_id" :value="selectedOption && selectedOption.legId ? selectedOption.legId : ''">
+                    <input type="hidden" name="active_leg_status" :value="selectedOption && selectedOption.legStatus ? selectedOption.legStatus : ''">
+                    <button type="button" @click="openStatus = !openStatus" @click.away="openStatus = false"
+                            class="w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                        <span class="whitespace-normal break-words leading-relaxed" x-text="selectedLabel"></span>
+                        <svg class="w-4 h-4 shrink-0 text-slate-400 transition-transform" :class="openStatus ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div x-show="openStatus" x-cloak
+                         class="absolute z-50 mt-1 w-full max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg py-1">
+                        <template x-for="(opt, idx) in statusOptions" :key="idx">
+                            <button type="button"
+                                    @click="status = opt.value; selectedStepIdx = idx; openStatus = false"
+                                    class="w-full text-left px-3 py-2 text-xs text-slate-700 whitespace-normal break-words leading-relaxed hover:bg-slate-100 transition-colors"
+                                    :class="selectedStepIdx === idx ? 'font-semibold text-slate-900 bg-slate-50' : ''"
+                                    x-text="opt.label"></button>
+                        </template>
+                    </div>
                 </div>
 
                 <!-- Status Bea Cukai -->
@@ -394,8 +454,8 @@
                 <!-- Nomor Dokumen Kepabeanan & Perizinan -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. SIPDEC</label>
-                        <input type="text" name="no_sipdec" x-model="noSipdec" placeholder="Input No. SIPDEC..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. Ship Deck</label>
+                        <input type="text" name="no_sipdec" x-model="noSipdec" placeholder="Input No. Ship Deck..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">No. Ijin Surat Dishub</label>

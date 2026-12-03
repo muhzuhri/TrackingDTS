@@ -510,7 +510,7 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
         <table class="info-grid">
             <tr>
                 <td style="width: 55%; padding-right: 25px;">
-                    <div class="label">TAGIHAN KEPADA (BILL TO):</div>
+                    <div class="label">{{ $billToType === 'vendor' ? 'DIBAYARKAN KEPADA (PAYMENT TO):' : 'TAGIHAN KEPADA (BILL TO):' }}</div>
                     @if($billToType === 'vendor' && $shipment->vendor_nama)
                         <div class="bold" style="font-size: 10.5pt;">{{ $shipment->vendor_nama }}</div>
                         @if($shipment->vendor_npwp) <div>NPWP: {{ $shipment->vendor_npwp }}</div> @endif
@@ -648,38 +648,40 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
         <table class="sign-table">
             <tr>
                 <td style="width: 58%; padding-right: 18px;">
-                    <div style="border: 1px solid #888; padding: 10px 12px; font-size: 8.5pt; line-height: 1.45; background: #fff;">
-                        <div style="font-weight: bold; margin-bottom: 4px; border-bottom: 1px solid #ddd; padding-bottom: 3px;">
-                            PEMBAYARAN DITRANSFER KE:
+                    @if($billToType !== 'vendor')
+                        <div style="border: 1px solid #888; padding: 10px 12px; font-size: 8.5pt; line-height: 1.45; background: #fff;">
+                            <div style="font-weight: bold; margin-bottom: 4px; border-bottom: 1px solid #ddd; padding-bottom: 3px;">
+                                PEMBAYARAN DITRANSFER KE:
+                            </div>
+                            <table style="width: 100%; border-collapse: collapse; font-size: 8.5pt;">
+                                <tr>
+                                    <td style="width: 118px; padding: 1.5px 0; color: #333;">Metode Pembayaran</td>
+                                    <td style="width: 10px; padding: 1.5px 0;">:</td>
+                                    <td style="padding: 1.5px 0; font-weight: bold;">Transfer Bank (Virtual Account)</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 1.5px 0; color: #333;">Bank Mandiri</td>
+                                    <td style="padding: 1.5px 0;">:</td>
+                                    <td style="padding: 1.5px 0; font-weight: bold;">1090505282525</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 1.5px 0; color: #333;">Bank BCA</td>
+                                    <td style="padding: 1.5px 0;">:</td>
+                                    <td style="padding: 1.5px 0; font-weight: bold;">7455572525</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 1.5px 0; color: #333;">Atas Nama (A/N)</td>
+                                    <td style="padding: 1.5px 0;">:</td>
+                                    <td style="padding: 1.5px 0; font-weight: bold;">PT. DINAMIK TRANSINDO SOLUSI</td>
+                                </tr>
+                            </table>
                         </div>
-                        <table style="width: 100%; border-collapse: collapse; font-size: 8.5pt;">
-                            <tr>
-                                <td style="width: 118px; padding: 1.5px 0; color: #333;">Metode Pembayaran</td>
-                                <td style="width: 10px; padding: 1.5px 0;">:</td>
-                                <td style="padding: 1.5px 0; font-weight: bold;">Transfer Bank (Virtual Account)</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 1.5px 0; color: #333;">Bank Mandiri</td>
-                                <td style="padding: 1.5px 0;">:</td>
-                                <td style="padding: 1.5px 0; font-weight: bold;">1090505282525</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 1.5px 0; color: #333;">Bank BCA</td>
-                                <td style="padding: 1.5px 0;">:</td>
-                                <td style="padding: 1.5px 0; font-weight: bold;">7455572525</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 1.5px 0; color: #333;">Atas Nama (A/N)</td>
-                                <td style="padding: 1.5px 0;">:</td>
-                                <td style="padding: 1.5px 0; font-weight: bold;">PT. DINAMIK TRANSINDO SOLUSI</td>
-                            </tr>
-                        </table>
-                    </div>
 
-                    <!-- NPWP Perusahaan -->
-                    <div style="margin-top: 10px;">
-                        <img src="{{ asset('images/npwp.jpeg') }}" alt="NPWP PT. Dinamik Transindo Solusi" style="width: 230px; max-width: 100%; height: auto; border: 1px solid #999; display: block;">
-                    </div>
+                        <!-- NPWP Perusahaan -->
+                        <div style="margin-top: 10px;">
+                            <img src="{{ asset('images/npwp.jpeg') }}" alt="NPWP PT. Dinamik Transindo Solusi" style="width: 230px; max-width: 100%; height: auto; border: 1px solid #999; display: block;">
+                        </div>
+                    @endif
                 </td>
                 <td style="width: 42%; text-align: center; vertical-align: top; padding-top: 6px;">
                     <div>Batam, {{ date('d F Y') }}</div>

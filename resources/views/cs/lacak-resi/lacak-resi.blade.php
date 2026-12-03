@@ -96,15 +96,64 @@
                 </div>
             </div>
 
-            <!-- Pipeline Visual 5 Status Utama Perjalanan Kargo (Macro Status) -->
+            <!-- Pipeline Visual Status Perjalanan Kargo (Dinamis sesuai Rute & Transit) -->
+            @php
+                $dynamicStages = [];
+                if (!empty($shipment['legs']) && count($shipment['legs']) > 0) {
+                    $asalUtama = $shipment['origin'] ?: 'Asal';
+                    $tujuanUtama = $shipment['destination'] ?: 'Tujuan';
+                    $rawStatus = $shipment['status'] ?? 'Booking';
+                    $hasStartedLegs = collect($shipment['legs'])->contains(fn($l) => in_array($l['status'], ['in_transit', 'completed'], true));
+
+                    $dynamicStages[] = [
+                        'step' => 1,
+                        'name' => 'Booking / Dikemas',
+                        'desc' => 'Di ' . $asalUtama,
+                        'done' => true,
+                        'current' => ($rawStatus === 'Booking' && !$hasStartedLegs),
+                    ];
+                    $dynamicStages[] = [
+                        'step' => 2,
+                        'name' => 'Pick Up Kurir',
+                        'desc' => 'Di ' . $asalUtama,
+                        'done' => ($rawStatus !== 'Booking' || $hasStartedLegs),
+                        'current' => ($rawStatus === 'Pick Up' && !$hasStartedLegs),
+                    ];
+
+                    $stepNum = 3;
+                    $totalLegs = count($shipment['legs']);
+                    foreach ($shipment['legs'] as $lIdx => $leg) {
+                        $lAsal = $lIdx === 0 ? $asalUtama : ($leg['origin_name'] ?: $asalUtama);
+                        $lTujuan = $lIdx === $totalLegs - 1 ? $tujuanUtama : ($leg['destination_name'] ?: $tujuanUtama);
+                        $lStatus = $leg['status'] ?? 'pending';
+
+                        $dynamicStages[] = [
+                            'step' => $stepNum++,
+                            'name' => 'Dikirim ke ' . \Illuminate\Support\Str::limit($lTujuan, 24),
+                            'desc' => \Illuminate\Support\Str::limit($lAsal, 18) . ' → ' . \Illuminate\Support\Str::limit($lTujuan, 18),
+                            'done' => in_array($lStatus, ['in_transit', 'completed'], true),
+                            'current' => ($lStatus === 'in_transit'),
+                        ];
+                        $dynamicStages[] = [
+                            'step' => $stepNum++,
+                            'name' => $lIdx === $totalLegs - 1 ? 'Selesai Diterima' : 'Sampai di Transit',
+                            'desc' => $lIdx === $totalLegs - 1 ? ('Di ' . $lTujuan . ' (BAST)') : ('Diproses di ' . \Illuminate\Support\Str::limit($lTujuan, 20)),
+                            'done' => ($lStatus === 'completed'),
+                            'current' => ($lStatus === 'completed' && ($lIdx === $totalLegs - 1 || ($shipment['legs'][$lIdx + 1]['status'] ?? 'pending') === 'pending')),
+                        ];
+                    }
+                } else {
+                    $dynamicStages = $shipment['stages'];
+                }
+            @endphp
             <div class="py-4 border-b border-slate-200">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-4 flex items-center gap-1.5">
                     <i data-lucide="activity" class="w-4 h-4 text-blue-600"></i>
-                    <span>Alur 5 Status Utama Perjalanan Kargo:</span>
+                    <span>{{ (!empty($shipment['legs']) && count($shipment['legs']) > 0) ? 'Alur Status Perjalanan Kargo (Sesuai Rute & Transit):' : 'Alur 5 Status Utama Perjalanan Kargo:' }}</span>
                 </span>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                    @foreach($shipment['stages'] as $stg)
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    @foreach($dynamicStages as $stg)
                         <div class="relative flex flex-col items-center text-center p-3 rounded-xl border {{ $stg['done'] ? ($stg['current'] ?? false ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-500/20' : 'bg-emerald-50/60 border-emerald-200') : 'bg-white border-dashed border-slate-200 opacity-60' }}">
                             <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold mb-2 {{ $stg['done'] ? ($stg['current'] ?? false ? 'bg-blue-600 text-white shadow-md animate-pulse' : 'bg-emerald-600 text-white') : 'bg-slate-200 text-slate-500' }}">
                                 @if($stg['done'] && !($stg['current'] ?? false))
@@ -133,7 +182,11 @@
                                 <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold {{ $leg['status'] === 'completed' ? 'bg-emerald-600 text-white' : ($leg['status'] === 'in_transit' ? 'bg-blue-600 text-white' : 'bg-slate-300 text-slate-700') }}">
                                     {{ $leg['leg_order'] }}
                                 </span>
-                                <span>{{ $leg['origin_name'] }} &rarr; {{ $leg['destination_name'] }}</span>
+                                @php
+                                    $legAsal = $loop->first ? ($shipment['origin'] ?: $leg['origin_name']) : $leg['origin_name'];
+                                    $legTujuan = $loop->last ? ($shipment['destination'] ?: $leg['destination_name']) : $leg['destination_name'];
+                                @endphp
+                                <span>{{ $legAsal }} &rarr; {{ $legTujuan }}</span>
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase {{ $leg['moda'] === 'laut' ? 'bg-blue-100 text-blue-700' : ($leg['moda'] === 'udara' ? 'bg-purple-100 text-purple-700' : 'bg-amber-100 text-amber-800') }}">
                                     @if($leg['moda'] === 'laut') 🚢 Laut @elseif($leg['moda'] === 'udara') ✈️ Udara @else 🚚 Darat @endif
                                 </span>

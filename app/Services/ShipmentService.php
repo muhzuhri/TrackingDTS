@@ -487,6 +487,45 @@ class ShipmentService
             'created_at'  => Carbon::now(),
         ]);
 
+        // Sinkronkan status segmen rute (shipment_legs) agar tampilan peta ikut ter-update
+        $activeLegId = !empty($data['active_leg_id']) ? (int) $data['active_leg_id'] : null;
+        if ($activeLegId && !empty($data['active_leg_status'])) {
+            $activeLeg = $shipment->legs()->where('id', $activeLegId)->first();
+            if ($activeLeg) {
+                $now = Carbon::now();
+                $shipment->legs()->where('leg_order', '<', $activeLeg->leg_order)->update([
+                    'status' => 'completed',
+                    'completed_at' => $now,
+                ]);
+                $activeLeg->update([
+                    'status' => $data['active_leg_status'],
+                    'started_at' => $activeLeg->started_at ?? $now,
+                    'completed_at' => $data['active_leg_status'] === 'completed' ? $now : null,
+                ]);
+                $shipment->legs()->where('leg_order', '>', $activeLeg->leg_order)->update([
+                    'status' => 'pending',
+                    'completed_at' => null,
+                ]);
+            }
+        } elseif (in_array($data['status'], ['Booking', 'Pick Up'], true)) {
+            $shipment->legs()->update([
+                'status' => 'pending',
+                'completed_at' => null,
+            ]);
+        }
+
+        // Catat juga ke ShipmentCheckpoint agar Riwayat Pergerakan Kargo di Lacak Resi CS & Publik ter-update
+        \App\Models\ShipmentCheckpoint::create([
+            'shipment_id'     => $shipment->id,
+            'shipment_leg_id' => $activeLegId,
+            'macro_status'    => $data['status'],
+            'title'           => $data['status'],
+            'location_name'   => $data['lokasi'],
+            'description'     => $keteranganHistory,
+            'happened_at'     => Carbon::now(),
+            'created_by'      => $actorName ?: (Auth::check() ? Auth::user()->name : 'Admin Operasional DTS'),
+        ]);
+
         return $shipment;
     }
 
@@ -809,7 +848,7 @@ class ShipmentService
     public function paginateForAdmin(array $filters, int $perPage = 15)
     {
         $query = Shipment::with([
-            'payment', 'history', 'trackingHistory', 'items', 'documents', 'creator',
+            'payment', 'history', 'trackingHistory', 'items', 'legs', 'documents', 'creator',
             'changeRequests.requester', 'changeRequests.reviewer', 'changeRequests.approver',
         ]);
 

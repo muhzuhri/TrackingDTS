@@ -66,6 +66,8 @@ class AdminController extends Controller
             'keterangan'        => 'nullable|string',
             'pod_penerima'      => 'nullable|string',
             'pod_foto'          => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            'active_leg_id'     => 'nullable|integer',
+            'active_leg_status' => 'nullable|in:pending,in_transit,completed',
         ]);
 
         $shipment = $this->shipmentService->updateOperationalStatus($id, $validated, $request->file('pod_foto'));

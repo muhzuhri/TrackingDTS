@@ -221,14 +221,16 @@
                                         </a>
                                     @endif
 
-                                    <!-- Cetak Lembar Kepabeanan BM, PPH, PPN -->
-                                    <a href="{{ route('print.customs', $item->id) }}" 
-                                       target="_blank" 
-                                       title="Cetak Lembar Kepabeanan (BM, PPH, PPN)"
-                                       aria-label="Cetak Lembar Kepabeanan"
-                                       class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors">
-                                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                                    </a>
+                                    <!-- Cetak Lembar Kepabeanan BM, PPH, PPN (Hanya jika ada pajak kepabeanan) -->
+                                    @if(($item->total_pajak ?? 0) > 0 || ($item->harga_bm ?? 0) > 0 || ($item->harga_pph ?? 0) > 0 || ($item->harga_ppn ?? 0) > 0)
+                                        <a href="{{ route('print.customs', $item->id) }}" 
+                                           target="_blank" 
+                                           title="Cetak Lembar Kepabeanan (BM, PPH, PPN)"
+                                           aria-label="Cetak Lembar Kepabeanan"
+                                           class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors">
+                                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                        </a>
+                                    @endif
 
                                     <!-- Tombol Ajukan Perubahan (Workflow Berjenjang) -->
                                     <button type="button" 
