@@ -499,15 +499,28 @@
                     @if(str_contains($shipment->moda_layanan, 'FCL'))
                         <th style="width: 110px;" class="text-right">BERAT (KG)</th>
                     @else
-                        <th style="width: 60px;" class="text-center">P (CM)</th>
-                        <th style="width: 60px;" class="text-center">L (CM)</th>
-                        <th style="width: 60px;" class="text-center">T (CM)</th>
-                        <th style="width: 85px;" class="text-right">BERAT (KG)</th>
+                        @php $isLclResi = str_contains($shipment->moda_layanan, 'LCL'); @endphp
+                        <th style="width: 55px;" class="text-center">P (CM)</th>
+                        <th style="width: 55px;" class="text-center">L (CM)</th>
+                        <th style="width: 55px;" class="text-center">T (CM)</th>
+                        <th style="width: 75px;" class="text-right">{{ $isLclResi ? 'VOL (M³)' : 'VOL (KG)' }}</th>
+                        <th style="width: 80px;" class="text-right">BERAT (KG)</th>
                     @endif
                 </tr>
             </thead>
             <tbody>
+                @php
+                    $fmtNum = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.') ?: '0';
+                    $isLclResi = str_contains($shipment->moda_layanan, 'LCL');
+                    $totalVolResi = 0;
+                @endphp
                 @forelse($shipment->items as $idx => $it)
+                    @php
+                        $itemVol = $isLclResi
+                            ? (((float) $it->panjang * (float) $it->lebar * (float) $it->tinggi) / 1000000) * (int) $it->qty
+                            : (((float) $it->panjang * (float) $it->lebar * (float) $it->tinggi) / 4000) * (int) $it->qty;
+                        $totalVolResi += $itemVol;
+                    @endphp
                     <tr>
                         <td class="text-center">{{ $idx + 1 }}</td>
                         <td>
@@ -520,12 +533,13 @@
                         </td>
                         <td class="text-center">{{ $it->qty }} Koli</td>
                         @if(str_contains($shipment->moda_layanan, 'FCL'))
-                            <td class="text-right">{{ number_format($it->berat, 2) }}</td>
+                            <td class="text-right">{{ $fmtNum($it->berat) }}</td>
                         @else
-                            <td class="text-center">{{ $it->panjang > 0 ? $it->panjang : '-' }}</td>
-                            <td class="text-center">{{ $it->lebar > 0 ? $it->lebar : '-' }}</td>
-                            <td class="text-center">{{ $it->tinggi > 0 ? $it->tinggi : '-' }}</td>
-                            <td class="text-right">{{ number_format($it->berat, 2) }}</td>
+                            <td class="text-center">{{ $it->panjang > 0 ? $fmtNum($it->panjang) : '-' }}</td>
+                            <td class="text-center">{{ $it->lebar > 0 ? $fmtNum($it->lebar) : '-' }}</td>
+                            <td class="text-center">{{ $it->tinggi > 0 ? $fmtNum($it->tinggi) : '-' }}</td>
+                            <td class="text-right">{{ $itemVol > 0 ? round($itemVol) : '-' }}</td>
+                            <td class="text-right">{{ $fmtNum($it->berat) }}</td>
                         @endif
                     </tr>
                 @empty
@@ -534,12 +548,13 @@
                         <td>Muatan Barang Kargo Umum</td>
                         <td class="text-center">{{ $shipment->total_pcs }} Koli</td>
                         @if(str_contains($shipment->moda_layanan, 'FCL'))
-                            <td class="text-right">{{ number_format($shipment->total_berat, 2) }}</td>
+                            <td class="text-right">{{ $fmtNum($shipment->total_berat) }}</td>
                         @else
                             <td class="text-center">-</td>
                             <td class="text-center">-</td>
                             <td class="text-center">-</td>
-                            <td class="text-right">{{ number_format($shipment->total_berat, 2) }}</td>
+                            <td class="text-center">-</td>
+                            <td class="text-right">{{ $fmtNum($shipment->total_berat) }}</td>
                         @endif
                     </tr>
                 @endforelse
@@ -548,8 +563,9 @@
                     <td class="text-center">{{ $shipment->total_pcs }} Koli</td>
                     @if(!str_contains($shipment->moda_layanan, 'FCL'))
                         <td colspan="3" class="text-center">-</td>
+                        <td class="text-right">{{ $totalVolResi > 0 ? round($totalVolResi) . ($isLclResi ? ' m³' : ' Kg') : '-' }}</td>
                     @endif
-                    <td class="text-right">{{ number_format($shipment->total_berat, 2) }} Kg</td>
+                    <td class="text-right">{{ $fmtNum($shipment->total_berat) }} Kg</td>
                 </tr>
             </tbody>
         </table>

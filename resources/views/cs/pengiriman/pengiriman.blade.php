@@ -193,16 +193,33 @@
                                     </a>
 
                                     <!-- Cetak Invoice (Pending / Approved) -->
-                                    <a href="{{ route('print.invoice', $item->id) }}" 
-                                       target="_blank" 
-                                       title="{{ ($item->invoice_status ?? 'approved') === 'approved' ? 'Cetak Commercial Invoice Resmi' : 'Invoice Pending: Menunggu Persetujuan Admin & Manager' }}"
-                                       aria-label="Cetak Commercial Invoice"
-                                       class="relative w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-colors {{ ($item->invoice_status ?? 'approved') === 'approved' ? 'text-slate-600 hover:text-emerald-600 hover:bg-slate-100 border-slate-200' : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-300' }}">
-                                        <i data-lucide="{{ ($item->invoice_status ?? 'approved') === 'approved' ? 'file-text' : 'clock' }}" class="w-3.5 h-3.5"></i>
-                                        @if(($item->invoice_status ?? 'approved') !== 'approved')
-                                            <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" title="Pending Approval"></span>
-                                        @endif
-                                    </a>
+                                    @if($item->is_vendor)
+                                        <a href="{{ route('print.invoice', $item->id) }}?bill_to={{ $item->invoice_bill_to === 'penerima' ? 'penerima' : 'pengirim' }}" 
+                                           target="_blank" 
+                                           title="Invoice Pengirim / Penerima"
+                                           aria-label="Cetak Invoice Pengirim/Penerima"
+                                           class="relative w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-colors {{ ($item->invoice_status ?? 'approved') === 'approved' ? 'text-slate-600 hover:text-emerald-600 hover:bg-slate-100 border-slate-200' : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-300' }}">
+                                            <i data-lucide="{{ ($item->invoice_status ?? 'approved') === 'approved' ? 'file-text' : 'clock' }}" class="w-3.5 h-3.5"></i>
+                                        </a>
+                                        <a href="{{ route('print.invoice', $item->id) }}?bill_to=vendor" 
+                                           target="_blank" 
+                                           title="Invoice Khusus Vendor"
+                                           aria-label="Cetak Invoice Vendor"
+                                           class="relative w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-colors {{ ($item->invoice_status ?? 'approved') === 'approved' ? 'text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border-indigo-200' : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-300' }}">
+                                            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+                                        </a>
+                                    @else
+                                        <a href="{{ route('print.invoice', $item->id) }}" 
+                                           target="_blank" 
+                                           title="{{ ($item->invoice_status ?? 'approved') === 'approved' ? 'Cetak Commercial Invoice Resmi' : 'Invoice Pending: Menunggu Persetujuan Admin & Manager' }}"
+                                           aria-label="Cetak Commercial Invoice"
+                                           class="relative w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-colors {{ ($item->invoice_status ?? 'approved') === 'approved' ? 'text-slate-600 hover:text-emerald-600 hover:bg-slate-100 border-slate-200' : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-300' }}">
+                                            <i data-lucide="{{ ($item->invoice_status ?? 'approved') === 'approved' ? 'file-text' : 'clock' }}" class="w-3.5 h-3.5"></i>
+                                            @if(($item->invoice_status ?? 'approved') !== 'approved')
+                                                <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" title="Pending Approval"></span>
+                                            @endif
+                                        </a>
+                                    @endif
 
                                     <!-- Cetak Lembar Kepabeanan BM, PPH, PPN -->
                                     <a href="{{ route('print.customs', $item->id) }}" 

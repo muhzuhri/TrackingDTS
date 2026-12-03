@@ -68,7 +68,10 @@ $batamZoneInvoiceDesc = method_exists($shipment, 'batamZoneInvoiceText')
     ? $shipment->batamZoneInvoiceText()
     : null;
 
-$billToType = $shipment->invoice_bill_to ?? ($shipment->is_vendor ? 'vendor' : 'pengirim');
+$requestedBillTo = request()->query('bill_to');
+$billToType = in_array($requestedBillTo, ['pengirim', 'penerima', 'vendor'], true)
+    ? $requestedBillTo
+    : ($shipment->invoice_bill_to ?? ($shipment->is_vendor ? 'vendor' : 'pengirim'));
 $isInvoiceApproved = isset($isApproved) ? $isApproved : (($shipment->invoice_status ?? 'approved') === 'approved');
 $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check() && in_array(auth()->user()->role, ['admin', 'manager']));
 @endphp
@@ -409,6 +412,18 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
             @endif
         </div>
         <div style="display:flex; gap:8px;">
+            @if($shipment->is_vendor)
+                <a href="{{ request()->fullUrlWithQuery(['bill_to' => $shipment->invoice_bill_to === 'penerima' ? 'penerima' : 'pengirim']) }}"
+                   class="btn-action"
+                   style="background: {{ in_array($billToType, ['pengirim', 'penerima']) ? '#0284c7' : '#334155' }}; color: #fff;">
+                    1. Invoice Pengirim/Penerima
+                </a>
+                <a href="{{ request()->fullUrlWithQuery(['bill_to' => 'vendor']) }}"
+                   class="btn-action"
+                   style="background: {{ $billToType === 'vendor' ? '#0284c7' : '#334155' }}; color: #fff;">
+                    2. Invoice Vendor
+                </a>
+            @endif
             <a href="javascript:window.history.back()" class="btn-action">
                 &larr; Tutup & Kembali
             </a>

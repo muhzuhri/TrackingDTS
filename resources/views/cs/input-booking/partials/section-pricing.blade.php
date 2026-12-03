@@ -123,61 +123,28 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2 border-t border-slate-200">
         <!-- SISI KIRI: INPUT TARIF FREIGHT & JASA DOKUMEN PPJK -->
         <div class="space-y-4">
-            {{-- Kalkulator Tarif Volume vs Berat (Non-FCL) --}}
-            <div x-show="!isFcl" x-cloak class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                        Perhitungan Volume vs Berat (<span x-text="isLautLcl ? 'Laut LCL (CBM)' : 'Volumetrik'"></span>)
-                    </span>
-                    <div x-show="isVolumetricMode" class="flex items-center gap-2">
-                        <label class="text-[11px] font-semibold text-slate-600">Pembagi:</label>
-                        <select x-model.number="volumetricDivisor" @change="recalculateUnitTariff()"
-                                class="px-2 py-1 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600">
-                            <option value="4000">/ 4000</option>
-                            <option value="6000">/ 6000</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2 text-[11px]">
-                    <div class="p-2 rounded-lg bg-white border border-slate-200">
-                        <span class="text-slate-400 block">Hasil Volume</span>
-                        <span class="font-bold text-slate-800 font-mono"
-                              x-text="isLautLcl ? (totalVolumeCbm.toFixed(3) + ' m³ (' + Math.round(totalVolumeWeight).toLocaleString('id-ID') + ')') : (totalVolumeWeight.toFixed(2) + ' Kg')"></span>
-                    </div>
-                    <div class="p-2 rounded-lg bg-white border border-slate-200">
-                        <span class="text-slate-400 block">Berat Aktual</span>
-                        <span class="font-bold text-slate-800 font-mono" x-text="totalBeratKargo.toLocaleString('id-ID') + ' Kg'"></span>
-                    </div>
-                    <div class="p-2 rounded-lg bg-blue-50 border border-blue-200">
-                        <span class="text-blue-600 block font-semibold">Dipakai (Terbesar)</span>
-                        <span class="font-extrabold text-blue-900 font-mono"
-                              x-text="isLautLcl ? (chargeableUnit.toFixed(3) + ' (× Tarif)') : (chargeableUnit.toFixed(2) + ' Kg')"></span>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1"
-                           x-text="isLautLcl ? 'Tarif Dasar per CBM / Ton (Rp)' : 'Tarif Dasar per Kg (Rp)'"></label>
-                    <div class="relative">
-                        <span class="absolute left-3 top-2 text-xs font-bold text-slate-400">Rp</span>
-                        <input type="number" x-model.number="tarifDasarPerUnit" @input="recalculateUnitTariff()" min="0" placeholder="0"
-                               class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
-                    </div>
-                    <span class="text-[10px] text-slate-400 block mt-1">Otomatis mengalikan tarif dasar dengan nilai terbesar (Volume vs Berat).</span>
-                </div>
-            </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Tarif Dasar / Freight / DPP (Rp)</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1"
+                           x-text="!isFcl ? (isLautLcl ? 'Tarif Dasar per CBM / Ton (Rp)' : 'Tarif Dasar per Kg (Rp)') : 'Tarif Dasar / Freight / DPP (Rp)'"></label>
                     <div class="relative">
                         <span class="absolute left-3 top-2.5 text-xs font-bold text-slate-400">Rp</span>
-                        <input type="number" name="tarif_freight" x-model.number="tarifFreight" :readonly="isBatamFclAutoPriced" min="0" placeholder="0"
-                               :class="isBatamFclAutoPriced ? 'bg-slate-100 text-slate-700 cursor-not-allowed border-slate-200' : 'bg-white text-slate-900 border-slate-300'"
-                               class="w-full pl-9 pr-3 py-2 text-xs border rounded-lg font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        <template x-if="!isFcl">
+                            <input type="number" x-model.number="tarifDasarPerUnit" @input="recalculateUnitTariff()" min="0" placeholder="0"
+                                   class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </template>
+                        <template x-if="!isFcl">
+                            <input type="hidden" name="tarif_freight" :value="tarifFreight">
+                        </template>
+                        <template x-if="isFcl">
+                            <input type="number" name="tarif_freight" x-model.number="tarifFreight" :readonly="isBatamFclAutoPriced" min="0" placeholder="0"
+                                   :class="isBatamFclAutoPriced ? 'bg-slate-100 text-slate-700 cursor-not-allowed border-slate-200' : 'bg-white text-slate-900 border-slate-300'"
+                                   class="w-full pl-9 pr-3 py-2 text-xs border rounded-lg font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </template>
                     </div>
-                    <span x-show="!isBatamFclAutoPriced" class="text-[10px] text-slate-400 block mt-1">Ongkos angkut fisik pengiriman kargo (input manual).</span>
+                    <span x-show="!isFcl" x-cloak class="text-[10px] text-blue-700 font-semibold block mt-1"
+                          x-text="'Total Freight: Rp ' + (tarifFreight || 0).toLocaleString('id-ID') + ' (' + (isLautLcl ? Math.round(chargeableUnit).toLocaleString('id-ID') + ' CBM' : Math.round(chargeableUnit).toLocaleString('id-ID') + ' Kg') + ')'"></span>
+                    <span x-show="isFcl && !isBatamFclAutoPriced" class="text-[10px] text-slate-400 block mt-1">Ongkos angkut fisik pengiriman kargo (input manual).</span>
                     <div x-show="isBatamFclAutoPriced" x-cloak class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[10px] font-semibold text-blue-700">
                         <i data-lucide="sparkles" class="w-3 h-3 shrink-0"></i>
                         <span>Tarif otomatis FCL Lokal Batam (Round Trip dari Batu Ampar)</span>

@@ -205,11 +205,24 @@
                             <td class="py-3.5 px-4 text-center">
                                 <div class="flex items-center justify-center gap-2">
                                     <!-- Pratinjau Draft Invoice -->
-                                    <a href="{{ route('print.invoice', $sh->id) }}" target="_blank"
-                                       class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors">
-                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                        <span>Pratinjau Draft</span>
-                                    </a>
+                                    @if($sh->is_vendor)
+                                        <a href="{{ route('print.invoice', $sh->id) }}?bill_to={{ $sh->invoice_bill_to === 'penerima' ? 'penerima' : 'pengirim' }}" target="_blank"
+                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors">
+                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                            <span>Pratinjau Klien</span>
+                                        </a>
+                                        <a href="{{ route('print.invoice', $sh->id) }}?bill_to=vendor" target="_blank"
+                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold transition-colors">
+                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                            <span>Pratinjau Vendor</span>
+                                        </a>
+                                    @else
+                                        <a href="{{ route('print.invoice', $sh->id) }}" target="_blank"
+                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors">
+                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                            <span>Pratinjau Draft</span>
+                                        </a>
+                                    @endif
 
                                     @if($sh->invoice_status === 'pending_admin')
                                         <!-- Tombol Teruskan ke Manager -->

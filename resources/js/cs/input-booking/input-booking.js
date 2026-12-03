@@ -648,7 +648,7 @@ export function bookingApp() {
 
         recalculateUnitTariff() {
             if (!this.isBatamFclAutoPriced && (parseFloat(this.tarifDasarPerUnit) || 0) > 0) {
-                this.tarifFreight = Math.round((parseFloat(this.tarifDasarPerUnit) || 0) * this.chargeableUnit);
+                this.tarifFreight = Math.round((parseFloat(this.tarifDasarPerUnit) || 0) * Math.round(this.chargeableUnit));
             }
         },
 
