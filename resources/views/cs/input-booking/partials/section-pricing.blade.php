@@ -9,7 +9,16 @@
     </div>
 
     <!-- 3 KOLOM MANDIRI: BM, PPH, PPN (SATU PER SATU) -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <input type="checkbox" id="enablePajakKepabeanan" x-model="enablePajakKepabeanan"
+               @change="if(!enablePajakKepabeanan){ hargaBm = 0; hargaPph = 0; hargaPpn = 0; }"
+               class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+        <label for="enablePajakKepabeanan" class="text-xs font-bold text-slate-700 cursor-pointer select-none">
+            Aktifkan Perhitungan Pajak Kepabeanan (Bea Masuk, PPH, PPN) — <span class="font-normal text-slate-500">Opsional</span>
+        </label>
+    </div>
+
+    <div x-show="enablePajakKepabeanan" x-cloak class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <!-- 1. KOLOM BEA MASUK (BM) -->
         <div class="bg-amber-50/40 border border-amber-200 rounded-xl p-4 space-y-3">
             <div class="flex items-center justify-between border-b border-amber-200 pb-2">
@@ -143,7 +152,7 @@
                         </template>
                     </div>
                     <span x-show="!isFcl" x-cloak class="text-[10px] text-blue-700 font-semibold block mt-1"
-                          x-text="'Total Freight: Rp ' + (tarifFreight || 0).toLocaleString('id-ID') + ' (' + (isLautLcl ? Math.round(chargeableUnit).toLocaleString('id-ID') + ' CBM' : Math.round(chargeableUnit).toLocaleString('id-ID') + ' Kg') + ')'"></span>
+                          x-text="'Total Freight: Rp ' + (tarifFreight || 0).toLocaleString('id-ID') + ' (' + (isLautLcl ? chargeableUnit.toFixed(3) + ' CBM' : Math.round(chargeableUnit).toLocaleString('id-ID') + ' Kg') + ')'"></span>
                     <span x-show="isFcl && !isBatamFclAutoPriced" class="text-[10px] text-slate-400 block mt-1">Ongkos angkut fisik pengiriman kargo (input manual).</span>
                     <div x-show="isBatamFclAutoPriced" x-cloak class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[10px] font-semibold text-blue-700">
                         <i data-lucide="sparkles" class="w-3 h-3 shrink-0"></i>
@@ -153,12 +162,33 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Jasa Dokumen (PPJK / Handling) (Rp)</label>
-                    <div class="relative">
-                        <span class="absolute left-3 top-2.5 text-xs font-bold text-slate-400">Rp</span>
-                        <input type="number" name="jasa_dokumen" x-model.number="jasaDokumen" min="0" placeholder="0" class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <span class="absolute left-3 top-2.5 text-xs font-bold text-slate-400">Rp</span>
+                            <input type="number" x-model.number="jasaDokumen" min="0" placeholder="0" class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                        <div class="w-20">
+                            <input type="number" x-model.number="jasaDokumenQty" min="1" placeholder="Qty" title="Jumlah" class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 text-center font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
                     </div>
-                    <span class="text-[10px] text-slate-400 block mt-1">Jasa kepabeanan &amp; administrasi dokumen.</span>
+                    <input type="hidden" name="jasa_dokumen" :value="totalJasaDokumen + totalBiayaBl">
+                    <span class="text-[10px] text-slate-500 block mt-1" x-text="'Subtotal Jasa Dokumen: Rp ' + totalJasaDokumen.toLocaleString('id-ID')"></span>
                 </div>
+            </div>
+
+            {{-- Biaya BL khusus LCL & FCL --}}
+            <div x-show="isLautLcl || isFcl" x-cloak class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Biaya BL (Bill of Lading) (Rp)</label>
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <span class="absolute left-3 top-2.5 text-xs font-bold text-slate-400">Rp</span>
+                        <input type="number" x-model.number="biayaBl" min="0" placeholder="0" class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                    <div class="w-24">
+                        <input type="number" x-model.number="biayaBlQty" min="1" placeholder="Jumlah" title="Jumlah BL" class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 text-center font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                </div>
+                <span class="text-[10px] text-slate-500 block mt-1" x-text="'Subtotal Biaya BL: Rp ' + totalBiayaBl.toLocaleString('id-ID')"></span>
             </div>
 
             <!-- Total Jasa (Freight + Jasa Dokumen) -->

@@ -596,6 +596,10 @@ export function bookingApp() {
             return this.items.reduce((sum, it) => sum + (parseFloat(it.berat) || 0), 0);
         },
 
+        get totalBeratAktual() {
+            return this.items.reduce((sum, it) => sum + ((parseFloat(it.berat) || 0) * (parseInt(it.qty, 10) || 0)), 0);
+        },
+
         get hasAnyDg() {
             return this.items.some(it => it.jenis_barang === 'Dangerous Goods');
         },
@@ -636,7 +640,7 @@ export function bookingApp() {
         },
 
         get chargeableWeight() {
-            return Math.max(this.totalVolumeWeight, this.totalBeratKargo);
+            return Math.max(this.totalVolumeWeight, this.totalBeratAktual);
         },
 
         get chargeableUnit() {
@@ -648,11 +652,13 @@ export function bookingApp() {
 
         recalculateUnitTariff() {
             if (!this.isBatamFclAutoPriced && (parseFloat(this.tarifDasarPerUnit) || 0) > 0) {
-                this.tarifFreight = Math.round((parseFloat(this.tarifDasarPerUnit) || 0) * Math.round(this.chargeableUnit));
+                const multiplier = this.isLautLcl ? this.chargeableUnit : Math.round(this.chargeableUnit);
+                this.tarifFreight = Math.round((parseFloat(this.tarifDasarPerUnit) || 0) * multiplier);
             }
         },
 
         // Keuangan & pajak kepabeanan
+        enablePajakKepabeanan: false,
         hargaBm: 0,
         persenBm: 5,
         hargaPph: 0,
@@ -662,6 +668,9 @@ export function bookingApp() {
         fasilitasFtz: true,
         tarifFreight: 0,
         jasaDokumen: 0,
+        jasaDokumenQty: 1,
+        biayaBl: 0,
+        biayaBlQty: 1,
 
         syncAllHarga(val) {
             this.hargaBm = val;
@@ -689,8 +698,17 @@ export function bookingApp() {
             return this.calculatedBm + this.calculatedPph + this.calculatedPpn;
         },
 
+        get totalJasaDokumen() {
+            return (parseFloat(this.jasaDokumen) || 0) * (parseInt(this.jasaDokumenQty, 10) || 0);
+        },
+
+        get totalBiayaBl() {
+            if (!this.isLautLcl && !this.isFcl) return 0;
+            return (parseFloat(this.biayaBl) || 0) * (parseInt(this.biayaBlQty, 10) || 0);
+        },
+
         get totalJasa() {
-            return (parseFloat(this.tarifFreight) || 0) + (parseFloat(this.jasaDokumen) || 0);
+            return (parseFloat(this.tarifFreight) || 0) + this.totalJasaDokumen + this.totalBiayaBl;
         },
 
         get invoicePpn() {

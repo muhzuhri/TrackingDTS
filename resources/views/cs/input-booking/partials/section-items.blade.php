@@ -150,8 +150,8 @@
         </div>
     </div>
 
-    {{-- Ringkasan Volume & Pembagi Volumetrik (Non-FCL) --}}
-    <div x-show="!isFcl" x-cloak class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+    {{-- Ringkasan Volume, Berat Aktual & Pembagi Volumetrik (Non-FCL) --}}
+    <div x-show="!isFcl" x-cloak class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">
         <div x-show="isVolumetricMode" class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
             <span class="text-xs text-slate-600 font-semibold">Pembagi:</span>
             <select x-model.number="volumetricDivisor" @change="recalculateUnitTariff()"
@@ -163,12 +163,16 @@
         <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between" :class="!isVolumetricMode ? 'sm:col-span-2' : ''">
             <span class="text-xs text-slate-600 font-medium">Hasil Volume:</span>
             <span class="text-xs font-extrabold text-slate-800 font-mono"
-                  x-text="isLautLcl ? (Math.round(totalVolumeCbm).toLocaleString('id-ID') + ' m³ (' + Math.round(totalVolumeWeight).toLocaleString('id-ID') + ')') : (Math.round(totalVolumeWeight).toLocaleString('id-ID') + ' Kg')"></span>
+                  x-text="isLautLcl ? (totalVolumeCbm.toFixed(3) + ' m³') : (Math.round(totalVolumeWeight).toLocaleString('id-ID') + ' Kg')"></span>
+        </div>
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+            <span class="text-xs text-slate-600 font-medium">Berat Aktual (× Koli):</span>
+            <span class="text-xs font-extrabold text-slate-800 font-mono" x-text="totalBeratAktual.toLocaleString('id-ID') + ' Kg'"></span>
         </div>
         <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between">
             <span class="text-xs text-blue-700 font-bold">Dipakai (Terbesar):</span>
             <span class="text-xs font-black text-blue-900 font-mono"
-                  x-text="isLautLcl ? (Math.round(chargeableUnit).toLocaleString('id-ID') + ' CBM') : (Math.round(chargeableUnit).toLocaleString('id-ID') + ' Kg')"></span>
+                  x-text="isLautLcl ? (chargeableUnit.toFixed(3) + ' CBM') : (Math.round(chargeableUnit).toLocaleString('id-ID') + ' Kg')"></span>
         </div>
     </div>
 </div>
