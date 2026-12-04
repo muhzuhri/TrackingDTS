@@ -127,6 +127,41 @@
         </main>
     </div>
 
+    <!-- Top Progress Bar & Submit Spinner (Ringan) -->
+    <div id="dts-top-progress" class="fixed top-0 left-0 h-[3px] w-0 bg-blue-600 z-50 transition-all duration-300 ease-out pointer-events-none opacity-0"></div>
+    <script>
+        (function() {
+            const bar = document.getElementById('dts-top-progress');
+            const startBar = () => {
+                if (!bar) return;
+                bar.style.opacity = '1';
+                bar.style.width = '35%';
+                setTimeout(() => { if (bar.style.opacity === '1') bar.style.width = '75%'; }, 150);
+            };
+            document.addEventListener('click', (e) => {
+                const a = e.target.closest('a[href]');
+                if (!a) return;
+                const href = a.getAttribute('href') || '';
+                if (a.target === '_blank' || href.startsWith('#') || href.startsWith('javascript:') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                startBar();
+            });
+            window.addEventListener('beforeunload', startBar);
+            document.addEventListener('submit', (e) => {
+                const form = e.target;
+                if (!form || form.hasAttribute('data-no-loading')) return;
+                startBar();
+                const btn = form.querySelector('button[type="submit"]');
+                if (btn && !btn.disabled) {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-75', 'cursor-not-allowed');
+                    const spin = document.createElement('span');
+                    spin.className = 'inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-1.5 align-middle';
+                    btn.prepend(spin);
+                }
+            });
+        })();
+    </script>
+
     <!-- Script Init Lucide -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {

@@ -137,6 +137,7 @@ async function initCsTrackingMap() {
     }).setView([ -0.7893, 113.9213 ], 5);
 
     window.routeLeafletMap = map;
+    setTimeout(() => map.invalidateSize(), 200);
 
     L.control.layers(
         {

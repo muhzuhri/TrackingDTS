@@ -318,8 +318,9 @@ export function bookingApp() {
             );
         },
 
-        initPreviewMap() {
-            if (typeof window.L === 'undefined') return;
+        async initPreviewMap() {
+            const L = window.L || (window.loadLeaflet ? await window.loadLeaflet() : null);
+            if (!L) return;
             const el = document.getElementById('multimodalPreviewMap');
             if (!el) return;
             if (this.previewMapInstance) {
@@ -328,11 +329,11 @@ export function bookingApp() {
             }
 
             const initialOrigin = [parseFloat(this.originLat) || 1.1611, parseFloat(this.originLng) || 104.0044];
-            const map = window.L.map(el, {
+            const map = L.map(el, {
                 scrollWheelZoom: false,
             }).setView(initialOrigin, 5);
 
-            window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap',
             }).addTo(map);
@@ -342,6 +343,7 @@ export function bookingApp() {
                 map.invalidateSize();
                 this.renderMultimodalPreview();
             });
+            setTimeout(() => map.invalidateSize(), 200);
         },
 
         refreshPreviewMap() {
@@ -872,7 +874,7 @@ export function bookingApp() {
             refreshIcons(this);
         },
 
-        initSingleMap(role) {
+        async initSingleMap(role) {
             if (typeof window.L === 'undefined') return;
 
             const mapContainerId = role === 'sender' ? 'senderMap' : (role === 'receiver' ? 'receiverMap' : 'vendorMap');
@@ -900,14 +902,17 @@ export function bookingApp() {
                 : (role === 'receiver' ? parseFloat(this.destLng) || 106.8833 : parseFloat(this.vendorLng) || 104.0529);
             const initialZoom = role === 'sender' ? 14 : (role === 'receiver' ? 12 : 13);
 
-            const map = window.L.map(el, {
+            const L = window.L || (window.loadLeaflet ? await window.loadLeaflet() : null);
+            if (!L) return;
+            const map = L.map(el, {
                 scrollWheelZoom: false,
             }).setView([initialLat, initialLng], initialZoom);
 
-            window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap',
             }).addTo(map);
+            setTimeout(() => map.invalidateSize(), 200);
 
             const isDraggable = role === 'sender' ? !this.isBatamLocal : true;
             const marker = window.L.marker([initialLat, initialLng], {
