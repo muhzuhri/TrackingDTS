@@ -71,21 +71,23 @@
                 </div>
 
                 <!-- Pilihan Switch Aktor Praktis -->
-                <div class="border-t border-slate-100 py-1">
-                    <span class="px-4 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Switch Aktor Testing:</span>
-                    <a href="{{ route('login.demo', 'cs') }}" class="flex items-center justify-between px-4 py-1.5 text-slate-700 hover:bg-slate-50 {{ request()->is('dashboard/cs*') ? 'font-bold text-blue-600 bg-blue-50/50' : '' }}">
-                        <span>Customer Service (CS)</span>
-                        @if(request()->is('dashboard/cs*')) <i data-lucide="check" class="w-3 h-3 text-blue-600"></i> @endif
-                    </a>
-                    <a href="{{ route('login.demo', 'admin') }}" class="flex items-center justify-between px-4 py-1.5 text-slate-700 hover:bg-slate-50 {{ request()->is('dashboard/admin*') ? 'font-bold text-indigo-600 bg-indigo-50/50' : '' }}">
-                        <span>Admin Ops & BC</span>
-                        @if(request()->is('dashboard/admin*')) <i data-lucide="check" class="w-3 h-3 text-indigo-600"></i> @endif
-                    </a>
-                    <a href="{{ route('login.demo', 'manager') }}" class="flex items-center justify-between px-4 py-1.5 text-slate-700 hover:bg-slate-50 {{ request()->is('dashboard/manager*') ? 'font-bold text-emerald-600 bg-emerald-50/50' : '' }}">
-                        <span>General Manager</span>
-                        @if(request()->is('dashboard/manager*')) <i data-lucide="check" class="w-3 h-3 text-emerald-600"></i> @endif
-                    </a>
-                </div>
+                @if(Route::has('login.demo'))
+                    <div class="border-t border-slate-100 py-1">
+                        <span class="px-4 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Switch Aktor Testing:</span>
+                        <a href="{{ route('login.demo', 'cs') }}" class="flex items-center justify-between px-4 py-1.5 text-slate-700 hover:bg-slate-50 {{ request()->is('dashboard/cs*') ? 'font-bold text-blue-600 bg-blue-50/50' : '' }}">
+                            <span>Customer Service (CS)</span>
+                            @if(request()->is('dashboard/cs*')) <i data-lucide="check" class="w-3 h-3 text-blue-600"></i> @endif
+                        </a>
+                        <a href="{{ route('login.demo', 'admin') }}" class="flex items-center justify-between px-4 py-1.5 text-slate-700 hover:bg-slate-50 {{ request()->is('dashboard/admin*') ? 'font-bold text-indigo-600 bg-indigo-50/50' : '' }}">
+                            <span>Admin Ops & BC</span>
+                            @if(request()->is('dashboard/admin*')) <i data-lucide="check" class="w-3 h-3 text-indigo-600"></i> @endif
+                        </a>
+                        <a href="{{ route('login.demo', 'manager') }}" class="flex items-center justify-between px-4 py-1.5 text-slate-700 hover:bg-slate-50 {{ request()->is('dashboard/manager*') ? 'font-bold text-emerald-600 bg-emerald-50/50' : '' }}">
+                            <span>General Manager</span>
+                            @if(request()->is('dashboard/manager*')) <i data-lucide="check" class="w-3 h-3 text-emerald-600"></i> @endif
+                        </a>
+                    </div>
+                @endif
 
                 <!-- Logout -->
                 <div class="border-t border-slate-100 pt-1">
