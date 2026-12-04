@@ -833,7 +833,7 @@ class ShipmentService
             'payment:id,shipment_id,status_pembayaran,jumlah',
             'creator:id,name',
             'history:id,shipment_id,status,lokasi,keterangan,updated_by,created_at',
-            'changeRequests:id,shipment_id,requested_by,reviewed_by,approved_by,status,reason,created_at',
+            'changeRequests:id,shipment_id,requested_by_cs,reviewed_by_admin,approved_by_manager,status,cs_message,created_at',
             'changeRequests.requester:id,name',
             'changeRequests.reviewer:id,name',
             'changeRequests.approver:id,name',
