@@ -218,18 +218,20 @@
                 </form>
 
                 <!-- One-click bypass links for test ease -->
-                <div class="text-center pt-2">
-                    <p class="text-xs text-slate-400">Atau langsung buka dashboard:</p>
-                    <div class="flex flex-wrap items-center justify-center gap-3 mt-1.5 text-xs">
-                        <a href="{{ route('login.demo', 'cs') }}" class="font-semibold text-blue-600 hover:underline">CS</a>
-                        <span class="text-slate-300">•</span>
-                        <a href="{{ route('login.demo', 'admin') }}" class="font-semibold text-indigo-600 hover:underline">Admin</a>
-                        <span class="text-slate-300">•</span>
-                        <a href="{{ route('login.demo', 'manager') }}" class="font-semibold text-emerald-600 hover:underline">Manager</a>
-                        <span class="text-slate-300">•</span>
-                        <a href="{{ route('login.demo', 'customer') }}" class="font-semibold text-amber-600 hover:underline">Pelanggan</a>
+                @if(Route::has('login.demo'))
+                    <div class="text-center pt-2">
+                        <p class="text-xs text-slate-400">Atau langsung buka dashboard:</p>
+                        <div class="flex flex-wrap items-center justify-center gap-3 mt-1.5 text-xs">
+                            <a href="{{ route('login.demo', 'cs') }}" class="font-semibold text-blue-600 hover:underline">CS</a>
+                            <span class="text-slate-300">•</span>
+                            <a href="{{ route('login.demo', 'admin') }}" class="font-semibold text-indigo-600 hover:underline">Admin</a>
+                            <span class="text-slate-300">•</span>
+                            <a href="{{ route('login.demo', 'manager') }}" class="font-semibold text-emerald-600 hover:underline">Manager</a>
+                            <span class="text-slate-300">•</span>
+                            <a href="{{ route('login.demo', 'customer') }}" class="font-semibold text-amber-600 hover:underline">Pelanggan</a>
+                        </div>
                     </div>
-                </div>
+                @endif
 
                 <div class="pt-4 border-t border-slate-200 text-center">
                     <p class="text-xs text-slate-600">
