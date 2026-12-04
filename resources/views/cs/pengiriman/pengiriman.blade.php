@@ -122,22 +122,25 @@
                             </td>
 
                             <!-- Status Pengiriman -->
-                            <td class="py-3 px-3 whitespace-nowrap">
-                                @if($item->status === 'Terkirim')
+                            <td class="py-3 px-3">
+                                @php
+                                    $stepLabel = $item->current_step_label ?? $item->status;
+                                @endphp
+                                @if(in_array($item->status, ['Terkirim', 'Delivered', 'Selesai Diterima'], true))
                                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <i data-lucide="check-circle" class="w-3 h-3"></i> Terkirim
+                                        <i data-lucide="check-circle" class="w-3 h-3 shrink-0"></i> {{ $stepLabel }}
                                     </span>
-                                @elseif($item->status === 'Dalam Perjalanan')
+                                @elseif(in_array($item->status, ['Dalam Perjalanan', 'In Transit', 'Berthing', 'Delivery'], true))
                                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
-                                        <i data-lucide="truck" class="w-3 h-3"></i> Dalam Perjalanan
+                                        <i data-lucide="truck" class="w-3 h-3 shrink-0"></i> {{ $stepLabel }}
                                     </span>
-                                @elseif($item->status === 'Diproses')
+                                @elseif(in_array($item->status, ['Diproses', 'On Process', 'Customs Clearance'], true))
                                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                        <i data-lucide="refresh-cw" class="w-3 h-3"></i> Diproses
+                                        <i data-lucide="refresh-cw" class="w-3 h-3 shrink-0"></i> {{ $stepLabel }}
                                     </span>
                                 @else
                                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                        <i data-lucide="sparkles" class="w-3 h-3"></i> Booking
+                                        <i data-lucide="sparkles" class="w-3 h-3 shrink-0"></i> {{ $stepLabel }}
                                     </span>
                                 @endif
                             </td>

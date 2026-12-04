@@ -45,7 +45,9 @@ class AdminController extends Controller
         $shipments = $this->shipmentService->paginateForAdmin(
             $request->only(['search', 'status', 'status_bea_cukai', 'moda'])
         );
-        $fleets = Fleet::where('status_armada', 'Tersedia')->get();
+        $fleets = Fleet::where('status_armada', 'Tersedia')
+            ->select('id', 'nama_armada', 'jenis_armada', 'plat_nomor')
+            ->get();
 
         return view('admin.pengiriman.pengiriman', compact('shipments', 'fleets'));
     }

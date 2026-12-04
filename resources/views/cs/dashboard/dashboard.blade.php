@@ -153,7 +153,7 @@
 
                             <!-- Berat -->
                             <td class="py-3.5 px-4 whitespace-nowrap font-bold text-slate-800 tabular-nums">
-                                {{ number_format($item->total_berat, 2, ',', '.') }} Kg
+                                {{ number_format($item->total_berat, 0, ',', '.') }} Kg
                                 <span class="block text-[10px] text-slate-400 font-normal">{{ $item->total_pcs }} Pcs</span>
                             </td>
 

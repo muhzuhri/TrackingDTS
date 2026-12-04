@@ -58,7 +58,7 @@ Route::middleware(['auth', 'role:cs'])->prefix('dashboard/cs')->name('dashboard.
     // Menu: Pengajuan dari Pelanggan
     Route::get('/customer-orders', [CsController::class, 'customerOrders'])->name('.customer-orders');
     Route::post('/customer-orders/{id}/request-revision', [CsController::class, 'requestOrderRevision'])->name('.customer-orders.request-revision');
-    Route::get('/pengajuan-pelanggan', fn () => redirect()->route('dashboard.cs.customer-orders'));
+    Route::get('/pengajuan-pelanggan', fn () => redirect()->route('dashboard.cs.customer-orders'))->name('.pengajuan-pelanggan');
 
     // Menu: Verifikasi & Pengajuan Akun Pelanggan (CS Review & Ajukan ke Manager)
     Route::get('/customer-approvals', [CsController::class, 'customerApprovals'])->name('.customer-approvals');
@@ -68,11 +68,11 @@ Route::middleware(['auth', 'role:cs'])->prefix('dashboard/cs')->name('dashboard.
     // Menu 3: Lacak Resi
     Route::get('/lacak', [CsController::class, 'tracking'])->name('.tracking');
     Route::post('/lacak/{id}/checkpoint', [CsController::class, 'storeCheckpoint'])->name('.tracking.checkpoint');
-    Route::get('/tracking', fn () => redirect()->route('dashboard.cs.tracking'));
+    Route::get('/tracking', fn () => redirect()->route('dashboard.cs.tracking'))->name('.tracking.alias');
 
     // Menu 4: Data Pengiriman
     Route::get('/pengiriman', [CsController::class, 'shipments'])->name('.shipments');
-    Route::get('/shipments', fn () => redirect()->route('dashboard.cs.shipments'));
+    Route::get('/shipments', fn () => redirect()->route('dashboard.cs.shipments'))->name('.shipments.alias');
     Route::get('/pengiriman/{id}/edit', [CsController::class, 'editShipment'])->name('.edit');
     Route::put('/pengiriman/{id}', [CsController::class, 'updateShipment'])->name('.update');
     Route::delete('/pengiriman/{id}', [CsController::class, 'destroyShipment'])->name('.destroy');
@@ -110,33 +110,33 @@ Route::middleware(['auth', 'role:admin'])->prefix('dashboard/admin')->name('dash
     Route::get('/shipments', [AdminController::class, 'shipments'])->name('.shipments');
     Route::get('/pengiriman', fn () => redirect()->route('dashboard.admin.shipments'))->name('.pengiriman');
     Route::put('/shipments/{id}/status', [AdminController::class, 'updateStatus'])->name('.shipments.updateStatus');
-    Route::put('/pengiriman/{id}/status', [AdminController::class, 'updateStatus']);
+    Route::put('/pengiriman/{id}/status', [AdminController::class, 'updateStatus'])->name('.pengiriman.status');
     Route::post('/shipments/{id}/rollback', [AdminController::class, 'rollbackStatus'])->name('.shipments.rollback');
-    Route::post('/pengiriman/{id}/rollback', [AdminController::class, 'rollbackStatus']);
+    Route::post('/pengiriman/{id}/rollback', [AdminController::class, 'rollbackStatus'])->name('.pengiriman.rollback');
 
     // Menu 3: Manajemen Armada
     Route::get('/fleet', [AdminController::class, 'fleet'])->name('.fleet');
     Route::get('/armada', fn () => redirect()->route('dashboard.admin.fleet'))->name('.armada');
     Route::post('/fleet', [AdminController::class, 'storeFleet'])->name('.fleet.store');
-    Route::post('/armada', [AdminController::class, 'storeFleet']);
+    Route::post('/armada', [AdminController::class, 'storeFleet'])->name('.armada.store');
     Route::put('/fleet/{id}/status', [AdminController::class, 'updateFleetStatus'])->name('.fleet.updateStatus');
-    Route::put('/armada/{id}/status', [AdminController::class, 'updateFleetStatus']);
+    Route::put('/armada/{id}/status', [AdminController::class, 'updateFleetStatus'])->name('.armada.status');
     Route::delete('/fleet/{id}', [AdminController::class, 'destroyFleet'])->name('.fleet.destroy');
-    Route::delete('/armada/{id}', [AdminController::class, 'destroyFleet']);
+    Route::delete('/armada/{id}', [AdminController::class, 'destroyFleet'])->name('.armada.destroy');
 
     // Menu 4: Dokumen & B/L
     Route::get('/documents', [AdminController::class, 'documents'])->name('.documents');
     Route::get('/dokumen', fn () => redirect()->route('dashboard.admin.documents'))->name('.dokumen');
     Route::post('/documents', [AdminController::class, 'storeDocument'])->name('.documents.store');
-    Route::post('/dokumen', [AdminController::class, 'storeDocument']);
+    Route::post('/dokumen', [AdminController::class, 'storeDocument'])->name('.dokumen.store');
     Route::delete('/documents/{id}', [AdminController::class, 'destroyDocument'])->name('.documents.destroy');
-    Route::delete('/dokumen/{id}', [AdminController::class, 'destroyDocument']);
+    Route::delete('/dokumen/{id}', [AdminController::class, 'destroyDocument'])->name('.dokumen.destroy');
 
     // Menu 5: Keuangan & Invoice
     Route::get('/finance', [AdminController::class, 'finance'])->name('.finance');
     Route::get('/keuangan', fn () => redirect()->route('dashboard.admin.finance'))->name('.keuangan');
     Route::put('/finance/{id}/status', [AdminController::class, 'updatePaymentStatus'])->name('.finance.updateStatus');
-    Route::put('/keuangan/{id}/status', [AdminController::class, 'updatePaymentStatus']);
+    Route::put('/keuangan/{id}/status', [AdminController::class, 'updatePaymentStatus'])->name('.keuangan.status');
 
     // Menu: Review & Verifikasi Dokumen Invoice (Approval Workflow)
     Route::get('/invoice-approvals', [AdminController::class, 'invoiceApprovals'])->name('.invoice-approvals');
@@ -183,9 +183,9 @@ Route::middleware(['auth', 'role:manager'])->prefix('dashboard/manager')->name('
     Route::get('/reports', [ManagerController::class, 'reports'])->name('.reports');
     Route::get('/laporan', fn () => redirect()->route('dashboard.manager.reports'))->name('.laporan');
     Route::get('/reports/export-csv', [ManagerController::class, 'exportCsv'])->name('.reports.exportCsv');
-    Route::get('/laporan/export-csv', [ManagerController::class, 'exportCsv']);
+    Route::get('/laporan/export-csv', [ManagerController::class, 'exportCsv'])->name('.laporan.export-csv');
     Route::delete('/reports/{id}', [ManagerController::class, 'destroyShipment'])->name('.reports.destroy');
-    Route::delete('/laporan/{id}', [ManagerController::class, 'destroyShipment']);
+    Route::delete('/laporan/{id}', [ManagerController::class, 'destroyShipment'])->name('.laporan.destroy');
 
     // Menu Baru: Laporan Total Transaksi & Penagihan (PDF)
     Route::get('/financial-report', [ManagerController::class, 'financialReport'])->name('.financial-report');
@@ -219,13 +219,13 @@ Route::middleware(['auth', 'role:manager'])->prefix('dashboard/manager')->name('
     Route::get('/staff', [ManagerController::class, 'staff'])->name('.staff');
     Route::get('/staf', fn () => redirect()->route('dashboard.manager.staff'))->name('.staf');
     Route::post('/staff', [ManagerController::class, 'storeStaff'])->name('.staff.store');
-    Route::post('/staf', [ManagerController::class, 'storeStaff']);
+    Route::post('/staf', [ManagerController::class, 'storeStaff'])->name('.staf.store');
     Route::put('/staff/{id}/toggle-status', [ManagerController::class, 'toggleStaffStatus'])->name('.staff.toggleStatus');
-    Route::put('/staf/{id}/toggle-status', [ManagerController::class, 'toggleStaffStatus']);
+    Route::put('/staf/{id}/toggle-status', [ManagerController::class, 'toggleStaffStatus'])->name('.staf.toggle-status');
     Route::put('/staff/{id}/reset-password', [ManagerController::class, 'resetStaffPassword'])->name('.staff.resetPassword');
-    Route::put('/staf/{id}/reset-password', [ManagerController::class, 'resetStaffPassword']);
+    Route::put('/staf/{id}/reset-password', [ManagerController::class, 'resetStaffPassword'])->name('.staf.reset-password');
     Route::delete('/staff/{id}', [ManagerController::class, 'destroyStaff'])->name('.staff.destroy');
-    Route::delete('/staf/{id}', [ManagerController::class, 'destroyStaff']);
+    Route::delete('/staf/{id}', [ManagerController::class, 'destroyStaff'])->name('.staf.destroy');
 
     // Menu 7: Ganti Password (ProfileController Terpadu)
     Route::get('/password', [ProfileController::class, 'edit'])->name('.password');
