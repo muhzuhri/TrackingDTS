@@ -66,14 +66,18 @@ class AdminController extends Controller
             'keterangan'        => 'nullable|string',
             'pod_penerima'      => 'nullable|string',
             'pod_foto'          => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
-            'active_leg_id'     => 'nullable|integer',
-            'active_leg_status' => 'nullable|in:pending,in_transit,completed',
+            'active_leg_id'      => 'nullable|integer',
+            'active_leg_status'  => 'nullable|in:pending,in_transit,completed',
+            'current_step'       => 'nullable|integer|min:1',
+            'current_step_label' => 'nullable|string|max:255',
         ]);
 
         $shipment = $this->shipmentService->updateOperationalStatus($id, $validated, $request->file('pod_foto'));
 
+        $stepLabel = $validated['current_step_label'] ?? $shipment->current_step_label ?? $validated['status'];
+
         return redirect()->back()
-            ->with('success', "Status pengiriman resi {$shipment->no_resi} berhasil diperbarui menjadi '{$validated['status']}'!");
+            ->with('success', "Status pengiriman resi {$shipment->no_resi} berhasil diperbarui menjadi '{$stepLabel}'!");
     }
 
     /**

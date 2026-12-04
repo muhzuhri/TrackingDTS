@@ -9,9 +9,11 @@
 @endpush
 
 @section('content')
-<div class="space-y-6" x-data="{
+<div class="space-y-6" @open-stage-detail.window="openStageDetail($event.detail)" x-data="{
     showCheckpointModal: false,
     showPhotoModal: false,
+    showStageDetailModal: false,
+    selectedStageDetail: null,
     photoModalTitle: '',
     photoModalUrl: '',
     selectedMacroStatus: '{{ $shipment['status'] ?? 'Dalam Perjalanan & Transit' }}',
@@ -19,6 +21,10 @@
         this.photoModalUrl = url;
         this.photoModalTitle = title;
         this.showPhotoModal = true;
+    },
+    openStageDetail(detail) {
+        this.selectedStageDetail = detail;
+        this.showStageDetailModal = true;
     }
 }">
 
@@ -82,10 +88,7 @@
 
                 <!-- Status & Action Buttons -->
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <span class="px-3 py-1 rounded-full text-xs font-bold {{ ($shipment['current_stage_number'] ?? 1) === 5 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200' }} flex items-center gap-1.5">
-                        <i data-lucide="{{ ($shipment['current_stage_number'] ?? 1) === 5 ? 'check-circle' : 'navigation' }}" class="w-3.5 h-3.5"></i>
-                        {{ $shipment['status_badge'] ?? ($shipment['status'] ?? 'Active') }}
-                    </span>
+                   
                     <span class="text-xs font-semibold text-slate-500">
                         Est. Tiba: <strong class="text-slate-900 tabular-nums">{{ $shipment['estimated_arrival'] ?? '-' }}</strong>
                     </span>
@@ -111,6 +114,13 @@
                         'desc' => 'Di ' . $asalUtama,
                         'done' => true,
                         'current' => ($rawStatus === 'Booking' && !$hasStartedLegs),
+                        'origin' => $asalUtama,
+                        'destination' => $asalUtama,
+                        'mode' => $shipment['service'] ?? 'Gudang Asal',
+                        'fleet' => '-',
+                        'timestamp' => $shipment['created_at'] ?? '-',
+                        'officer' => 'Tim Operasional',
+                        'notes' => 'Pencatatan order dan pengemasan kargo di titik asal.',
                     ];
                     $dynamicStages[] = [
                         'step' => 2,
@@ -118,28 +128,58 @@
                         'desc' => 'Di ' . $asalUtama,
                         'done' => ($rawStatus !== 'Booking' || $hasStartedLegs),
                         'current' => ($rawStatus === 'Pick Up' && !$hasStartedLegs),
+                        'origin' => $asalUtama,
+                        'destination' => $asalUtama,
+                        'mode' => 'Armada Pick Up',
+                        'fleet' => $shipment['fleet_name'] ?? '-',
+                        'timestamp' => $shipment['updated_at'] ?? '-',
+                        'officer' => 'Kurir / Driver',
+                        'notes' => 'Pengambilan kargo dari lokasi pengirim menuju hub keberangkatan.',
                     ];
 
+                    $shortLoc = fn(?string $loc): string => $loc ? trim(explode(',', $loc)[0]) : '-';
                     $stepNum = 3;
                     $totalLegs = count($shipment['legs']);
                     foreach ($shipment['legs'] as $lIdx => $leg) {
                         $lAsal = $lIdx === 0 ? $asalUtama : ($leg['origin_name'] ?: $asalUtama);
                         $lTujuan = $lIdx === $totalLegs - 1 ? $tujuanUtama : ($leg['destination_name'] ?: $tujuanUtama);
                         $lStatus = $leg['status'] ?? 'pending';
+                        $lMode = $leg['transport_mode'] ?? $leg['moda'] ?? $leg['mode'] ?? ($shipment['service'] ?? '-');
+                        $lFleet = $leg['fleet_name'] ?? $leg['armada'] ?? $leg['armada_name'] ?? $leg['vehicle_name'] ?? '-';
+                        $lTime = $leg['updated_at'] ?? $leg['completed_at'] ?? $leg['started_at'] ?? '-';
+                        $lOfficer = $leg['officer'] ?? $leg['pic'] ?? 'Tim Operasional';
+                        $lNotes = $leg['notes'] ?? $leg['keterangan'] ?? 'Perjalanan segmen menuju ' . $lTujuan;
+                        $lDuration = $leg['estimated_duration_label'] ?? ($leg['estimated_duration_hours'] ?? null ? $leg['estimated_duration_hours'] . ' jam' : '-');
 
                         $dynamicStages[] = [
                             'step' => $stepNum++,
-                            'name' => 'Dikirim ke ' . \Illuminate\Support\Str::limit($lTujuan, 24),
-                            'desc' => \Illuminate\Support\Str::limit($lAsal, 18) . ' → ' . \Illuminate\Support\Str::limit($lTujuan, 18),
+                            'name' => 'Dikirim ke ' . $shortLoc($lTujuan),
+                            'desc' => $shortLoc($lAsal) . ' → ' . $shortLoc($lTujuan),
                             'done' => in_array($lStatus, ['in_transit', 'completed'], true),
                             'current' => ($lStatus === 'in_transit'),
+                            'origin' => $lAsal,
+                            'destination' => $lTujuan,
+                            'mode' => $lMode,
+                            'fleet' => $lFleet,
+                            'duration' => $lDuration,
+                            'timestamp' => $lTime,
+                            'officer' => $lOfficer,
+                            'notes' => $lNotes,
                         ];
                         $dynamicStages[] = [
                             'step' => $stepNum++,
                             'name' => $lIdx === $totalLegs - 1 ? 'Selesai Diterima' : 'Sampai di Transit',
-                            'desc' => $lIdx === $totalLegs - 1 ? ('Di ' . $lTujuan . ' (BAST)') : ('Diproses di ' . \Illuminate\Support\Str::limit($lTujuan, 20)),
+                            'desc' => $lIdx === $totalLegs - 1 ? ('Di ' . $shortLoc($lTujuan) . ' (BAST)') : ('Diproses di ' . $shortLoc($lTujuan)),
                             'done' => ($lStatus === 'completed'),
                             'current' => ($lStatus === 'completed' && ($lIdx === $totalLegs - 1 || ($shipment['legs'][$lIdx + 1]['status'] ?? 'pending') === 'pending')),
+                            'origin' => $lAsal,
+                            'destination' => $lTujuan,
+                            'mode' => $lMode,
+                            'fleet' => $lFleet,
+                            'duration' => $lDuration,
+                            'timestamp' => $lTime,
+                            'officer' => $lOfficer,
+                            'notes' => $lIdx === $totalLegs - 1 ? 'Kargo telah tiba dan diserahterimakan di tujuan akhir.' : 'Kargo tiba di hub transit ' . $lTujuan . ' untuk proses lanjutan.',
                         ];
                     }
                 } else {
@@ -162,52 +202,14 @@
                                     {{ $stg['step'] }}
                                 @endif
                             </div>
-                            <p class="text-xs font-bold text-slate-900 leading-tight">{{ $stg['name'] }}</p>
+                            <p class="text-xs font-bold text-slate-900 leading-tight line-clamp-1 truncate w-full" title="{{ $stg['name'] }}">{{ $stg['name'] }}</p>
                             <p class="text-[11px] text-slate-500 mt-1 leading-tight">{{ $stg['desc'] }}</p>
+                            
                         </div>
                     @endforeach
                 </div>
             </div>
 
-            <!-- Segmen Rute Multimodal (Multi-Leg Journey) -->
-            @if(!empty($shipment['legs']) && count($shipment['legs']) > 0)
-                <div class="py-3 border-b border-slate-200">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2.5 flex items-center gap-1.5">
-                        <i data-lucide="git-commit" class="w-3.5 h-3.5 text-blue-600"></i>
-                        <span>Segmen Rute Perjalanan Multimodal:</span>
-                    </span>
-                    <div class="flex flex-wrap items-center gap-2">
-                        @foreach($shipment['legs'] as $lIdx => $leg)
-                            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium {{ $leg['status'] === 'completed' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : ($leg['status'] === 'in_transit' ? 'bg-blue-50 text-blue-800 border-blue-300 ring-1 ring-blue-400 font-bold' : 'bg-slate-50 text-slate-600 border-slate-200') }}">
-                                <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold {{ $leg['status'] === 'completed' ? 'bg-emerald-600 text-white' : ($leg['status'] === 'in_transit' ? 'bg-blue-600 text-white' : 'bg-slate-300 text-slate-700') }}">
-                                    {{ $leg['leg_order'] }}
-                                </span>
-                                @php
-                                    $legAsal = $loop->first ? ($shipment['origin'] ?: $leg['origin_name']) : $leg['origin_name'];
-                                    $legTujuan = $loop->last ? ($shipment['destination'] ?: $leg['destination_name']) : $leg['destination_name'];
-                                @endphp
-                                <span>{{ $legAsal }} &rarr; {{ $legTujuan }}</span>
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase {{ $leg['moda'] === 'laut' ? 'bg-blue-100 text-blue-700' : ($leg['moda'] === 'udara' ? 'bg-purple-100 text-purple-700' : 'bg-amber-100 text-amber-800') }}">
-                                    @if($leg['moda'] === 'laut') 🚢 Laut @elseif($leg['moda'] === 'udara') ✈️ Udara @else 🚚 Darat @endif
-                                </span>
-                                @if(!empty($leg['armada_name']))
-                                    <span class="text-[10px] text-slate-500 font-normal">({{ $leg['armada_name'] }})</span>
-                                @endif
-                                @if($leg['status'] === 'completed')
-                                    <span class="text-[10px] text-emerald-600 font-bold">✓ Selesai</span>
-                                @elseif($leg['status'] === 'in_transit')
-                                    <span class="text-[10px] text-blue-600 font-bold animate-pulse">● Aktif</span>
-                                @else
-                                    <span class="text-[10px] text-slate-400">Menunggu</span>
-                                @endif
-                            </div>
-                            @if(!$loop->last)
-                                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
-                            @endif
-                        @endforeach
-                    </div>
-                </div>
-            @endif
 
             <!-- Data Pengirim, Konsinyee & Rute Pelabuhan B2B -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2 text-xs">
@@ -273,11 +275,7 @@
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <h4 class="text-xs font-bold text-slate-900">{{ $cp['title'] }}</h4>
-                                    @if(!empty($cp['macro_status']))
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                                            {{ $cp['macro_status'] }}
-                                        </span>
-                                    @endif
+                                    
                                     @if(!empty($cp['leg_info']))
                                         <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {{ ($cp['leg_info']['moda'] ?? '') === 'laut' ? 'bg-blue-50 text-blue-700 border border-blue-200' : (($cp['leg_info']['moda'] ?? '') === 'udara' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-amber-50 text-amber-800 border border-amber-200') }}">
                                             @if(($cp['leg_info']['moda'] ?? '') === 'laut') 🚢 Laut @elseif(($cp['leg_info']['moda'] ?? '') === 'udara') ✈️ Udara @else 🚚 Darat @endif
@@ -292,19 +290,16 @@
                                 <span class="text-[11px] text-slate-400 font-mono tabular-nums">{{ $cp['time'] }}</span>
                             </div>
 
-                            <p class="text-xs text-slate-600 leading-relaxed mb-2">{{ $cp['desc'] }}</p>
+                            @php
+                                $cleanDesc = trim((string) preg_replace('/\s*\[Bea Cukai:[^\]]*\]/i', '', $cp['desc'] ?? ''));
+                                $cleanTitle = trim((string) ($cp['title'] ?? ''));
+                            @endphp
+                            @if($cleanDesc !== '' && strcasecmp($cleanDesc, $cleanTitle) !== 0)
+                                <p class="text-xs text-slate-600 leading-relaxed ">{{ $cleanDesc }}</p>
+                            @endif
                             
                             <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500">
-                                <div class="flex items-center gap-2">
-                                    <span class="flex items-center gap-1 font-semibold text-slate-700">
-                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
-                                        {{ $cp['location'] }}
-                                    </span>
-                                    @if(!empty($cp['pic']))
-                                        <span class="text-slate-300">•</span>
-                                        <span class="text-slate-400">Oleh: {{ $cp['pic'] }}</span>
-                                    @endif
-                                </div>
+                                
 
                                 {{-- Bukti Foto Awal (Pick Up) / Akhir (POD) --}}
                                 @if(!empty($cp['has_pickup_photo']) && !empty($shipment['pickup_photo']))
@@ -690,6 +685,77 @@
         </div>
     @endif
 
+    <!-- Modal Detail Tahapan Perjalanan -->
+    <div x-show="showStageDetailModal"
+         x-cloak
+         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div @click.away="showStageDetailModal = false"
+             class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
+            <div class="flex items-start justify-between border-b border-slate-200 pb-3">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600"
+                          x-text="'Tahap ' + (selectedStageDetail ? selectedStageDetail.step : '')"></span>
+                    <h3 class="text-sm font-bold text-slate-900 mt-0.5"
+                        x-text="selectedStageDetail ? selectedStageDetail.name : ''"></h3>
+                </div>
+                <button type="button" @click="showStageDetailModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2.5 text-xs">
+                <div class="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div>
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase block">Titik Asal</span>
+                        <span class="font-semibold text-slate-800" x-text="selectedStageDetail ? selectedStageDetail.origin : '-'"></span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase block">Titik Tujuan</span>
+                        <span class="font-semibold text-slate-800" x-text="selectedStageDetail ? selectedStageDetail.destination : '-'"></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase block">Moda Transportasi</span>
+                        <span class="font-semibold text-slate-800" x-text="selectedStageDetail ? selectedStageDetail.mode : '-'"></span>
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase block">Nama Armada</span>
+                        <span class="font-semibold text-slate-800" x-text="selectedStageDetail ? selectedStageDetail.fleet : '-'"></span>
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase block">Estimasi Durasi</span>
+                        <span class="font-semibold text-slate-800" x-text="selectedStageDetail ? (selectedStageDetail.duration || '-') : '-'"></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase block">Waktu Checkpoint</span>
+                        <span class="font-semibold text-slate-800" x-text="selectedStageDetail ? selectedStageDetail.timestamp : '-'"></span>
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                        <span class="text-[10px] font-semibold text-slate-400 uppercase block">Petugas / PIC</span>
+                        <span class="font-semibold text-slate-800" x-text="selectedStageDetail ? selectedStageDetail.officer : '-'"></span>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100">
+                    <span class="text-[10px] font-semibold text-blue-600 uppercase block mb-1">Catatan Operasional</span>
+                    <p class="text-slate-700 leading-relaxed" x-text="selectedStageDetail ? selectedStageDetail.notes : '-'"></p>
+                </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex justify-end">
+                <button type="button" @click="showStageDetailModal = false"
+                        class="px-4 py-1.5 text-xs font-semibold text-white bg-slate-800 hover:bg-slate-900 rounded-lg">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection
 
@@ -711,6 +777,10 @@
         'statusBadge' => $shipment['status_badge'] ?? ($shipment['status'] ?? ''),
         'fleetName' => $shipment['fleet_name'] ?: 'Armada DTS',
         'legs' => $shipment['legs'] ?? [],
+        'activeFleetLat' => $shipment['active_fleet_lat'] ?? null,
+        'activeFleetLng' => $shipment['active_fleet_lng'] ?? null,
+        'segmentProgressPercent' => $shipment['segment_progress_percent'] ?? null,
+        'activeSegmentDurationHours' => $shipment['active_segment_duration_hours'] ?? null,
         'etdRaw' => $shipment['etd_raw'] ?? null,
         'etaRaw' => $shipment['eta_raw'] ?? null,
         'cacheRouteUrl' => route('public.tracking.cacheRoute'),

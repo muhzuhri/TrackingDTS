@@ -6,6 +6,20 @@ import {
 } from './port-coordinates.js';
 import { readJsonScript, refreshIcons } from '../../utils/dom.js';
 
+// Event delegation untuk tombol "Lihat Detail" pada stepper alur status
+document.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-step-detail-btn]');
+    if (!btn) return;
+    const raw = btn.getAttribute('data-step-detail');
+    if (!raw) return;
+    try {
+        const detail = JSON.parse(raw);
+        window.dispatchEvent(new CustomEvent('open-stage-detail', { detail }));
+    } catch (e) {
+        console.error('Gagal mem-parsing detail tahapan:', e);
+    }
+});
+
 function escapeHtml(text) {
     return String(text ?? '')
         .replace(/&/g, '&amp;')
@@ -215,8 +229,9 @@ async function initCsTrackingMap() {
             const polyline = L.polyline(legRouteCoords, {
                 color: strokeColor,
                 weight: strokeWidth,
-                dashArray: dashArray,
+                dashArray: isLegActive ? '8, 8' : dashArray,
                 opacity: strokeOpacity,
+                className: isLegActive ? 'animate-dash-flow' : '',
             }).addTo(map);
 
             const modaLabel = legModa === 'laut' ? 'Laut (Kapal) 🚢' : (legModa === 'udara' ? 'Udara (Pesawat) ✈️' : 'Darat (Truk) 🚚');
@@ -324,14 +339,7 @@ async function initCsTrackingMap() {
                 iconAnchor: [18, 16],
             });
 
-            L.marker(legMidCoord, { icon: segmentVehicleIcon, zIndexOffset: 300 })
-                .addTo(map)
-                .bindPopup(
-                    `<b>Segmen ${leg.leg_order}:</b> ${escapeHtml(leg.origin_name)} &rarr; ${escapeHtml(leg.destination_name)}<br>` +
-                    `<b>Moda:</b> ${modaLabel}<br>` +
-                    `<b>Armada:</b> ${escapeHtml(leg.armada_name || 'Armada Logistik DTS')}<br>` +
-                    `<span style="font-weight: bold; color: ${strokeColor};">Status: ${statusLabel}</span>`
-                );
+            // Hanya tampilkan 1 ikon armada aktif (fleetMarkerIcon), tidak menumpuk di setiap segmen.
 
             // Cek jika leg ini adalah leg yang sedang aktif berjalan
             if (isLegActive && !activeLeg) {
@@ -355,6 +363,17 @@ async function initCsTrackingMap() {
         if (isDelivered) {
             fleetCoord = lastLegEndCoord;
             activeSegmentText = 'Kargo telah selesai diserahkan ke konsinyee (POD Sah).';
+        } else if (config.activeFleetLat != null && config.activeFleetLng != null) {
+            fleetCoord = [Number(config.activeFleetLat), Number(config.activeFleetLng)];
+            if (activeLeg) {
+                const legModa = String(activeLeg.moda || 'darat').toLowerCase();
+                isUdaraActive = legModa === 'udara';
+                isDaratActive = legModa === 'darat';
+                activeArmadaName = activeLeg.armada_name || activeArmadaName;
+                activeSegmentText = `Sedang Berjalan di Segmen ${activeLeg.leg_order}: ${activeLeg.origin_name} &rarr; ${activeLeg.destination_name} (${legModa.toUpperCase()})`;
+            } else {
+                activeSegmentText = 'Posisi armada terpantau berdasarkan estimasi rute.';
+            }
         } else if (activeLeg && activeLegMidCoord) {
             fleetCoord = activeLegMidCoord;
             const legModa = String(activeLeg.moda || 'darat').toLowerCase();
@@ -367,25 +386,33 @@ async function initCsTrackingMap() {
             activeSegmentText = 'Kargo dalam persiapan penjemputan di gudang asal.';
         }
 
+        const progressInfo = (config.activeSegmentDurationHours != null && config.segmentProgressPercent != null)
+            ? `<br><span style="color: #64748B; font-size: 11px;">Estimasi perjalanan segmen: ${config.activeSegmentDurationHours} jam &bull; Progres rute ~${config.segmentProgressPercent}%</span>`
+            : '';
+
         const fleetMarkerIcon = L.divIcon({
             className: 'custom-map-marker',
             html: buildFleetMarkerHtml({ isDelivered, isUdara: isUdaraActive, isDarat: isDaratActive }, fleetCoord, lastLegEndCoord || fleetCoord),
             iconSize: [36, 36],
-            iconAnchor: [18, 18],
+            iconAnchor: [6, 32],
         });
 
-        L.marker(fleetCoord, { icon: fleetMarkerIcon })
+        L.marker(fleetCoord, { icon: fleetMarkerIcon, zIndexOffset: 500 })
             .addTo(map)
             .bindPopup(
                 `<b>Posisi Aktual Armada:</b><br>${escapeHtml(activeArmadaName)}<br>` +
-                `<small style="color: #2563EB; font-weight: 600;">${escapeHtml(activeSegmentText)}</small>`
-            )
-            .openPopup();
+                `<small style="color: #2563EB; font-weight: 600;">${escapeHtml(activeSegmentText)}</small>` +
+                progressInfo
+            );
 
         map.fitBounds(allBounds, {
-            padding: [35, 35],
+            padding: [40, 40],
             maxZoom: 9,
         });
+        setTimeout(() => {
+            map.invalidateSize();
+            map.fitBounds(allBounds, { padding: [40, 40], maxZoom: 9 });
+        }, 150);
 
         return;
     }
@@ -421,7 +448,11 @@ async function initCsTrackingMap() {
         opacity: 0.85,
     }).addTo(map);
 
-    map.fitBounds(allBounds, { padding: [35, 35], maxZoom: 9 });
+    map.fitBounds(allBounds, { padding: [40, 40], maxZoom: 9 });
+    setTimeout(() => {
+        map.invalidateSize();
+        map.fitBounds(allBounds, { padding: [40, 40], maxZoom: 9 });
+    }, 150);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

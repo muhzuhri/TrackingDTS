@@ -112,7 +112,7 @@
 
                             <!-- Koli & Berat -->
                             <td class="py-3 px-3 whitespace-nowrap font-bold text-slate-800 tabular-nums">
-                                {{ number_format($item->total_berat, 2) }} Kg
+                                {{ rtrim(rtrim(number_format($item->total_berat, 2, ',', '.'), '0'), ',') }} Kg
                                 <span class="block text-[10px] text-slate-400 font-normal">{{ $item->total_pcs }} Pcs ({{ $item->total_volume }} m³)</span>
                             </td>
 

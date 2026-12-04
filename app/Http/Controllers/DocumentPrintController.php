@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CustomerOrder;
+use App\Models\Shipment;
 use App\Services\ApprovalWorkflowService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,6 +25,8 @@ class DocumentPrintController extends Controller
             ['items', 'creator']
         );
 
+        $this->authorizeCustomerShipment($shipment);
+
         return view('print.resi.resi', compact('shipment', 'revisionInfo'));
     }
 
@@ -38,6 +42,8 @@ class DocumentPrintController extends Controller
             ['items', 'payment', 'creator', 'changeRequests']
         );
 
+        $this->authorizeCustomerShipment($shipment, requirePrepaidForCustomer: true);
+
         $isApproved = ($shipment->invoice_status ?? 'approved') === 'approved';
         $user = auth()->user();
         $isStaffApprover = $user && in_array($user->role, ['admin', 'manager']);
@@ -52,9 +58,15 @@ class DocumentPrintController extends Controller
 
     /**
      * Cetak Lembar Pungutan Kepabeanan & Pajak Pabean (BM, PPH, PPN).
+     * Hanya dapat diakses oleh staf internal (CS, Admin, Manager).
      */
     public function printCustoms(Request $request, int $id): View
     {
+        $user = auth()->user();
+        if (!$user || !in_array($user->role, ['cs', 'admin', 'manager'], true)) {
+            abort(403, 'Dokumen kepabeanan hanya dapat diakses oleh staf internal.');
+        }
+
         [$shipment, $revisionInfo] = $this->approvalWorkflow->resolveRevisionSnapshot(
             $id,
             $request->query('rev'),
@@ -62,5 +74,28 @@ class DocumentPrintController extends Controller
         );
 
         return view('print.kepabeanan.kepabeanan', compact('shipment', 'revisionInfo'));
+    }
+
+    /**
+     * Memastikan customer hanya bisa mengakses shipment milik CustomerOrder-nya sendiri.
+     */
+    protected function authorizeCustomerShipment(Shipment $shipment, bool $requirePrepaidForCustomer = false): void
+    {
+        $user = auth()->user();
+        if (!$user || $user->role !== 'customer') {
+            return;
+        }
+
+        $ownsShipment = CustomerOrder::where('user_id', $user->id)
+            ->where('shipment_id', $shipment->id)
+            ->exists();
+
+        if (!$ownsShipment) {
+            abort(403, 'Anda tidak memiliki akses ke dokumen pengiriman ini.');
+        }
+
+        if ($requirePrepaidForCustomer && strtolower((string) ($shipment->billing_term ?? 'prepaid')) === 'collect') {
+            abort(403, 'Invoice dengan skema penagihan Collect (ditagihkan ke Penerima) tidak tersedia untuk Pengirim.');
+        }
     }
 }

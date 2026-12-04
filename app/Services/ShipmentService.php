@@ -440,6 +440,12 @@ class ShipmentService
     {
         $shipment = Shipment::findOrFail($shipmentId);
         $shipment->status = $data['status'];
+        if (!empty($data['current_step'])) {
+            $shipment->current_step = (int) $data['current_step'];
+        }
+        if (!empty($data['current_step_label'])) {
+            $shipment->current_step_label = $data['current_step_label'];
+        }
 
         if (!empty($data['status_bea_cukai'])) {
             $shipment->status_bea_cukai = $data['status_bea_cukai'];
@@ -515,13 +521,18 @@ class ShipmentService
         }
 
         // Catat juga ke ShipmentCheckpoint agar Riwayat Pergerakan Kargo di Lacak Resi CS & Publik ter-update
+        $checkpointTitle = !empty($data['current_step_label'])
+            ? preg_replace('/^\d+\.\s*/', '', (string) $data['current_step_label'])
+            : $data['status'];
+        $checkpointDesc = !empty($data['keterangan']) ? trim((string) $data['keterangan']) : '';
+
         \App\Models\ShipmentCheckpoint::create([
             'shipment_id'     => $shipment->id,
             'shipment_leg_id' => $activeLegId,
             'macro_status'    => $data['status'],
-            'title'           => $data['status'],
+            'title'           => $checkpointTitle,
             'location_name'   => $data['lokasi'],
-            'description'     => $keteranganHistory,
+            'description'     => $checkpointDesc,
             'happened_at'     => Carbon::now(),
             'created_by'      => $actorName ?: (Auth::check() ? Auth::user()->name : 'Admin Operasional DTS'),
         ]);
@@ -1218,7 +1229,7 @@ class ShipmentService
                     'time_short'       => $cp->happened_at->format('H:i') . ' WIB',
                     'macro_status'     => $cp->macro_status ?: 'Dalam Perjalanan & Transit',
                     'title'            => $cp->title,
-                    'location'         => $cp->location_name,
+                    'location'         => $this->formatShortLocation($cp->location_name),
                     'desc'             => $cp->description ?: 'Laporan pergerakan fisik kargo tercatat resmi.',
                     'pic'              => $cp->created_by ?: 'Operasional Logistik DTS',
                     'is_current'       => $idx === 0,
@@ -1383,6 +1394,8 @@ class ShipmentService
             ? asset('storage/' . $dbShipment->pickup_photo)
             : null;
 
+        $fleetInterp = $this->computeActiveFleetInterpolation($dbShipment, $legsPayload, $currentMacro);
+
         return [
             'raw'                  => $dbShipment,
             'id'                   => $dbShipment->id,
@@ -1424,9 +1437,13 @@ class ShipmentService
             'macro_stage_number'   => $currentMacro,
             'macro_stages'         => $macroStages,
             'legs'                 => $legsPayload,
+            'active_fleet_lat'     => $fleetInterp['active_fleet_lat'],
+            'active_fleet_lng'     => $fleetInterp['active_fleet_lng'],
+            'segment_progress_percent' => $fleetInterp['segment_progress_percent'],
+            'active_segment_duration_hours' => $fleetInterp['active_segment_duration_hours'],
             'current_status'       => $dbShipment->status . ' - ' . (!empty($checkpoints[0]['title']) ? $checkpoints[0]['title'] : 'Dalam penanganan operasional.'),
             'status'               => $dbShipment->status,
-            'status_badge'         => $dbShipment->status,
+            'status_badge'         => $dbShipment->current_step_label ?: $dbShipment->status,
             'created_at_raw'       => $dbShipment->created_at ? $dbShipment->created_at->toIso8601String() : null,
             'etd_raw'              => $dbShipment->etd ? Carbon::parse($dbShipment->etd)->toIso8601String() : ($dbShipment->created_at ? $dbShipment->created_at->toIso8601String() : null),
             'eta_raw'              => $dbShipment->eta ? Carbon::parse($dbShipment->eta)->toIso8601String() : null,
@@ -1451,6 +1468,170 @@ class ShipmentService
                 'photo'            => $podPhotoUrl,
             ],
             'items'                => $dbShipment->items,
+        ];
+    }
+
+    /**
+     * Ringkas nama lokasi panjang agar rapi di dropdown, stepper, dan checkpoint.
+     */
+    public function formatShortLocation(?string $raw): string
+    {
+        $raw = trim((string) $raw);
+        if ($raw === '') {
+            return '-';
+        }
+
+        $parts = array_values(array_filter(array_map('trim', explode(',', $raw))));
+        if (count($parts) <= 2) {
+            return implode(', ', $parts);
+        }
+
+        foreach ($parts as $p) {
+            if (preg_match('/^(Pelabuhan|Bandara|Terminal|Port|Airport)/i', $p)) {
+                $city = end($parts);
+                return $p !== $city ? "{$p}, {$city}" : $p;
+            }
+        }
+
+        $filtered = array_values(array_filter($parts, fn ($p) => !preg_match('/^(Jalan|Jl\.|Gg\.|Komplek|Ruko|Blok)/i', $p)));
+        $sliced = array_slice($filtered ?: $parts, -2);
+
+        return implode(', ', $sliced);
+    }
+
+    /**
+     * Hitung jarak Haversine antar dua koordinat dalam kilometer.
+     */
+    private function calculateHaversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadius = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) * sin($dLat / 2)
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) * sin($dLng / 2);
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        return max(1.0, $earthRadius * $c);
+    }
+
+    /**
+     * Hitung koordinat interpolasi armada aktif berbasis estimasi waktu ETD-ETA dan kontrol Admin.
+     *
+     * @param  array<int, array<string, mixed>>  $legsPayload
+     * @return array<string, mixed>
+     */
+    private function computeActiveFleetInterpolation(Shipment $dbShipment, array $legsPayload, int $currentMacro): array
+    {
+        $legCount = max(1, count($legsPayload));
+        $totalHours = 24.0 * $legCount;
+        if ($dbShipment->etd && $dbShipment->eta) {
+            $diffHours = Carbon::parse($dbShipment->etd)->diffInMinutes(Carbon::parse($dbShipment->eta), false) / 60.0;
+            if ($diffHours > 0) {
+                $totalHours = $diffHours;
+            }
+        }
+
+        // Hitung bobot jarak * moda per segmen
+        $weights = [];
+        $totalWeight = 0.0;
+        foreach ($legsPayload as $idx => $leg) {
+            $oLat = (float) ($leg['origin'][0] ?? 1.1611);
+            $oLng = (float) ($leg['origin'][1] ?? 104.0044);
+            $dLat = (float) ($leg['destination'][0] ?? -6.1025);
+            $dLng = (float) ($leg['destination'][1] ?? 106.8833);
+            $dist = $this->calculateHaversineKm($oLat, $oLng, $dLat, $dLng);
+            $moda = strtolower((string) ($leg['moda'] ?? 'darat'));
+            $modaWeight = match ($moda) {
+                'laut'  => 1.4,
+                'udara' => 0.35,
+                default => 1.0,
+            };
+            $w = $dist * $modaWeight;
+            $weights[$idx] = $w;
+            $totalWeight += $w;
+        }
+
+        $activeIdx = null;
+        $lastCompletedIdx = null;
+        foreach ($legsPayload as $idx => $leg) {
+            if (($leg['status'] ?? '') === 'in_transit' && $activeIdx === null) {
+                $activeIdx = $idx;
+            }
+            if (($leg['status'] ?? '') === 'completed') {
+                $lastCompletedIdx = $idx;
+            }
+        }
+
+        $firstLeg = $legsPayload[0] ?? null;
+        $lastLeg = $legsPayload[$legCount - 1] ?? null;
+        $fallbackLat = (float) ($firstLeg['origin'][0] ?? 1.1611);
+        $fallbackLng = (float) ($firstLeg['origin'][1] ?? 104.0044);
+
+        if ($currentMacro <= 2) {
+            return [
+                'active_fleet_lat'              => $fallbackLat + 0.002,
+                'active_fleet_lng'              => $fallbackLng + 0.002,
+                'segment_progress_percent'      => 0,
+                'active_segment_duration_hours' => round($totalHours / $legCount, 1),
+            ];
+        }
+
+        if ($currentMacro >= 5) {
+            return [
+                'active_fleet_lat'              => (float) ($lastLeg['destination'][0] ?? -6.1025),
+                'active_fleet_lng'              => (float) ($lastLeg['destination'][1] ?? 106.8833),
+                'segment_progress_percent'      => 100,
+                'active_segment_duration_hours' => round($totalHours / $legCount, 1),
+            ];
+        }
+
+        if ($activeIdx !== null) {
+            $leg = $legsPayload[$activeIdx];
+            $segHours = $totalWeight > 0 ? ($totalHours * ($weights[$activeIdx] / $totalWeight)) : ($totalHours / $legCount);
+            $segHours = max(1.0, $segHours);
+
+            $stepStartedAt = null;
+            if (!empty($leg['id'])) {
+                $stepStartedAt = $dbShipment->checkpoints()
+                    ->where('shipment_leg_id', $leg['id'])
+                    ->latest('happened_at')
+                    ->value('happened_at');
+            }
+            $startedAt = $stepStartedAt ? Carbon::parse($stepStartedAt) : ($dbShipment->updated_at ?? Carbon::now());
+            $elapsedHours = max(0.0, $startedAt->diffInMinutes(Carbon::now(), false) / 60.0);
+            $rawProgress = $elapsedHours / $segHours;
+            $progress = min(0.95, max(0.05, $rawProgress));
+
+            $oLat = (float) ($leg['origin'][0] ?? $fallbackLat);
+            $oLng = (float) ($leg['origin'][1] ?? $fallbackLng);
+            $dLat = (float) ($leg['destination'][0] ?? $fallbackLat);
+            $dLng = (float) ($leg['destination'][1] ?? $fallbackLng);
+
+            return [
+                'active_fleet_lat'              => $oLat + ($dLat - $oLat) * $progress,
+                'active_fleet_lng'              => $oLng + ($dLng - $oLng) * $progress,
+                'segment_progress_percent'      => (int) round($progress * 100),
+                'active_segment_duration_hours' => round($segHours, 1),
+            ];
+        }
+
+        if ($lastCompletedIdx !== null) {
+            $leg = $legsPayload[$lastCompletedIdx];
+            $segHours = $totalWeight > 0 ? ($totalHours * ($weights[$lastCompletedIdx] / $totalWeight)) : ($totalHours / $legCount);
+
+            return [
+                'active_fleet_lat'              => (float) ($leg['destination'][0] ?? $fallbackLat) + 0.002,
+                'active_fleet_lng'              => (float) ($leg['destination'][1] ?? $fallbackLng) + 0.002,
+                'segment_progress_percent'      => 100,
+                'active_segment_duration_hours' => round($segHours, 1),
+            ];
+        }
+
+        return [
+            'active_fleet_lat'              => $fallbackLat + 0.002,
+            'active_fleet_lng'              => $fallbackLng + 0.002,
+            'segment_progress_percent'      => 0,
+            'active_segment_duration_hours' => round($totalHours / $legCount, 1),
         ];
     }
 }

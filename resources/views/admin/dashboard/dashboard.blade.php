@@ -5,35 +5,9 @@
 @section('page_subtitle', 'Pengawasan armada pelabuhan/bandara, jalur pabean PPFTZ-03, dan status kontainer Batam')
 
 @section('content')
-<div class="space-y-6" x-data="{
-    updateModalOpen: false,
-    selectedShipment: null,
-    status: 'In Transit',
-    statusBeaCukai: 'Cleared / Approved',
-    lokasi: 'Pelabuhan Batu Ampar Batam',
-    keterangan: '',
-    podPenerima: '',
-    openUpdateModal(shipment) {
-        this.selectedShipment = shipment;
-        this.status = shipment.status || 'In Transit';
-        this.statusBeaCukai = shipment.status_bea_cukai || 'Pending';
-        this.lokasi = shipment.kota_asal || 'Hub Batu Ampar Batam';
-        this.keterangan = '';
-        this.podPenerima = shipment.pod_penerima || '';
-        this.updateModalOpen = true;
-    }
-}">
+<div class="space-y-6">
 
-    <!-- Alert Notifikasi -->
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3 shadow-2xs">
-            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
-            <div>
-                <p class="text-xs font-bold text-emerald-900">Operasi Berhasil</p>
-                <p class="text-xs text-emerald-700 mt-0.5">{{ session('success') }}</p>
-            </div>
-        </div>
-    @endif
+    
 
     @if(session('warning'))
         <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3 shadow-2xs">
@@ -262,13 +236,11 @@
 
                             <!-- Aksi -->
                             <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                                <button type="button"
-                                        @click="openUpdateModal({{ json_encode($shipment) }})"
-                                        title="Update Status Operasional & Bea Cukai"
-                                        aria-label="Update Status Operasional"
-                                        class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition-colors shadow-2xs">
-                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                </button>
+                                <a href="{{ route('dashboard.admin.shipments', ['search' => $shipment->no_resi]) }}"
+                                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-semibold transition-colors shadow-2xs">
+                                    <span>Kelola di Semua Pengiriman</span>
+                                    <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                                </a>
                             </td>
                         </tr>
                     @empty
@@ -281,96 +253,6 @@
                     @endforelse
                 </tbody>
             </table>
-        </div>
-    </div>
-
-    <!-- Modal Update Status Cepat (Alpine.js) -->
-    <div x-show="updateModalOpen"
-         x-cloak
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div @click.away="updateModalOpen = false"
-             class="bg-white rounded-xl border border-slate-200 shadow-xl max-w-lg w-full p-6 space-y-4">
-
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900">Update Status Operasional & Bea Cukai</h3>
-                    <p class="text-xs text-slate-500" x-text="'No. Resi: ' + (selectedShipment ? selectedShipment.no_resi : '')"></p>
-                </div>
-                <button type="button" @click="updateModalOpen = false" class="text-slate-400 hover:text-slate-600">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <form :action="'{{ url('dashboard/admin/shipments') }}/' + (selectedShipment ? selectedShipment.id : '') + '/status'"
-                  method="POST"
-                  enctype="multipart/form-data"
-                  class="space-y-4">
-                @csrf
-                @method('PUT')
-
-                <!-- 8-Tahap Status Operasional -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Status Operasional (8 Tahap)</label>
-                    <select name="status" x-model="status" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
-                        <option value="Booking">Tahap 1: Booking (Booking & Pemuatan Gudang)</option>
-                        <option value="Pick Up">Tahap 2: Pick Up (Pengambilan Kargo / Pick Up)</option>
-                        <option value="On Process">Tahap 3: On Process (Konsolidasi & Timbang Ukur)</option>
-                        <option value="Customs Clearance">Tahap 4: Customs Clearance (Pemeriksaan Pabean BC Batam)</option>
-                        <option value="In Transit">Tahap 5: In Transit (Pelayaran Laut / Penerbangan)</option>
-                        <option value="Berthing">Tahap 6: Berthing (Sandar Pelabuhan / Bongkar Muat)</option>
-                        <option value="Delivery">Tahap 7: Delivery (Pengiriman Last-Mile ke Alamat)</option>
-                        <option value="Delivered">Tahap 8: Delivered (Selesai Diterima / BAST)</option>
-                    </select>
-                </div>
-
-                <!-- Status Bea Cukai -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Status Kepabeanan (PPFTZ-03 Batam)</label>
-                    <select name="status_bea_cukai" x-model="statusBeaCukai" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
-                        <option value="Pending">Pending (Draft Pengajuan)</option>
-                        <option value="In Inspection">In Inspection (Pemeriksaan Dokumen / Fisik)</option>
-                        <option value="Cleared / Approved">Cleared / Approved (Jalur Hijau / NPE Terbit)</option>
-                        <option value="Rejected">Rejected (Perbaikan Dokumen / Hold)</option>
-                    </select>
-                </div>
-
-                <!-- Lokasi Checkpoint -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lokasi Checkpoint Saat Ini</label>
-                    <input type="text" name="lokasi" x-model="lokasi" required placeholder="Contoh: Pelabuhan Batu Ampar Batam / Bandara CGK" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
-                </div>
-
-                <!-- Catatan Riwayat Operasional -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Keterangan Operasional</label>
-                    <textarea name="keterangan" x-model="keterangan" rows="2" placeholder="Catatan kapal, nomor manifest, atau instruksi bongkar muat..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"></textarea>
-                </div>
-
-                <!-- Kondisional Delivered: Nama Penerima & Foto POD -->
-                <div x-show="status === 'Delivered'" x-cloak class="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
-                    <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <i data-lucide="camera" class="w-4 h-4 text-indigo-600"></i>
-                        Bukti Serah Terima Kargo (POD)
-                    </p>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">Nama Penerima / Konsinyee</label>
-                        <input type="text" name="pod_penerima" x-model="podPenerima" placeholder="Nama lengkap penerima..." class="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">Upload Foto Surat Jalan Tanda Tangan / BAST</label>
-                        <input type="file" name="pod_foto" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                    </div>
-                </div>
-
-                <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-                    <button type="button" @click="updateModalOpen = false" class="px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800 border border-slate-200 rounded-lg">
-                        Batal
-                    </button>
-                    <button type="submit" class="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-2xs">
-                        Simpan Perubahan
-                    </button>
-                </div>
-            </form>
         </div>
     </div>
 

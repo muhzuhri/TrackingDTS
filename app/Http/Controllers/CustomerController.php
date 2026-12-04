@@ -362,6 +362,10 @@ class CustomerController extends Controller
             ['items', 'payment', 'creator', 'changeRequests']
         );
 
+        if (strtolower((string) ($shipment->billing_term ?? 'prepaid')) === 'collect') {
+            abort(403, 'Invoice dengan skema penagihan Collect (ditagihkan ke Penerima) tidak tersedia untuk Pengirim.');
+        }
+
         $isApproved = ($shipment->invoice_status ?? 'approved') === 'approved';
         $user = auth()->user();
         $isStaffApprover = $user && in_array($user->role, ['admin', 'manager']);

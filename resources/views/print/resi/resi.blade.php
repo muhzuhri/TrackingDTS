@@ -621,17 +621,6 @@
         </div> <!-- /doc-content -->
     </div>
 
-    <script>
-        // Memastikan jam cetak selalu real-time mengikuti jam lokal saat tombol print ditekan
-        window.addEventListener('beforeprint', () => {
-            const timeEl = document.getElementById('currentPrintTime');
-            if (timeEl) {
-                const now = new Date();
-                const pad = (n) => String(n).padStart(2, '0');
-                const formatted = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
-                timeEl.textContent = formatted;
-            }
-        });
-    </script>
+    @vite(['resources/js/print/print.js'])
 </body>
 </html>

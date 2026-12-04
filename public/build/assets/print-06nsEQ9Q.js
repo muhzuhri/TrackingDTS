@@ -1,0 +1,1 @@
+window.addEventListener(`beforeprint`,()=>{let e=document.getElementById(`currentPrintTime`);if(e){let t=new Date,n=e=>String(e).padStart(2,`0`);e.textContent=`${n(t.getDate())}/${n(t.getMonth()+1)}/${t.getFullYear()}, ${n(t.getHours())}:${n(t.getMinutes())} WIB`}});

@@ -25,7 +25,7 @@ Route::get('/lacak-resi', [PublicController::class, 'tracking'])
     ->middleware('throttle:public-tracking')
     ->name('public.tracking');
 Route::post('/api/tracking/cache-route', [PublicController::class, 'cacheRoute'])
-    ->middleware('throttle:route-cache')
+    ->middleware('throttle:60,1')
     ->name('public.tracking.cacheRoute');
 
 // Alias untuk kompatibilitas tautan lama jika ada
@@ -40,11 +40,13 @@ Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('regi
 Route::post('/register', [AuthController::class, 'register'])
     ->middleware('throttle:register')
     ->name('register.post');
-Route::get('/login/demo/{role}', [AuthController::class, 'demoLogin'])->name('login.demo');
+if (app()->environment(['local', 'testing'])) {
+    Route::get('/login/demo/{role}', [AuthController::class, 'demoLogin'])->name('login.demo');
+}
 Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
 // 3. Modul Customer Service (CS)
-Route::prefix('dashboard/cs')->name('dashboard.cs')->group(function () {
+Route::middleware(['auth', 'role:cs'])->prefix('dashboard/cs')->name('dashboard.cs')->group(function () {
     // Menu 1: Dashboard
     Route::get('/', [CsController::class, 'index'])->name('');
 
@@ -93,12 +95,14 @@ Route::middleware('auth')->group(function () {
 });
 
 // Halaman Cetak Surat Jalan, Commercial Invoice & Lembar Kepabeanan
-Route::get('/print/resi/{id}', [DocumentPrintController::class, 'printResi'])->name('print.resi');
-Route::get('/print/invoice/{id}', [DocumentPrintController::class, 'printInvoice'])->name('print.invoice');
-Route::get('/print/customs/{id}', [DocumentPrintController::class, 'printCustoms'])->name('print.customs');
+Route::middleware('auth')->group(function () {
+    Route::get('/print/resi/{id}', [DocumentPrintController::class, 'printResi'])->name('print.resi');
+    Route::get('/print/invoice/{id}', [DocumentPrintController::class, 'printInvoice'])->name('print.invoice');
+    Route::get('/print/customs/{id}', [DocumentPrintController::class, 'printCustoms'])->name('print.customs');
+});
 
 // 4. Dashboard Admin Operasional & Bea Cukai
-Route::prefix('dashboard/admin')->name('dashboard.admin')->group(function () {
+Route::middleware(['auth', 'role:admin'])->prefix('dashboard/admin')->name('dashboard.admin')->group(function () {
     // Menu 1: Dashboard
     Route::get('/', [AdminController::class, 'index'])->name('');
 
@@ -150,7 +154,7 @@ Route::prefix('dashboard/admin')->name('dashboard.admin')->group(function () {
 });
 
 // 6. Modul Pelanggan / Customer (B2B)
-Route::prefix('dashboard/customer')->name('dashboard.customer')->group(function () {
+Route::middleware(['auth', 'role:customer'])->prefix('dashboard/customer')->name('dashboard.customer')->group(function () {
     Route::get('/', [\App\Http\Controllers\CustomerController::class, 'index'])->name('');
     Route::get('/orders', [\App\Http\Controllers\CustomerController::class, 'orders'])->name('.orders.index');
     Route::get('/orders/create', [\App\Http\Controllers\CustomerController::class, 'createOrder'])->name('.orders.create');
@@ -171,7 +175,7 @@ Route::prefix('dashboard/customer')->name('dashboard.customer')->group(function 
     Route::get('/password', [ProfileController::class, 'edit'])->name('.password');
     Route::put('/password', [ProfileController::class, 'update'])->name('.password.update');
 });
-Route::prefix('dashboard/manager')->name('dashboard.manager')->group(function () {
+Route::middleware(['auth', 'role:manager'])->prefix('dashboard/manager')->name('dashboard.manager')->group(function () {
     // Menu 1: Overview
     Route::get('/', [ManagerController::class, 'index'])->name('');
 
