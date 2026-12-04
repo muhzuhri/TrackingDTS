@@ -25,11 +25,18 @@ class CsController extends Controller
      */
     public function index(): View
     {
+        $agg = Shipment::query()->selectRaw("
+            COUNT(*) as total_shipments,
+            COALESCE(SUM(CASE WHEN status IN ('Diproses', 'Dalam Perjalanan') THEN 1 ELSE 0 END), 0) as in_progress,
+            COALESCE(SUM(CASE WHEN status = 'Terkirim' THEN 1 ELSE 0 END), 0) as delivered,
+            COALESCE(SUM(CASE WHEN status = 'Booking' THEN 1 ELSE 0 END), 0) as new_booking
+        ")->first();
+
         $stats = [
-            'total_shipments' => Shipment::count(),
-            'in_progress'     => Shipment::whereIn('status', ['Diproses', 'Dalam Perjalanan'])->count(),
-            'delivered'       => Shipment::where('status', 'Terkirim')->count(),
-            'new_booking'     => Shipment::where('status', 'Booking')->count(),
+            'total_shipments' => (int) ($agg->total_shipments ?? 0),
+            'in_progress'     => (int) ($agg->in_progress ?? 0),
+            'delivered'       => (int) ($agg->delivered ?? 0),
+            'new_booking'     => (int) ($agg->new_booking ?? 0),
         ];
 
         $recentShipments = Shipment::with(['items', 'payment'])->latest()->take(10)->get();

@@ -40,7 +40,7 @@
             <span>Persetujuan Perubahan</span>
         </div>
         @php
-            $mgrPendingCount = \App\Models\ChangeRequest::where('status', 'pending_manager')->count();
+            $mgrPendingCount = \Illuminate\Support\Facades\Cache::remember('sidebar_mgr_pending_count', 30, fn () => \App\Models\ChangeRequest::where('status', 'pending_manager')->count());
         @endphp
         @if($mgrPendingCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white animate-pulse">
@@ -57,7 +57,7 @@
             <span>Persetujuan Invoice</span>
         </div>
         @php
-            $mgrPendingInvoiceCount = \App\Models\Shipment::where('invoice_status', 'pending_manager')->count();
+            $mgrPendingInvoiceCount = \Illuminate\Support\Facades\Cache::remember('sidebar_mgr_pending_invoice', 30, fn () => \App\Models\Shipment::where('invoice_status', 'pending_manager')->count());
         @endphp
         @if($mgrPendingInvoiceCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">

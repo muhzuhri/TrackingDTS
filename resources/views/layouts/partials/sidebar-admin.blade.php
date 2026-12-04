@@ -47,7 +47,7 @@
             <span>Verifikasi Invoice</span>
         </div>
         @php
-            $adminPendingInvoiceCount = \App\Models\Shipment::where('invoice_status', 'pending_admin')->count();
+            $adminPendingInvoiceCount = \Illuminate\Support\Facades\Cache::remember('sidebar_admin_pending_invoice', 30, fn () => \App\Models\Shipment::where('invoice_status', 'pending_admin')->count());
         @endphp
         @if($adminPendingInvoiceCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white animate-pulse">
@@ -64,7 +64,7 @@
             <span>Pengajuan Perubahan</span>
         </div>
         @php
-            $adminPendingCount = \App\Models\ChangeRequest::where('status', 'pending_admin')->count();
+            $adminPendingCount = \Illuminate\Support\Facades\Cache::remember('sidebar_admin_pending_count', 30, fn () => \App\Models\ChangeRequest::where('status', 'pending_admin')->count());
         @endphp
         @if($adminPendingCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white animate-pulse">

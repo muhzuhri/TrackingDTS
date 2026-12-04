@@ -26,7 +26,7 @@
             <span>Pengajuan Pelanggan</span>
         </div>
         @php
-            $csCustomerOrdersPending = \App\Models\CustomerOrder::where('status', 'menunggu_cs')->count();
+            $csCustomerOrdersPending = \Illuminate\Support\Facades\Cache::remember('sidebar_cs_customer_orders_pending', 30, fn () => \App\Models\CustomerOrder::where('status', 'menunggu_cs')->count());
         @endphp
         @if($csCustomerOrdersPending > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
@@ -74,7 +74,7 @@
             <span>Pengajuan Perubahan</span>
         </div>
         @php
-            $csPendingCount = \App\Models\ChangeRequest::whereIn('status', ['pending_admin', 'pending_manager'])->count();
+            $csPendingCount = \Illuminate\Support\Facades\Cache::remember('sidebar_cs_pending_count', 30, fn () => \App\Models\ChangeRequest::whereIn('status', ['pending_admin', 'pending_manager'])->count());
         @endphp
         @if($csPendingCount > 0)
             <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">
