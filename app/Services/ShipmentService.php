@@ -829,8 +829,14 @@ class ShipmentService
     public function paginateForCs(array $filters, int $perPage = 10)
     {
         $query = Shipment::with([
-            'items', 'payment', 'creator', 'history',
-            'changeRequests.requester', 'changeRequests.reviewer', 'changeRequests.approver',
+            'items:id,shipment_id,nama_barang,jumlah_pcs,berat_kg',
+            'payment:id,shipment_id,status_pembayaran,jumlah',
+            'creator:id,name',
+            'history:id,shipment_id,status,lokasi,keterangan,updated_by,created_at',
+            'changeRequests:id,shipment_id,requested_by,reviewed_by,approved_by,status,reason,created_at',
+            'changeRequests.requester:id,name',
+            'changeRequests.reviewer:id,name',
+            'changeRequests.approver:id,name',
         ])->latest();
 
         if (!empty($filters['q'])) {

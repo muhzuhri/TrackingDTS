@@ -1,4 +1,28 @@
 {{-- Sidebar Navigation: Customer Service (CS) --}}
+@php
+    $csBadges = session('cs_sidebar_badges');
+    $csBadgesAt = (int) session('cs_sidebar_badges_at', 0);
+    if (!is_array($csBadges) || (time() - $csBadgesAt) > 60) {
+        $row = \Illuminate\Support\Facades\DB::selectOne("
+            SELECT
+                (SELECT COUNT(*) FROM customer_orders WHERE status = 'menunggu_cs') AS orders_pending,
+                (SELECT COUNT(*) FROM users WHERE role IN ('customer', 'pelanggan') AND status = 'pending') AS customers_pending,
+                (SELECT COUNT(*) FROM change_requests WHERE status IN ('pending_admin', 'pending_manager')) AS changes_pending
+        ");
+        $csBadges = [
+            'orders_pending'    => (int) ($row->orders_pending ?? 0),
+            'customers_pending' => (int) ($row->customers_pending ?? 0),
+            'changes_pending'   => (int) ($row->changes_pending ?? 0),
+        ];
+        session([
+            'cs_sidebar_badges'    => $csBadges,
+            'cs_sidebar_badges_at' => time(),
+        ]);
+    }
+    $csCustomerOrdersPending = $csBadges['orders_pending'] ?? 0;
+    $csPendingCustomerCount = $csBadges['customers_pending'] ?? 0;
+    $csPendingCount = $csBadges['changes_pending'] ?? 0;
+@endphp
 <nav class="space-y-1">
     <div class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
         Operasional CS
@@ -25,9 +49,7 @@
             <i data-lucide="inbox" class="w-4 h-4 {{ request()->routeIs('dashboard.cs.customer-orders*') ? 'text-blue-600' : 'text-slate-400' }}"></i>
             <span>Pengajuan Pelanggan</span>
         </div>
-        @php
-            $csCustomerOrdersPending = \Illuminate\Support\Facades\Cache::remember('sidebar_cs_customer_orders_pending', 30, fn () => \App\Models\CustomerOrder::where('status', 'menunggu_cs')->count());
-        @endphp
+        {{-- Badge dari session/single-query --}}
         @if($csCustomerOrdersPending > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
                 {{ $csCustomerOrdersPending }}
@@ -42,9 +64,7 @@
             <i data-lucide="user-check" class="w-4 h-4 {{ request()->routeIs('dashboard.cs.customer-approvals*') ? 'text-blue-600' : 'text-slate-400' }}"></i>
             <span>Persetujuan Pelanggan</span>
         </div>
-        @php
-            $csPendingCustomerCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'pending')->count();
-        @endphp
+        {{-- Badge dari session/single-query --}}
         @if($csPendingCustomerCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white animate-pulse">
                 {{ $csPendingCustomerCount }}
@@ -73,9 +93,7 @@
             <i data-lucide="git-pull-request" class="w-4 h-4 {{ request()->routeIs('dashboard.cs.change-requests*') ? 'text-blue-600' : 'text-slate-400' }}"></i>
             <span>Pengajuan Perubahan</span>
         </div>
-        @php
-            $csPendingCount = \Illuminate\Support\Facades\Cache::remember('sidebar_cs_pending_count', 30, fn () => \App\Models\ChangeRequest::whereIn('status', ['pending_admin', 'pending_manager'])->count());
-        @endphp
+        {{-- Badge dari session/single-query --}}
         @if($csPendingCount > 0)
             <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">
                 {{ $csPendingCount }}

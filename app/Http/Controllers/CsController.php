@@ -68,7 +68,7 @@ class CsController extends Controller
         $status = $request->input('status', 'all');
         $search = $request->input('search');
 
-        $query = \App\Models\CustomerOrder::with(['user', 'shipment']);
+        $query = \App\Models\CustomerOrder::with(['user:id,name,email', 'shipment:id,no_resi,status,current_step_label']);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -86,8 +86,12 @@ class CsController extends Controller
         }
 
         $orders = $query->orderBy('created_at', 'desc')->paginate(15);
-        $pendingCount = \App\Models\CustomerOrder::where('status', 'menunggu_cs')->count();
-        $totalCount = \App\Models\CustomerOrder::count();
+        $orderAgg = \App\Models\CustomerOrder::query()->selectRaw("
+            COUNT(*) as total_count,
+            COALESCE(SUM(CASE WHEN status = 'menunggu_cs' THEN 1 ELSE 0 END), 0) as pending_count
+        ")->first();
+        $pendingCount = (int) ($orderAgg->pending_count ?? 0);
+        $totalCount = (int) ($orderAgg->total_count ?? 0);
 
         return view('cs.customer-orders.customer-orders', compact('orders', 'pendingCount', 'totalCount', 'status', 'search'));
     }
