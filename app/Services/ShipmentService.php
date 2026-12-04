@@ -829,7 +829,7 @@ class ShipmentService
     public function paginateForCs(array $filters, int $perPage = 10)
     {
         $query = Shipment::with([
-            'items:id,shipment_id,nama_barang,jumlah_pcs,berat_kg',
+            'items',
             'payment:id,shipment_id,status_pembayaran,jumlah',
             'creator:id,name',
             'history:id,shipment_id,status,lokasi,keterangan,updated_by,created_at',
