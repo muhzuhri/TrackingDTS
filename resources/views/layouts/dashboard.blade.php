@@ -223,6 +223,7 @@
             });
             window.addEventListener('beforeunload', showLoader);
             document.addEventListener('submit', (e) => {
+                if (e.defaultPrevented) return;
                 const form = e.target;
                 if (!form || form.hasAttribute('data-no-loading')) return;
                 showLoader();
@@ -334,6 +335,106 @@
                     window.openDtsDocViewer(a.href, label);
                 }
             }, true);
+        })();
+    </script>
+
+    <!-- Modern Minimalist Confirm Pop-up Modal -->
+    <div id="dts-confirm-modal" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-slate-200/80 space-y-5">
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <div class="space-y-1.5">
+                    <h3 class="text-base font-bold text-slate-900">Konfirmasi Tindakan</h3>
+                    <p id="dts-confirm-message" class="text-sm text-slate-600 leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" id="dts-confirm-cancel"
+                        class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" id="dts-confirm-ok"
+                        class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-colors cursor-pointer">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const cModal = document.getElementById('dts-confirm-modal');
+            const cMsg = document.getElementById('dts-confirm-message');
+            const cOk = document.getElementById('dts-confirm-ok');
+            const cCancel = document.getElementById('dts-confirm-cancel');
+            let pendingAction = null;
+
+            const closeConfirm = () => {
+                if (!cModal) return;
+                cModal.classList.add('hidden');
+                cModal.classList.remove('flex');
+                pendingAction = null;
+            };
+
+            window.dtsShowConfirm = (message, onConfirm) => {
+                if (!cModal || !cMsg) return;
+                cMsg.textContent = message;
+                pendingAction = onConfirm;
+                cModal.classList.remove('hidden');
+                cModal.classList.add('flex');
+                if (window.lucide) lucide.createIcons();
+            };
+
+            if (cCancel) cCancel.addEventListener('click', closeConfirm);
+            if (cModal) cModal.addEventListener('click', (e) => { if (e.target === cModal) closeConfirm(); });
+            if (cOk) cOk.addEventListener('click', () => {
+                const fn = pendingAction;
+                closeConfirm();
+                if (typeof fn === 'function') fn();
+            });
+
+            // Intercept native onsubmit="return confirm('...')" & onclick="return confirm('...')"
+            document.addEventListener('DOMContentLoaded', () => {
+                document.querySelectorAll('form[onsubmit*="confirm("]').forEach((form) => {
+                    const raw = form.getAttribute('onsubmit') || '';
+                    const match = raw.match(/confirm\((['"])([\s\S]*?)\1\)/);
+                    if (!match) return;
+                    form.removeAttribute('onsubmit');
+                    form.addEventListener('submit', (e) => {
+                        if (form.dataset.confirmed === '1') {
+                            delete form.dataset.confirmed;
+                            return;
+                        }
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        window.dtsShowConfirm(match[2], () => {
+                            form.dataset.confirmed = '1';
+                            form.requestSubmit ? form.requestSubmit() : form.submit();
+                        });
+                    });
+                });
+
+                document.querySelectorAll('button[onclick*="confirm("], a[onclick*="confirm("]').forEach((el) => {
+                    const raw = el.getAttribute('onclick') || '';
+                    const match = raw.match(/confirm\((['"])([\s\S]*?)\1\)/);
+                    if (!match) return;
+                    el.removeAttribute('onclick');
+                    el.addEventListener('click', (e) => {
+                        if (el.dataset.confirmed === '1') {
+                            delete el.dataset.confirmed;
+                            return;
+                        }
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        window.dtsShowConfirm(match[2], () => {
+                            el.dataset.confirmed = '1';
+                            el.click();
+                        });
+                    });
+                });
+            });
         })();
     </script>
 

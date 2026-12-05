@@ -307,29 +307,8 @@
                   class="space-y-4">
                 @csrf
 
-                <!-- Jenis Pengajuan -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Pengajuan *</label>
-                    <div class="grid grid-cols-2 gap-3">
-                        <label class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all"
-                               :class="requestType === 'update' ? 'bg-indigo-50/60 border-indigo-300 ring-2 ring-indigo-500/20' : 'bg-slate-50 border-slate-200 hover:bg-slate-100/50'">
-                            <input type="radio" name="cs_request_type" value="update" x-model="requestType" class="text-indigo-600 focus:ring-indigo-500">
-                            <div>
-                                <span class="text-xs font-bold text-slate-900 block">Perubahan Data</span>
-                                <span class="text-[10px] text-slate-500">Revisi berat, tarif, rute, dll</span>
-                            </div>
-                        </label>
-
-                        <label class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all"
-                               :class="requestType === 'delete' ? 'bg-rose-50/60 border-rose-300 ring-2 ring-rose-500/20' : 'bg-slate-50 border-slate-200 hover:bg-slate-100/50'">
-                            <input type="radio" name="cs_request_type" value="delete" x-model="requestType" class="text-rose-600 focus:ring-rose-500">
-                            <div>
-                                <span class="text-xs font-bold text-rose-900 block">Pembatalan Kargo</span>
-                                <span class="text-[10px] text-rose-600">Batalkan / hapus booking</span>
-                            </div>
-                        </label>
-                    </div>
-                </div>
+                <!-- Jenis Pengajuan (Hanya Perubahan Data) -->
+                <input type="hidden" name="cs_request_type" value="update">
 
                 <!-- Pesan / Rincian Perubahan -->
                 <div>
