@@ -1,4 +1,4 @@
-﻿@extends('layouts.dashboard')
+@extends('layouts.dashboard')
 
 @section('title', 'Overview Eksekutif - General Manager DTS')
 @section('page_title', 'Ringkasan Eksekutif & Kinerja Logistik')
@@ -320,16 +320,16 @@
 
 <!-- Inisialisasi Chart.js -->
 <script type="application/json" id="manager-dashboard-config">
-@json([
-    'monthlyLabels' => \,
-    'monthlyCounts' => \,
-    'statusLabels' => array_keys(\),
-    'statusData' => array_values(\),
-    'monthlyRevenue' => \,
-    'yearlyRevenue' => \,
-    'yearlyLabels' => \,
-    'yearlyCounts' => \,
-])
+{!! json_encode([
+    'monthlyLabels' => $monthlyLabels,
+    'monthlyCounts' => $monthlyCounts,
+    'statusLabels' => array_keys($statusDistribution),
+    'statusData' => array_values($statusDistribution),
+    'monthlyRevenue' => $monthlyRevenue,
+    'yearlyRevenue' => $yearlyRevenue,
+    'yearlyLabels' => $yearlyLabels,
+    'yearlyCounts' => $yearlyCounts,
+]) !!}
 </script>
 @vite(['resources/js/manager/dashboard/dashboard.js'])
 @endsection

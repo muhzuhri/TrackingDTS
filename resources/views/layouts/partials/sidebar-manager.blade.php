@@ -1,4 +1,28 @@
 {{-- Sidebar Navigation: General Manager --}}
+@php
+    $managerBadges = session('manager_sidebar_badges');
+    $managerBadgesAt = (int) session('manager_sidebar_badges_at', 0);
+    if (!is_array($managerBadges) || (time() - $managerBadgesAt) > 60) {
+        $row = \Illuminate\Support\Facades\DB::selectOne("
+            SELECT
+                (SELECT COUNT(*) FROM change_requests WHERE status = 'pending_manager') AS changes_pending,
+                (SELECT COUNT(*) FROM shipments WHERE invoice_status = 'pending_manager') AS invoice_pending,
+                (SELECT COUNT(*) FROM users WHERE role IN ('customer', 'pelanggan') AND status = 'pending_manager') AS customers_pending
+        ");
+        $managerBadges = [
+            'changes_pending'   => (int) ($row->changes_pending ?? 0),
+            'invoice_pending'   => (int) ($row->invoice_pending ?? 0),
+            'customers_pending' => (int) ($row->customers_pending ?? 0),
+        ];
+        session([
+            'manager_sidebar_badges'    => $managerBadges,
+            'manager_sidebar_badges_at' => time(),
+        ]);
+    }
+    $mgrPendingCount = $managerBadges['changes_pending'] ?? 0;
+    $mgrPendingInvoiceCount = $managerBadges['invoice_pending'] ?? 0;
+    $mgrPendingCustomerCount = $managerBadges['customers_pending'] ?? 0;
+@endphp
 <nav class="space-y-1">
     <div class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
         Eksekutif & Analitik
@@ -39,9 +63,6 @@
             <i data-lucide="shield-check" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
             <span>Persetujuan Perubahan</span>
         </div>
-        @php
-            $mgrPendingCount = \Illuminate\Support\Facades\Cache::remember('sidebar_mgr_pending_count', 30, fn () => \App\Models\ChangeRequest::where('status', 'pending_manager')->count());
-        @endphp
         @if($mgrPendingCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white animate-pulse">
                 {{ $mgrPendingCount }}
@@ -56,9 +77,6 @@
             <i data-lucide="file-check" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.invoice-approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
             <span>Persetujuan Invoice</span>
         </div>
-        @php
-            $mgrPendingInvoiceCount = \Illuminate\Support\Facades\Cache::remember('sidebar_mgr_pending_invoice', 30, fn () => \App\Models\Shipment::where('invoice_status', 'pending_manager')->count());
-        @endphp
         @if($mgrPendingInvoiceCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
                 {{ $mgrPendingInvoiceCount }}
@@ -73,9 +91,6 @@
             <i data-lucide="user-check" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.customer-approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
             <span>Persetujuan Pelanggan</span>
         </div>
-        @php
-            $mgrPendingCustomerCount = \App\Models\User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'pending_manager')->count();
-        @endphp
         @if($mgrPendingCustomerCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
                 {{ $mgrPendingCustomerCount }}

@@ -388,11 +388,17 @@ function customerOrderForm() {
             });
         },
 
-        initMap() {
+        async initMap() {
             const container = document.getElementById('customerDestMap');
-            if (!container || !window.L) return;
+            if (!container) return;
+            const L = window.L || (window.loadLeaflet ? await window.loadLeaflet() : null);
+            if (!L) return;
 
             this.map = L.map(container).setView([this.destLat, this.destLng], 12);
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(() => this.map.invalidateSize()).observe(container);
+            }
+            setTimeout(() => this.map.invalidateSize(), 200);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap'

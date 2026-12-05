@@ -1,6 +1,6 @@
 const configEl = document.getElementById('manager-dashboard-config');
 const config = configEl ? JSON.parse(configEl.textContent) : {};
-    document.addEventListener('DOMContentLoaded', function () {
+    const initManagerDashboardCharts = function () {
         // 1. Line Chart: Tren Bulanan
         const trendCtx = document.getElementById('trendChart');
         if (trendCtx) {
@@ -259,4 +259,10 @@ const config = configEl ? JSON.parse(configEl.textContent) : {};
                 }
             });
         }
-    });
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initManagerDashboardCharts);
+    } else {
+        initManagerDashboardCharts();
+    }

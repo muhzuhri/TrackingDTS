@@ -76,18 +76,24 @@ class CustomerController extends Controller
 
         $orders = $query->orderBy('created_at', 'desc')->paginate(10);
 
-        // Stats
-        $pendingCount = CustomerOrder::where('user_id', $user->id)->where('status', 'menunggu_cs')->count();
-        $revisionCount = CustomerOrder::where('user_id', $user->id)->where('status', 'revision_needed')->count();
-        $processedCount = CustomerOrder::where('user_id', $user->id)->whereIn('status', ['diproses', 'booking_dibuat'])->count();
-        $completedCount = CustomerOrder::where('user_id', $user->id)
-            ->where(function ($q) {
-                $q->where('status', 'selesai')
-                  ->orWhereHas('shipment', function ($sq) {
-                      $sq->whereIn('status', ['Selesai', 'Terkirim', 'Selesai / Terkirim']);
-                  });
-            })->count();
-        $totalCount = CustomerOrder::where('user_id', $user->id)->count();
+        // Stats (1 query agregasi tunggal)
+        $agg = \Illuminate\Support\Facades\DB::selectOne("
+            SELECT
+                COUNT(*) AS total_count,
+                SUM(CASE WHEN co.status = 'menunggu_cs' THEN 1 ELSE 0 END) AS pending_count,
+                SUM(CASE WHEN co.status = 'revision_needed' THEN 1 ELSE 0 END) AS revision_count,
+                SUM(CASE WHEN co.status IN ('diproses', 'booking_dibuat') THEN 1 ELSE 0 END) AS processed_count,
+                SUM(CASE WHEN co.status = 'selesai' OR s.status IN ('Selesai', 'Terkirim', 'Selesai / Terkirim') THEN 1 ELSE 0 END) AS completed_count
+            FROM customer_orders co
+            LEFT JOIN shipments s ON s.id = co.shipment_id
+            WHERE co.user_id = ?
+        ", [$user->id]);
+
+        $pendingCount   = (int) ($agg->pending_count ?? 0);
+        $revisionCount  = (int) ($agg->revision_count ?? 0);
+        $processedCount = (int) ($agg->processed_count ?? 0);
+        $completedCount = (int) ($agg->completed_count ?? 0);
+        $totalCount     = (int) ($agg->total_count ?? 0);
 
         return compact(
             'orders',

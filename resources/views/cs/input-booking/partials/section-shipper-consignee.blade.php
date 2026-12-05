@@ -106,7 +106,7 @@
                         <div id="senderMap" class="w-full h-52 rounded-xl border border-slate-300 relative overflow-hidden bg-slate-100 shadow-2xs z-0"></div>
 
                         <!-- Floating Badge Pengirim -->
-                        <div class="absolute bottom-2 left-2 z-[400] bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-slate-200 text-[10px] text-slate-700 shadow-xs flex items-center gap-1.5 pointer-events-none">
+                        <div class="absolute bottom-2 left-2 z-10 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-slate-200 text-[10px] text-slate-700 shadow-xs flex items-center gap-1.5 pointer-events-none">
                             <span class="w-2 h-2 rounded-full" :class="isBatamLocal ? 'bg-amber-500' : 'bg-blue-600 animate-pulse'"></span>
                             <span x-text="isBatamLocal ? 'Terkunci: Pelabuhan Batu Ampar (Lokal Batam)' : 'Klik peta atau geser pin A ke titik lokasi gudang/pabrik'"></span>
                         </div>
@@ -252,7 +252,7 @@
                         <div id="receiverMap" class="w-full h-52 rounded-xl border border-slate-300 relative overflow-hidden bg-slate-100 shadow-2xs z-0"></div>
 
                         <!-- Floating Badge Penerima -->
-                        <div class="absolute bottom-2 left-2 z-[400] bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-slate-200 text-[10px] text-slate-700 shadow-xs flex items-center gap-1.5 pointer-events-none">
+                        <div class="absolute bottom-2 left-2 z-10 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-slate-200 text-[10px] text-slate-700 shadow-xs flex items-center gap-1.5 pointer-events-none">
                             <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
                             <span>Klik peta atau geser pin B ke lokasi pabrik/gudang tujuan</span>
                         </div>
@@ -466,7 +466,7 @@
                         <div id="vendorMap" class="w-full h-52 rounded-xl border border-slate-300 relative overflow-hidden bg-slate-100 shadow-2xs z-0"></div>
 
                         <!-- Floating Badge Vendor -->
-                        <div class="absolute bottom-2 left-2 z-[400] bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-slate-200 text-[10px] text-slate-700 shadow-xs flex items-center gap-1.5 pointer-events-none">
+                        <div class="absolute bottom-2 left-2 z-10 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-slate-200 text-[10px] text-slate-700 shadow-xs flex items-center gap-1.5 pointer-events-none">
                             <span class="w-2 h-2 rounded-full bg-amber-600 animate-pulse"></span>
                             <span>Klik peta atau geser pin V ke lokasi kantor vendor</span>
                         </div>

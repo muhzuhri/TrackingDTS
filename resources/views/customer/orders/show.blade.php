@@ -306,13 +306,19 @@
 @push('scripts')
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     const lat = {{ $order->penerima_lat ?? -6.2088 }};
     const lng = {{ $order->penerima_lng ?? 106.8456 }};
     const container = document.getElementById('destMapStatic');
 
-    if (container && window.L) {
+    if (container) {
+        const L = window.L || (window.loadLeaflet ? await window.loadLeaflet() : null);
+        if (!L) return;
         const map = L.map(container).setView([lat, lng], 13);
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => map.invalidateSize()).observe(container);
+        }
+        setTimeout(() => map.invalidateSize(), 200);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; OpenStreetMap contributors'

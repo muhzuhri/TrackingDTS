@@ -629,24 +629,22 @@ class ShipmentService
      */
     public function getAdminDashboardStats(): array
     {
+        $shipmentAgg = Shipment::selectRaw("
+            SUM(CASE WHEN status IN ('Booking', 'Pick Up', 'Penjemputan', 'Booking Diterima') THEN 1 ELSE 0 END) as need_pickup,
+            SUM(CASE WHEN status IN ('Customs Clearance', 'Pemeriksaan Bea Cukai') OR status_bea_cukai IN ('Pending', 'In Inspection', 'Pemeriksaan Fisik', 'Draft Pengajuan PPFTZ-03', 'Verifikasi Dokumen PPFTZ-03', 'Jalur Merah (Pemeriksaan Fisik)') THEN 1 ELSE 0 END) as customs_process,
+            SUM(CASE WHEN status IN ('On Process', 'In Transit', 'Berthing', 'Delivery', 'Dalam Perjalanan', 'Sandar Pelabuhan', 'Pengantaran') THEN 1 ELSE 0 END) as in_transit
+        ")->first();
+
+        $paymentAgg = Payment::where('status_pembayaran', 'Unpaid')
+            ->selectRaw("COUNT(*) as unpaid_count, COALESCE(SUM(jumlah), 0) as unpaid_sum")
+            ->first();
+
         return [
-            'need_pickup' => Shipment::whereIn('status', [
-                'Booking', 'Pick Up', 'Penjemputan', 'Booking Diterima',
-            ])->count(),
-            'customs_process' => Shipment::where(function ($q) {
-                $q->whereIn('status', ['Customs Clearance', 'Pemeriksaan Bea Cukai'])
-                    ->orWhereIn('status_bea_cukai', [
-                        'Pending', 'In Inspection', 'Pemeriksaan Fisik',
-                        'Draft Pengajuan PPFTZ-03', 'Verifikasi Dokumen PPFTZ-03',
-                        'Jalur Merah (Pemeriksaan Fisik)',
-                    ]);
-            })->count(),
-            'in_transit' => Shipment::whereIn('status', [
-                'On Process', 'In Transit', 'Berthing', 'Delivery',
-                'Dalam Perjalanan', 'Sandar Pelabuhan', 'Pengantaran',
-            ])->count(),
-            'unpaid_count' => Payment::where('status_pembayaran', 'Unpaid')->count(),
-            'unpaid_sum'   => Payment::where('status_pembayaran', 'Unpaid')->sum('jumlah'),
+            'need_pickup'     => (int) ($shipmentAgg->need_pickup ?? 0),
+            'customs_process' => (int) ($shipmentAgg->customs_process ?? 0),
+            'in_transit'      => (int) ($shipmentAgg->in_transit ?? 0),
+            'unpaid_count'    => (int) ($paymentAgg->unpaid_count ?? 0),
+            'unpaid_sum'      => (float) ($paymentAgg->unpaid_sum ?? 0),
         ];
     }
 
@@ -658,61 +656,100 @@ class ShipmentService
     public function getExecutiveOverview(): array
     {
         $now = Carbon::now();
-        $totalShipments = Shipment::count();
-        $thisMonth = Shipment::whereMonth('created_at', $now->month)->whereYear('created_at', $now->year)->count();
-        $lastMonth = Shipment::whereMonth('created_at', $now->copy()->subMonth()->month)
-            ->whereYear('created_at', $now->copy()->subMonth()->year)
-            ->count();
+        $lastMonthDate = $now->copy()->subMonth();
+
+        $shipmentAgg = Shipment::selectRaw("
+            COUNT(*) as total_shipments,
+            COALESCE(SUM(total_tarif), 0) as total_transaction_value,
+            SUM(CASE WHEN MONTH(created_at) = ? AND YEAR(created_at) = ? THEN 1 ELSE 0 END) as this_month,
+            SUM(CASE WHEN MONTH(created_at) = ? AND YEAR(created_at) = ? THEN 1 ELSE 0 END) as last_month,
+            SUM(CASE WHEN status IN ('Delivered', 'Selesai Diterima', 'Tiba di Tujuan') THEN 1 ELSE 0 END) as delivered_count,
+            SUM(CASE WHEN status IN ('Booking', 'Booking Diterima', 'Pick Up', 'Penjemputan') THEN 1 ELSE 0 END) as dist_booking,
+            SUM(CASE WHEN status IN ('On Process', 'Konsolidasi', 'Customs Clearance', 'Pemeriksaan Bea Cukai') THEN 1 ELSE 0 END) as dist_process,
+            SUM(CASE WHEN status IN ('In Transit', 'Dalam Perjalanan', 'Berthing', 'Sandar Pelabuhan') THEN 1 ELSE 0 END) as dist_transit,
+            SUM(CASE WHEN status IN ('Delivery', 'Pengantaran') THEN 1 ELSE 0 END) as dist_delivery
+        ", [$now->month, $now->year, $lastMonthDate->month, $lastMonthDate->year])->first();
+
+        $totalShipments = (int) ($shipmentAgg->total_shipments ?? 0);
+        $thisMonth = (int) ($shipmentAgg->this_month ?? 0);
+        $lastMonth = (int) ($shipmentAgg->last_month ?? 0);
+        $deliveredCount = (int) ($shipmentAgg->delivered_count ?? 0);
 
         $growthRate = $lastMonth > 0
             ? round((($thisMonth - $lastMonth) / $lastMonth) * 100, 1)
             : ($thisMonth > 0 ? 100 : 0);
 
-        $deliveredCount = Shipment::whereIn('status', ['Delivered', 'Selesai Diterima', 'Tiba di Tujuan'])->count();
+        $paymentAgg = Payment::selectRaw("
+            COALESCE(SUM(jumlah), 0) as total_invoice_billed,
+            COALESCE(SUM(CASE WHEN status_pembayaran = 'Paid' THEN jumlah ELSE 0 END), 0) as total_revenue_paid,
+            COALESCE(SUM(CASE WHEN status_pembayaran = 'Unpaid' THEN jumlah ELSE 0 END), 0) as total_revenue_unpaid
+        ")->first();
+
+        $fleetAgg = Fleet::selectRaw("
+            COUNT(*) as total_fleets,
+            SUM(CASE WHEN status_armada = 'Tersedia' THEN 1 ELSE 0 END) as available_fleets
+        ")->first();
+
         $stats = [
-            'total_shipments'      => $totalShipments,
-            'this_month_shipments' => $thisMonth,
-            'growth_rate'          => $growthRate,
-            'success_rate'         => $totalShipments > 0 ? round(($deliveredCount / $totalShipments) * 100, 1) : 100,
-            'total_revenue_paid'      => (float) Payment::where('status_pembayaran', 'Paid')->sum('jumlah'),
-            'total_revenue_unpaid'    => (float) Payment::where('status_pembayaran', 'Unpaid')->sum('jumlah'),
-            'total_transaction_value' => (float) Shipment::sum('total_tarif'),
-            'total_invoice_billed'    => (float) Payment::sum('jumlah'),
-            'available_fleets'     => Fleet::where('status_armada', 'Tersedia')->count(),
-            'total_fleets'         => Fleet::count(),
+            'total_shipments'         => $totalShipments,
+            'this_month_shipments'    => $thisMonth,
+            'growth_rate'             => $growthRate,
+            'success_rate'            => $totalShipments > 0 ? round(($deliveredCount / $totalShipments) * 100, 1) : 100,
+            'total_revenue_paid'      => (float) ($paymentAgg->total_revenue_paid ?? 0),
+            'total_revenue_unpaid'    => (float) ($paymentAgg->total_revenue_unpaid ?? 0),
+            'total_transaction_value' => (float) ($shipmentAgg->total_transaction_value ?? 0),
+            'total_invoice_billed'    => (float) ($paymentAgg->total_invoice_billed ?? 0),
+            'available_fleets'        => (int) ($fleetAgg->available_fleets ?? 0),
+            'total_fleets'            => (int) ($fleetAgg->total_fleets ?? 0),
         ];
+
+        $sixMonthsStart = $now->copy()->subMonths(5)->startOfMonth();
+        $monthlyShipmentMap = Shipment::where('created_at', '>=', $sixMonthsStart)
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as ym, COUNT(*) as cnt")
+            ->groupBy('ym')
+            ->pluck('cnt', 'ym');
+        $monthlyRevenueMap = Payment::where('status_pembayaran', 'Paid')
+            ->where('created_at', '>=', $sixMonthsStart)
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as ym, COALESCE(SUM(jumlah), 0) as total")
+            ->groupBy('ym')
+            ->pluck('total', 'ym');
 
         $monthlyLabels = [];
         $monthlyCounts = [];
         $monthlyRevenue = [];
         for ($i = 5; $i >= 0; $i--) {
             $monthDate = $now->copy()->subMonths($i);
+            $ym = $monthDate->format('Y-m');
             $monthlyLabels[] = $monthDate->translatedFormat('M Y');
-            $monthlyCounts[] = Shipment::whereMonth('created_at', $monthDate->month)
-                ->whereYear('created_at', $monthDate->year)
-                ->count();
-            $monthlyRevenue[] = (float) Payment::where('status_pembayaran', 'Paid')
-                ->whereMonth('created_at', $monthDate->month)
-                ->whereYear('created_at', $monthDate->year)
-                ->sum('jumlah');
+            $monthlyCounts[] = (int) ($monthlyShipmentMap[$ym] ?? 0);
+            $monthlyRevenue[] = (float) ($monthlyRevenueMap[$ym] ?? 0);
         }
+
+        $fiveYearsStart = $now->copy()->subYears(4)->startOfYear();
+        $yearlyShipmentMap = Shipment::where('created_at', '>=', $fiveYearsStart)
+            ->selectRaw("YEAR(created_at) as yr, COUNT(*) as cnt")
+            ->groupBy('yr')
+            ->pluck('cnt', 'yr');
+        $yearlyRevenueMap = Payment::where('status_pembayaran', 'Paid')
+            ->where('created_at', '>=', $fiveYearsStart)
+            ->selectRaw("YEAR(created_at) as yr, COALESCE(SUM(jumlah), 0) as total")
+            ->groupBy('yr')
+            ->pluck('total', 'yr');
 
         $yearlyLabels = [];
         $yearlyCounts = [];
         $yearlyRevenue = [];
         for ($y = $now->year - 4; $y <= $now->year; $y++) {
             $yearlyLabels[] = (string) $y;
-            $yearlyCounts[] = Shipment::whereYear('created_at', $y)->count();
-            $yearlyRevenue[] = (float) Payment::where('status_pembayaran', 'Paid')
-                ->whereYear('created_at', $y)
-                ->sum('jumlah');
+            $yearlyCounts[] = (int) ($yearlyShipmentMap[$y] ?? 0);
+            $yearlyRevenue[] = (float) ($yearlyRevenueMap[$y] ?? 0);
         }
 
         $statusDistribution = [
-            'Booking / Pick Up'   => Shipment::whereIn('status', ['Booking', 'Booking Diterima', 'Pick Up', 'Penjemputan'])->count(),
-            'Proses & Bea Cukai'  => Shipment::whereIn('status', ['On Process', 'Konsolidasi', 'Customs Clearance', 'Pemeriksaan Bea Cukai'])->count(),
-            'Transit & Pelayaran' => Shipment::whereIn('status', ['In Transit', 'Dalam Perjalanan', 'Berthing', 'Sandar Pelabuhan'])->count(),
-            'Last-Mile Delivery'  => Shipment::whereIn('status', ['Delivery', 'Pengantaran'])->count(),
+            'Booking / Pick Up'   => (int) ($shipmentAgg->dist_booking ?? 0),
+            'Proses & Bea Cukai'  => (int) ($shipmentAgg->dist_process ?? 0),
+            'Transit & Pelayaran' => (int) ($shipmentAgg->dist_transit ?? 0),
+            'Last-Mile Delivery'  => (int) ($shipmentAgg->dist_delivery ?? 0),
             'Selesai (Delivered)' => $deliveredCount,
         ];
 

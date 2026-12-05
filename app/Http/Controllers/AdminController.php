@@ -46,7 +46,7 @@ class AdminController extends Controller
             $request->only(['search', 'status', 'status_bea_cukai', 'moda'])
         );
         $fleets = Fleet::where('status_armada', 'Tersedia')
-            ->select('id', 'nama_armada', 'jenis_armada', 'plat_nomor')
+            ->select('id', 'jenis_armada', 'plat_nomor', 'nama_kapal_maskapai', 'rute')
             ->get();
 
         return view('admin.pengiriman.pengiriman', compact('shipments', 'fleets'));
@@ -117,11 +117,18 @@ class AdminController extends Controller
             ->when($request->filled('status_armada'), fn ($q) => $q->where('status_armada', $request->status_armada))
             ->orderBy('id', 'desc')->paginate(15)->withQueryString();
 
+        $agg = Fleet::selectRaw("
+            COUNT(*) as total,
+            SUM(CASE WHEN status_armada = 'Tersedia' THEN 1 ELSE 0 END) as tersedia,
+            SUM(CASE WHEN status_armada = 'Bertugas' THEN 1 ELSE 0 END) as bertugas,
+            SUM(CASE WHEN status_armada = 'Maintenance' THEN 1 ELSE 0 END) as maintenance
+        ")->first();
+
         $stats = [
-            'total'       => Fleet::count(),
-            'tersedia'    => Fleet::where('status_armada', 'Tersedia')->count(),
-            'bertugas'    => Fleet::where('status_armada', 'Bertugas')->count(),
-            'maintenance' => Fleet::where('status_armada', 'Maintenance')->count(),
+            'total'       => (int) ($agg->total ?? 0),
+            'tersedia'    => (int) ($agg->tersedia ?? 0),
+            'bertugas'    => (int) ($agg->bertugas ?? 0),
+            'maintenance' => (int) ($agg->maintenance ?? 0),
         ];
 
         return view('admin.armada.armada', compact('fleets', 'stats'));
@@ -356,10 +363,17 @@ class AdminController extends Controller
 
         $shipments = $query->orderBy('created_at', 'desc')->paginate(15);
 
-        $pendingAdminCount = Shipment::where('invoice_status', 'pending_admin')->count();
-        $pendingManagerCount = Shipment::where('invoice_status', 'pending_manager')->count();
-        $approvedCount = Shipment::where('invoice_status', 'approved')->count();
-        $rejectedCount = Shipment::where('invoice_status', 'rejected')->count();
+        $agg = Shipment::selectRaw("
+            SUM(CASE WHEN invoice_status = 'pending_admin' THEN 1 ELSE 0 END) as pending_admin,
+            SUM(CASE WHEN invoice_status = 'pending_manager' THEN 1 ELSE 0 END) as pending_manager,
+            SUM(CASE WHEN invoice_status = 'approved' THEN 1 ELSE 0 END) as approved,
+            SUM(CASE WHEN invoice_status = 'rejected' THEN 1 ELSE 0 END) as rejected
+        ")->first();
+
+        $pendingAdminCount   = (int) ($agg->pending_admin ?? 0);
+        $pendingManagerCount = (int) ($agg->pending_manager ?? 0);
+        $approvedCount       = (int) ($agg->approved ?? 0);
+        $rejectedCount       = (int) ($agg->rejected ?? 0);
 
         return view('admin.invoices.approvals', compact(
             'shipments',

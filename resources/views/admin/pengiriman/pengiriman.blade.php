@@ -1,4 +1,4 @@
-﻿@extends('layouts.dashboard')
+@extends('layouts.dashboard')
 
 @section('title', 'Semua Pengiriman - Admin DTS')
 @section('page_title', 'Master Pengiriman & Pengendalian Operasional')
@@ -195,8 +195,8 @@
                             @endphp
                             <td class="py-3.5 px-4">
                                 <div class="space-y-1.5 min-w-[180px] max-w-xs">
-                                    <div class="flex items-start justify-between gap-2 text-[11px]">
-                                        <span class="font-semibold text-slate-800 leading-snug">{{ $shipment->current_step_label ?? $shipment->status }}</span>
+                                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                                        <span class="font-semibold text-slate-800 whitespace-nowrap max-w-[200px] truncate" title="{{ $shipment->current_step_label ?? $shipment->status }}">{{ $shipment->current_step_label ?? $shipment->status }}</span>
                                         <span class="text-slate-500 font-bold tabular-nums shrink-0 bg-slate-100 px-1.5 py-0.5 rounded">Tahap {{ $currentStep }}/{{ $totalSteps }}</span>
                                     </div>
                                     <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">

@@ -137,6 +137,10 @@ async function initCsTrackingMap() {
     }).setView([ -0.7893, 113.9213 ], 5);
 
     window.routeLeafletMap = map;
+    const routeMapEl = document.getElementById('routeMap');
+    if (routeMapEl && typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => map.invalidateSize()).observe(routeMapEl);
+    }
     setTimeout(() => map.invalidateSize(), 200);
 
     L.control.layers(

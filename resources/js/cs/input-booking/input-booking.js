@@ -339,6 +339,9 @@ export function bookingApp() {
             }).addTo(map);
 
             this.previewMapInstance = map;
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(() => map.invalidateSize()).observe(el);
+            }
             this.$nextTick(() => {
                 map.invalidateSize();
                 this.renderMultimodalPreview();
@@ -875,7 +878,8 @@ export function bookingApp() {
         },
 
         async initSingleMap(role) {
-            if (typeof window.L === 'undefined') return;
+            const L = window.L || (window.loadLeaflet ? await window.loadLeaflet() : null);
+            if (!L) return;
 
             const mapContainerId = role === 'sender' ? 'senderMap' : (role === 'receiver' ? 'receiverMap' : 'vendorMap');
             const el = document.getElementById(mapContainerId);
@@ -902,8 +906,6 @@ export function bookingApp() {
                 : (role === 'receiver' ? parseFloat(this.destLng) || 106.8833 : parseFloat(this.vendorLng) || 104.0529);
             const initialZoom = role === 'sender' ? 14 : (role === 'receiver' ? 12 : 13);
 
-            const L = window.L || (window.loadLeaflet ? await window.loadLeaflet() : null);
-            if (!L) return;
             const map = L.map(el, {
                 scrollWheelZoom: false,
             }).setView([initialLat, initialLng], initialZoom);
@@ -915,7 +917,7 @@ export function bookingApp() {
             setTimeout(() => map.invalidateSize(), 200);
 
             const isDraggable = role === 'sender' ? !this.isBatamLocal : true;
-            const marker = window.L.marker([initialLat, initialLng], {
+            const marker = L.marker([initialLat, initialLng], {
                 icon: createPinIcon(role),
                 draggable: isDraggable,
             }).addTo(map);
@@ -942,16 +944,19 @@ export function bookingApp() {
                 this.vendorMarkerInstance = marker;
             }
 
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(() => map.invalidateSize()).observe(el);
+            }
             this.$nextTick(() => {
                 map.invalidateSize();
             });
         },
 
-        initAllMaps() {
-            this.initSingleMap('sender');
-            this.initSingleMap('receiver');
+        async initAllMaps() {
+            await this.initSingleMap('sender');
+            await this.initSingleMap('receiver');
             if (this.isVendor && this.showVendorMap) {
-                this.initSingleMap('vendor');
+                await this.initSingleMap('vendor');
             }
         },
 

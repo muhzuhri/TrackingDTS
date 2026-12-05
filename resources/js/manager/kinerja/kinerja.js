@@ -1,7 +1,7 @@
 const configEl = document.getElementById('manager-kinerja-config');
 const config = configEl ? JSON.parse(configEl.textContent) : {};
 
-document.addEventListener('DOMContentLoaded', function () {
+const initManagerKinerjaCharts = function () {
     const modaCtx = document.getElementById('modaPerformanceChart');
     if (modaCtx) {
         const rawRevenue = config.modaRevenue || [];
@@ -71,4 +71,10 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
-});
+};
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initManagerKinerjaCharts);
+} else {
+    initManagerKinerjaCharts();
+}

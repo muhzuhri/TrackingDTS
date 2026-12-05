@@ -127,29 +127,67 @@
         </main>
     </div>
 
-    <!-- Top Progress Bar & Submit Spinner (Ringan) -->
-    <div id="dts-top-progress" class="fixed top-0 left-0 h-[3px] w-0 bg-blue-600 z-50 transition-all duration-300 ease-out pointer-events-none opacity-0"></div>
+    <!-- Backdrop Blur + SVG Pulse Wave Loader (Ringan, tanpa teks & kotak) -->
+    <style>
+        @keyframes pulseWave {
+            0% { stroke-dashoffset: 220; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .dts-pulse-wave-active {
+            stroke-dasharray: 90 130;
+            animation: pulseWave 1.15s linear infinite;
+        }
+    </style>
+    <div id="dts-glass-loader" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/10 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-300 ease-out">
+        <svg id="dts-glass-loader-svg" viewBox="0 0 120 60" class="w-44 h-24 scale-75 transition-transform duration-300 ease-out drop-shadow-[0_2px_10px_rgba(37,99,235,0.35)]" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <linearGradient id="dtsPulseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#2563eb"/>
+                    <stop offset="50%" stop-color="#dc2626"/>
+                    <stop offset="100%" stop-color="#f59e0b"/>
+                </linearGradient>
+            </defs>
+            <path d="M 8 34 L 24 34 L 34 48 L 52 12 L 66 42 L 78 34 L 112 34"
+                  stroke="url(#dtsPulseGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" class="opacity-25"/>
+            <path d="M 8 34 L 24 34 L 34 48 L 52 12 L 66 42 L 78 34 L 112 34"
+                  stroke="url(#dtsPulseGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" class="dts-pulse-wave-active"/>
+        </svg>
+    </div>
     <script>
         (function() {
-            const bar = document.getElementById('dts-top-progress');
-            const startBar = () => {
-                if (!bar) return;
-                bar.style.opacity = '1';
-                bar.style.width = '35%';
-                setTimeout(() => { if (bar.style.opacity === '1') bar.style.width = '75%'; }, 150);
+            const loader = document.getElementById('dts-glass-loader');
+            const svg = document.getElementById('dts-glass-loader-svg');
+            const showLoader = () => {
+                if (!loader) return;
+                loader.classList.remove('opacity-0', 'pointer-events-none');
+                loader.classList.add('opacity-100', 'pointer-events-auto');
+                if (svg) {
+                    svg.classList.remove('scale-75');
+                    svg.classList.add('scale-100');
+                }
             };
+            const hideLoader = () => {
+                if (!loader) return;
+                loader.classList.remove('opacity-100', 'pointer-events-auto');
+                loader.classList.add('opacity-0', 'pointer-events-none');
+                if (svg) {
+                    svg.classList.remove('scale-100');
+                    svg.classList.add('scale-75');
+                }
+            };
+            window.addEventListener('pageshow', hideLoader);
             document.addEventListener('click', (e) => {
                 const a = e.target.closest('a[href]');
                 if (!a) return;
                 const href = a.getAttribute('href') || '';
                 if (a.target === '_blank' || href.startsWith('#') || href.startsWith('javascript:') || e.ctrlKey || e.metaKey || e.shiftKey) return;
-                startBar();
+                showLoader();
             });
-            window.addEventListener('beforeunload', startBar);
+            window.addEventListener('beforeunload', showLoader);
             document.addEventListener('submit', (e) => {
                 const form = e.target;
                 if (!form || form.hasAttribute('data-no-loading')) return;
-                startBar();
+                showLoader();
                 const btn = form.querySelector('button[type="submit"]');
                 if (btn && !btn.disabled) {
                     btn.disabled = true;

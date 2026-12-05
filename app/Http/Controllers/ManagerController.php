@@ -216,10 +216,17 @@ class ManagerController extends Controller
 
         $shipments = $query->orderBy('created_at', 'desc')->paginate(15);
 
-        $pendingManagerCount = Shipment::where('invoice_status', 'pending_manager')->count();
-        $approvedCount = Shipment::where('invoice_status', 'approved')->count();
-        $rejectedCount = Shipment::where('invoice_status', 'rejected')->count();
-        $totalCount = Shipment::count();
+        $agg = Shipment::selectRaw("
+            COUNT(*) as total_count,
+            SUM(CASE WHEN invoice_status = 'pending_manager' THEN 1 ELSE 0 END) as pending_manager,
+            SUM(CASE WHEN invoice_status = 'approved' THEN 1 ELSE 0 END) as approved,
+            SUM(CASE WHEN invoice_status = 'rejected' THEN 1 ELSE 0 END) as rejected
+        ")->first();
+
+        $pendingManagerCount = (int) ($agg->pending_manager ?? 0);
+        $approvedCount = (int) ($agg->approved ?? 0);
+        $rejectedCount = (int) ($agg->rejected ?? 0);
+        $totalCount = (int) ($agg->total_count ?? 0);
 
         return view('manager.invoices.approvals', compact(
             'shipments',
@@ -421,10 +428,18 @@ class ManagerController extends Controller
 
         $customers = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
 
-        $pendingManagerCount = User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'pending_manager')->count();
-        $approvedCount = User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'approved')->count();
-        $rejectedCount = User::whereIn('role', ['customer', 'pelanggan'])->where('status', 'rejected')->count();
-        $totalCount = User::whereIn('role', ['customer', 'pelanggan'])->count();
+        $agg = User::whereIn('role', ['customer', 'pelanggan'])
+            ->selectRaw("
+                COUNT(*) as total_count,
+                SUM(CASE WHEN status = 'pending_manager' THEN 1 ELSE 0 END) as pending_manager,
+                SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved,
+                SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected
+            ")->first();
+
+        $pendingManagerCount = (int) ($agg->pending_manager ?? 0);
+        $approvedCount = (int) ($agg->approved ?? 0);
+        $rejectedCount = (int) ($agg->rejected ?? 0);
+        $totalCount = (int) ($agg->total_count ?? 0);
 
         return view('manager.customer-approvals.customer-approvals', compact(
             'customers',

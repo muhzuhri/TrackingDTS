@@ -1,4 +1,25 @@
 {{-- Sidebar Navigation: Admin Operasional & Bea Cukai --}}
+@php
+    $adminBadges = session('admin_sidebar_badges');
+    $adminBadgesAt = (int) session('admin_sidebar_badges_at', 0);
+    if (!is_array($adminBadges) || (time() - $adminBadgesAt) > 60) {
+        $row = \Illuminate\Support\Facades\DB::selectOne("
+            SELECT
+                (SELECT COUNT(*) FROM shipments WHERE invoice_status = 'pending_admin') AS invoice_pending,
+                (SELECT COUNT(*) FROM change_requests WHERE status = 'pending_admin') AS changes_pending
+        ");
+        $adminBadges = [
+            'invoice_pending' => (int) ($row->invoice_pending ?? 0),
+            'changes_pending' => (int) ($row->changes_pending ?? 0),
+        ];
+        session([
+            'admin_sidebar_badges'    => $adminBadges,
+            'admin_sidebar_badges_at' => time(),
+        ]);
+    }
+    $adminPendingInvoiceCount = $adminBadges['invoice_pending'] ?? 0;
+    $adminPendingCount = $adminBadges['changes_pending'] ?? 0;
+@endphp
 <nav class="space-y-1">
     <div class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
         Manajemen Operasional
@@ -46,9 +67,6 @@
             <i data-lucide="file-check-2" class="w-4 h-4 {{ request()->routeIs('dashboard.admin.invoice-approvals*') ? 'text-indigo-600' : 'text-slate-400' }}"></i>
             <span>Verifikasi Invoice</span>
         </div>
-        @php
-            $adminPendingInvoiceCount = \Illuminate\Support\Facades\Cache::remember('sidebar_admin_pending_invoice', 30, fn () => \App\Models\Shipment::where('invoice_status', 'pending_admin')->count());
-        @endphp
         @if($adminPendingInvoiceCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white animate-pulse">
                 {{ $adminPendingInvoiceCount }}
@@ -63,9 +81,6 @@
             <i data-lucide="git-pull-request" class="w-4 h-4 {{ request()->routeIs('dashboard.admin.change-requests*') ? 'text-indigo-600' : 'text-slate-400' }}"></i>
             <span>Pengajuan Perubahan</span>
         </div>
-        @php
-            $adminPendingCount = \Illuminate\Support\Facades\Cache::remember('sidebar_admin_pending_count', 30, fn () => \App\Models\ChangeRequest::where('status', 'pending_admin')->count());
-        @endphp
         @if($adminPendingCount > 0)
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white animate-pulse">
                 {{ $adminPendingCount }}
