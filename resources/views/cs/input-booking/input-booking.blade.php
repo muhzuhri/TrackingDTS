@@ -57,6 +57,14 @@
         </div>
         @endif
 
+        {{-- Tampilkan Error Server (gagal simpan) --}}
+        @if (session('error'))
+        <div class="bg-rose-50 border border-rose-300 rounded-xl p-4 flex gap-3">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+            <p class="text-xs font-semibold text-rose-700">{{ session('error') }}</p>
+        </div>
+        @endif
+
         {{-- Section 1: Shipper & Consignee --}}
         @include('cs.input-booking.partials.section-shipper-consignee')
 
