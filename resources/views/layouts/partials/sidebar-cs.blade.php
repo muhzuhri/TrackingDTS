@@ -42,36 +42,6 @@
         <span>Input Booking Baru</span>
     </a>
 
-    <!-- Pengajuan dari Pelanggan -->
-    <a href="{{ route('dashboard.cs.customer-orders') }}"
-       class="flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.cs.customer-orders*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-        <div class="flex items-center gap-3">
-            <i data-lucide="inbox" class="w-4 h-4 {{ request()->routeIs('dashboard.cs.customer-orders*') ? 'text-blue-600' : 'text-slate-400' }}"></i>
-            <span>Pengajuan Pelanggan</span>
-        </div>
-        {{-- Badge dari session/single-query --}}
-        @if($csCustomerOrdersPending > 0)
-            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
-                {{ $csCustomerOrdersPending }}
-            </span>
-        @endif
-    </a>
-
-    <!-- Persetujuan Akun Pelanggan -->
-    <a href="{{ route('dashboard.cs.customer-approvals') }}"
-       class="flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.cs.customer-approvals*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-        <div class="flex items-center gap-3">
-            <i data-lucide="user-check" class="w-4 h-4 {{ request()->routeIs('dashboard.cs.customer-approvals*') ? 'text-blue-600' : 'text-slate-400' }}"></i>
-            <span>Persetujuan Pelanggan</span>
-        </div>
-        {{-- Badge dari session/single-query --}}
-        @if($csPendingCustomerCount > 0)
-            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white animate-pulse">
-                {{ $csPendingCustomerCount }}
-            </span>
-        @endif
-    </a>
-
     <!-- 3. Lacak Resi -->
     <a href="{{ route('dashboard.cs.tracking') }}"
        class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.cs.tracking*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
@@ -100,6 +70,64 @@
             </span>
         @endif
     </a>
+
+    <!-- Pelanggan (Dropdown 2 Sub-menu) -->
+    @php
+        $isCsCustomerActive = request()->routeIs('dashboard.cs.customer-orders*', 'dashboard.cs.customer-approvals*');
+        $totalCsCustomerPending = ($csCustomerOrdersPending ?? 0) + ($csPendingCustomerCount ?? 0);
+    @endphp
+    <div x-data="{ open: {{ $isCsCustomerActive ? 'true' : 'false' }} }" class="space-y-1">
+        <button type="button"
+                @click="open = !open"
+                class="w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer {{ $isCsCustomerActive ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+            <div class="flex items-center gap-3">
+                <i data-lucide="users" class="w-4 h-4 {{ $isCsCustomerActive ? 'text-blue-600' : 'text-slate-400' }}"></i>
+                <span>Pelanggan</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                @if($totalCsCustomerPending > 0)
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
+                        {{ $totalCsCustomerPending }}
+                    </span>
+                @endif
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+            </div>
+        </button>
+
+        <div x-show="open" x-cloak class="ml-4 pl-3 border-l border-slate-200 space-y-1">
+            <!-- Sub-menu 1: Pengajuan Pelanggan -->
+            <a href="{{ route('dashboard.cs.customer-orders') }}"
+               class="flex items-center justify-between px-3 py-1.5 text-xs font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.cs.customer-orders*') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="inbox" class="w-3.5 h-3.5 {{ request()->routeIs('dashboard.cs.customer-orders*') ? 'text-blue-600' : 'text-slate-400' }}"></i>
+                    <span>Pengajuan Pelanggan</span>
+                </div>
+                @if($csCustomerOrdersPending > 0)
+                    <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white">
+                        {{ $csCustomerOrdersPending }}
+                    </span>
+                @endif
+            </a>
+
+            <!-- Sub-menu 2: Persetujuan Pelanggan -->
+            <a href="{{ route('dashboard.cs.customer-approvals') }}"
+               class="flex items-center justify-between px-3 py-1.5 text-xs font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.cs.customer-approvals*') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="user-check" class="w-3.5 h-3.5 {{ request()->routeIs('dashboard.cs.customer-approvals*') ? 'text-blue-600' : 'text-slate-400' }}"></i>
+                    <span>Persetujuan Pelanggan</span>
+                </div>
+                @if($csPendingCustomerCount > 0)
+                    <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white">
+                        {{ $csPendingCustomerCount }}
+                    </span>
+                @endif
+            </a>
+        </div>
+    </div>
+
+    
+
+    
 
     <div class="pt-4 px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
         Akun Saya

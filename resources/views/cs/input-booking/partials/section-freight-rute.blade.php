@@ -85,15 +85,26 @@
             </p>
         </div>
 
-        <div>
+        <div x-data="{ paymentMethod: '{{ old('sistem_pembayaran', 'Cash / Tunai') }}', dpPercentage: '{{ old('dp_percentage', '30') }}' }">
             <label class="block text-xs font-bold text-slate-700 mb-1">Sistem Pembayaran *</label>
-            <select name="sistem_pembayaran" required
-                    class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
-                <option value="Cash / Tunai" {{ old('sistem_pembayaran') === 'Cash / Tunai' ? 'selected' : '' }}>Cash / Tunai</option>
-                <option value="Down Payment" {{ old('sistem_pembayaran') === 'Down Payment' ? 'selected' : '' }}>Down Payment</option>
-                <option value="Payment Term" {{ old('sistem_pembayaran') === 'Payment Term' ? 'selected' : '' }}>Payment Term</option>
-            </select>
-            <span class="text-[10px] text-slate-400">Pilih metode / termin pembayaran layanan freight.</span>
+            <div :class="paymentMethod === 'Down Payment' ? 'grid grid-cols-2 gap-2' : ''">
+                <select name="sistem_pembayaran" x-model="paymentMethod" required
+                        class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <option value="Cash / Tunai" {{ old('sistem_pembayaran') === 'Cash / Tunai' ? 'selected' : '' }}>Cash / Tunai</option>
+                    <option value="Down Payment" {{ old('sistem_pembayaran') === 'Down Payment' ? 'selected' : '' }}>Down Payment</option>
+                    <option value="Payment Term" {{ old('sistem_pembayaran') === 'Payment Term' ? 'selected' : '' }}>Payment Term</option>
+                </select>
+
+                <select x-show="paymentMethod === 'Down Payment'" x-cloak
+                        name="dp_percentage" x-model="dpPercentage"
+                        :required="paymentMethod === 'Down Payment'"
+                        :disabled="paymentMethod !== 'Down Payment'"
+                        class="w-full px-3 py-2 text-xs bg-amber-50 border border-amber-300 rounded-lg text-amber-900 font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <option value="30">DP 30%</option>
+                    <option value="50">DP 50%</option>
+                </select>
+            </div>
+            <span class="text-[10px] text-slate-400" x-text="paymentMethod === 'Down Payment' ? 'Pilih persentase DP (30% atau 50% dari total tagihan).' : 'Pilih metode / termin pembayaran layanan freight.'"></span>
         </div>
 
         <div>

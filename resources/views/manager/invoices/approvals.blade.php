@@ -149,7 +149,6 @@
                         <th class="py-3 px-4">No. Resi & Info Booking</th>
                         <th class="py-3 px-4">Ditagihkan Kepada (Bill To)</th>
                         <th class="py-3 px-4">Nominal Tagihan & Pajak</th>
-                        <th class="py-3 px-4">Catatan Verifikasi Admin</th>
                         <th class="py-3 px-4 text-center">Status Invoice</th>
                         <th class="py-3 px-4 text-center">Tindakan General Manager</th>
                     </tr>
@@ -159,8 +158,6 @@
                         <tr class="hover:bg-slate-50/70 transition-colors">
                             <td class="py-3.5 px-4">
                                 <span class="font-mono font-bold text-slate-900 block text-xs">{{ $sh->no_resi }}</span>
-                                <span class="text-[11px] text-slate-400">{{ $sh->created_at->format('d M Y, H:i') }} WIB</span>
-                                <span class="block text-[10px] text-slate-500 mt-0.5">Input: {{ $sh->creator?->name ?? 'CS' }} &bull; Moda: {{ $sh->moda_layanan }}</span>
                             </td>
 
                             <td class="py-3.5 px-4">
@@ -172,37 +169,21 @@
                                         default => $sh->pengirim_nama,
                                     };
                                 @endphp
-                                <div class="space-y-1">
+                                <div class="space-y-1 max-w-[210px]">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="px-2 py-0.5 text-[10px] font-bold rounded uppercase
-                                            {{ $billToType === 'vendor' ? 'bg-amber-100 text-amber-800' : ($billToType === 'penerima' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800') }}">
-                                            BILL TO: {{ strtoupper($billToType) }}
-                                        </span>
+                                        
                                     </div>
-                                    <p class="font-bold text-slate-800 text-xs">{{ $billTargetName }}</p>
-                                    <p class="text-[11px] text-slate-500">Shipper: {{ $sh->pengirim_nama }} &rarr; Consignee: {{ $sh->penerima_nama }}</p>
+                                    <p class="font-bold text-slate-800 text-xs truncate" title="{{ $billTargetName }}">{{ $billTargetName }}</p>
+                                    <p class="text-[11px] text-slate-500 truncate" title="{{ $sh->pengirim_nama }} &rarr; {{ $sh->penerima_nama }}">{{ $sh->pengirim_nama }} &rarr; {{ $sh->penerima_nama }}</p>
                                 </div>
                             </td>
 
-                            <td class="py-3.5 px-4">
-                                <span class="font-bold text-slate-900 text-xs block">Rp {{ number_format($sh->total_tarif, 0, ',', '.') }}</span>
-                                <span class="text-[11px] text-slate-500">DPP: Rp {{ number_format($sh->dpp ?? 0, 0, ',', '.') }} &bull; PPN: Rp {{ number_format($sh->ppn ?? 0, 0, ',', '.') }}</span>
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <span class="font-bold text-slate-900 text-xs block tabular-nums">Rp {{ number_format($sh->total_tarif, 0, ',', '.') }}</span>
+                                <span class="text-[11px] text-slate-500 tabular-nums">DPP: Rp {{ number_format($sh->dpp ?? 0, 0, ',', '.') }} </span>
                             </td>
 
-                            <td class="py-3.5 px-4">
-                                @if($sh->invoice_admin_notes)
-                                    <p class="text-xs text-slate-700 bg-slate-50 p-2 rounded border border-slate-200/80 leading-relaxed max-w-xs">
-                                        {{ $sh->invoice_admin_notes }}
-                                    </p>
-                                @else
-                                    <span class="text-[11px] text-slate-400 italic">Tidak ada catatan admin khusus</span>
-                                @endif
-                                @if($sh->invoice_manager_notes)
-                                    <p class="text-[11px] text-emerald-700 mt-1">
-                                        <span class="font-semibold">Catatan GM:</span> {{ $sh->invoice_manager_notes }}
-                                    </p>
-                                @endif
-                            </td>
+                            
 
                             <td class="py-3.5 px-4 text-center">
                                 @if($sh->invoice_status === 'pending_admin')
@@ -216,40 +197,49 @@
                                         Menunggu GM
                                     </span>
                                 @elseif($sh->invoice_status === 'approved')
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                                         <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
                                         Resmi Disetujui
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
                                         <i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-600"></i>
                                         Ditolak
                                     </span>
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-4 text-center">
-                                <div class="flex items-center justify-center gap-2">
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                <script>window.dtsShipments = window.dtsShipments || {}; window.dtsShipments[{{ $sh->id }}] = {!! json_encode($sh, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!};</script>
+                                <div class="inline-flex items-center justify-center gap-1.5">
+                                    <!-- Detail Informasi Lengkap -->
+                                    <button type="button"
+                                            @click="window.openDtsModal('detail', window.dtsShipments[{{ $sh->id }}])"
+                                            title="Detail Informasi Lengkap"
+                                            aria-label="Detail Informasi Lengkap"
+                                            class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-colors cursor-pointer">
+                                        <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                                    </button>
                                     <!-- Pratinjau Draft Invoice -->
                                     @if($sh->is_vendor)
                                         <a href="{{ route('print.invoice', $sh->id) }}?bill_to={{ $sh->invoice_bill_to === 'penerima' ? 'penerima' : 'pengirim' }}" target="_blank"
-                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
-                                           title="Pratinjau Invoice Pengirim/Penerima">
+                                           class="w-8 h-8 inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors"
+                                           title="Pratinjau Draft Klien"
+                                           aria-label="Pratinjau Draft Klien">
                                             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                            <span>Draft Klien</span>
                                         </a>
                                         <a href="{{ route('print.invoice', $sh->id) }}?bill_to=vendor" target="_blank"
-                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold transition-colors"
-                                           title="Pratinjau Invoice Vendor">
-                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                            <span>Draft Vendor</span>
+                                           class="w-8 h-8 inline-flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg transition-colors"
+                                           title="Pratinjau Draft Vendor"
+                                           aria-label="Pratinjau Draft Vendor">
+                                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                                         </a>
                                     @else
                                         <a href="{{ route('print.invoice', $sh->id) }}" target="_blank"
-                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
-                                           title="Buka Pratinjau Dokumen">
+                                           class="w-8 h-8 inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors"
+                                           title="Buka Pratinjau Draft"
+                                           aria-label="Buka Pratinjau Draft">
                                             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                            <span>Lihat Draft</span>
                                         </a>
                                     @endif
 
@@ -276,9 +266,10 @@
                                         </form>
                                     @elseif($sh->invoice_status === 'approved')
                                         <a href="{{ route('print.invoice', $sh->id) }}" target="_blank"
-                                           class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-xs font-bold transition-colors">
-                                            <i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-600"></i>
-                                            <span>Cetak Resmi</span>
+                                           title="Cetak Invoice Resmi"
+                                           aria-label="Cetak Invoice Resmi"
+                                           class="w-8 h-8 inline-flex items-center justify-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg transition-colors">
+                                            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                                         </a>
                                     @endif
                                 </div>
@@ -304,4 +295,5 @@
     </div>
 
 </div>
+@include('partials.modal-pengiriman')
 @endsection

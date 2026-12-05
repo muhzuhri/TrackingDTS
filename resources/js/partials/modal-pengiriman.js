@@ -1,4 +1,4 @@
-﻿    window.dtsFmtRp = window.dtsFmtRp || function(val) {
+    window.dtsFmtRp = window.dtsFmtRp || function(val) {
         const num = Number(val || 0);
         return 'Rp ' + num.toLocaleString('id-ID');
     };
@@ -152,3 +152,4 @@
             }
         };
     }
+    window.dtsModalManager = dtsModalManager;

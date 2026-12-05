@@ -366,6 +366,14 @@
             }
         }
     </style>
+@if(request()->boolean('embed') || ($isPdfRender ?? false))
+<style>
+    .no-print, .toolbar, .pdf-viewer-bar { display: none !important; }
+    @page { margin: 10mm 12mm !important; }
+    body { background: #fff !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
+    .a4-page, .page-container, .page, .invoice-box { width: 100% !important; max-width: 100% !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; }
+</style>
+@endif
 </head>
 <body>
 
@@ -398,7 +406,7 @@
         <!-- Watermark Latar Belakang Resmi (Logo & PT Dinamik Transindo Solusi) -->
         <div class="corporate-watermark">
             <div class="watermark-content">
-                <img src="{{ asset('images/logo-dts.png') }}" class="watermark-logo" alt="Watermark DTS">
+                <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo-dts.png'))) }}" class="watermark-logo" alt="Watermark DTS">
                 <div class="watermark-name">PT DINAMIK TRANSINDO SOLUSI</div>
                 <div class="watermark-tagline">LOGISTICS &bull; FREIGHT FORWARDING &bull; CUSTOMS CLEARANCE</div>
             </div>
@@ -410,7 +418,7 @@
                 <table class="kop-table">
             <tr>
                 <td style="width: 105px; vertical-align: middle; text-align: left;">
-                    <img src="{{ asset('images/logo-dts.png') }}" class="logo-img" alt="Logo PT Dinamik Transindo Solusi">
+                    <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo-dts.png'))) }}" class="logo-img" alt="Logo PT Dinamik Transindo Solusi">
                 </td>
                 <td style="vertical-align: middle; text-align: center; padding: 0 12px;">
                     <div class="company-name">PT. DINAMIK TRANSINDO SOLUSI</div>

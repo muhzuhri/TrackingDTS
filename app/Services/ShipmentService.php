@@ -308,11 +308,24 @@ class ShipmentService
                 ]));
             }
 
+            $isDp = ($data['sistem_pembayaran'] ?? '') === 'Down Payment';
+            $dpPercentage = in_array((int) ($data['dp_percentage'] ?? 0), [30, 50], true) ? (int) $data['dp_percentage'] : 0;
+            $dpAmount = $isDp
+                ? ($dpPercentage > 0 ? round((float) $pricing['total_tarif'] * ($dpPercentage / 100)) : max(0, (float) ($data['dp_amount'] ?? 0)))
+                : 0;
+            $paymentStatus = 'Unpaid';
+            if ($isDp && $dpAmount > 0) {
+                $paymentStatus = $dpAmount >= (float) $pricing['total_tarif'] ? 'Paid' : 'DP';
+            }
+
             Payment::create([
-                'shipment_id'       => $shipment->id,
-                'no_invoice'        => 'INV-' . str_replace('DTS-', '', $shipment->no_resi),
-                'jumlah'            => $pricing['total_tarif'],
-                'status_pembayaran' => 'Unpaid',
+                'shipment_id'        => $shipment->id,
+                'no_invoice'         => 'INV-' . str_replace('DTS-', '', $shipment->no_resi),
+                'jumlah'             => $pricing['total_tarif'],
+                'dp_amount'          => $dpAmount,
+                'metode_pembayaran'  => $data['sistem_pembayaran'] ?? 'Cash / Tunai',
+                'status_pembayaran'  => $paymentStatus,
+                'tanggal_pembayaran' => ($isDp && $dpAmount > 0) ? now() : null,
             ]);
 
             ShipmentHistory::create([

@@ -272,6 +272,14 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
             }
         }
     </style>
+@if(request()->boolean('embed') || ($isPdfRender ?? false))
+<style>
+    .no-print, .toolbar, .pdf-viewer-bar { display: none !important; }
+    @page { margin: 10mm 12mm !important; }
+    body { background: #fff !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
+    .a4-page, .page-container, .page, .invoice-box { width: 100% !important; max-width: 100% !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; }
+</style>
+@endif
 </head>
 <body>
 
@@ -304,7 +312,7 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
         <!-- Watermark Latar Belakang Resmi (Logo & PT Dinamik Transindo Solusi) -->
         <div class="corporate-watermark">
             <div class="watermark-content">
-                <img src="{{ asset('images/logo-dts.png') }}" class="watermark-logo" alt="Watermark DTS">
+                <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo-dts.png'))) }}" class="watermark-logo" alt="Watermark DTS">
                 <div class="watermark-name">PT DINAMIK TRANSINDO SOLUSI</div>
                 <div class="watermark-tagline">LOGISTICS &bull; FREIGHT FORWARDING &bull; CUSTOMS CLEARANCE</div>
             </div>
@@ -316,7 +324,7 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
         <table>
             <tr>
                 <td style="width: 105px; vertical-align: middle; text-align: left;">
-                    <img src="{{ asset('images/logo-dts.png') }}" style="width: 95px; height: auto; max-height: 95px; object-fit: contain; display: block;" alt="Logo DTS">
+                    <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo-dts.png'))) }}" style="width: 95px; height: auto; max-height: 95px; object-fit: contain; display: block;" alt="Logo DTS">
                 </td>
                 <td style="vertical-align: middle; text-align: center; padding: 0 6px;">
                     <div class="company-name" style="font-size: 14pt; font-weight: 900; letter-spacing: 0.5px; color: #0f172a; line-height: 1.2; white-space: nowrap;">PT. DINAMIK TRANSINDO SOLUSI</div>

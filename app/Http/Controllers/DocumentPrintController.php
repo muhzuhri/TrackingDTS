@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\CustomerOrder;
 use App\Models\Shipment;
 use App\Services\ApprovalWorkflowService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class DocumentPrintController extends Controller
@@ -17,7 +19,7 @@ class DocumentPrintController extends Controller
     /**
      * Cetak Resi / Surat Jalan (mendukung pratinjau arsip revisi ?rev={id}).
      */
-    public function printResi(Request $request, int $id): View
+    public function printResi(Request $request, int $id): Response
     {
         [$shipment, $revisionInfo] = $this->approvalWorkflow->resolveRevisionSnapshot(
             $id,
@@ -27,14 +29,16 @@ class DocumentPrintController extends Controller
 
         $this->authorizeCustomerShipment($shipment);
 
-        return view('print.resi.resi', compact('shipment', 'revisionInfo'));
+        $filename = 'Resi-' . ($shipment->no_resi ?? $id) . '.pdf';
+
+        return $this->renderPdfResponse($request, 'print.resi.resi', compact('shipment', 'revisionInfo'), $filename);
     }
 
     /**
      * Cetak Commercial Invoice (mendukung pratinjau arsip revisi ?rev={id}).
      * Memeriksa alur approval berjenjang (CS -> Admin -> Manager) sebelum penerbitan resmi.
      */
-    public function printInvoice(Request $request, int $id): View
+    public function printInvoice(Request $request, int $id): View|Response
     {
         [$shipment, $revisionInfo] = $this->approvalWorkflow->resolveRevisionSnapshot(
             $id,
@@ -53,14 +57,17 @@ class DocumentPrintController extends Controller
             return view('print.invoice.pending-approval', compact('shipment'));
         }
 
-        return view('print.invoice.invoice', compact('shipment', 'revisionInfo', 'isApproved', 'isStaffApprover'));
+        $billTo = $request->query('bill_to') === 'vendor' ? 'Vendor' : 'Klien';
+        $filename = "Invoice-{$billTo}-" . ($shipment->no_resi ?? $id) . '.pdf';
+
+        return $this->renderPdfResponse($request, 'print.invoice.invoice', compact('shipment', 'revisionInfo', 'isApproved', 'isStaffApprover'), $filename);
     }
 
     /**
      * Cetak Lembar Pungutan Kepabeanan & Pajak Pabean (BM, PPH, PPN).
      * Hanya dapat diakses oleh staf internal (CS, Admin, Manager).
      */
-    public function printCustoms(Request $request, int $id): View
+    public function printCustoms(Request $request, int $id): Response
     {
         $user = auth()->user();
         if (!$user || !in_array($user->role, ['cs', 'admin', 'manager'], true)) {
@@ -73,7 +80,30 @@ class DocumentPrintController extends Controller
             ['items', 'payment', 'creator']
         );
 
-        return view('print.kepabeanan.kepabeanan', compact('shipment', 'revisionInfo'));
+        $filename = 'Kepabeanan-' . ($shipment->no_resi ?? $id) . '.pdf';
+
+        return $this->renderPdfResponse($request, 'print.kepabeanan.kepabeanan', compact('shipment', 'revisionInfo'), $filename);
+    }
+
+    /**
+     * Render view Blade menjadi stream/download PDF A4 via DomPDF.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function renderPdfResponse(Request $request, string $view, array $data, string $filename): Response
+    {
+        $pdf = Pdf::loadView($view, array_merge($data, ['isPdfRender' => true]))
+            ->setOption([
+                'isRemoteEnabled' => true,
+                'chroot'          => public_path(),
+            ])
+            ->setPaper('a4', 'portrait');
+
+        if ($request->boolean('download')) {
+            return $pdf->download($filename);
+        }
+
+        return $pdf->stream($filename);
     }
 
     /**

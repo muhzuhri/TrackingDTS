@@ -7,16 +7,7 @@
 @section('content')
 <div class="space-y-6">
 
-    <!-- Alert Notifikasi -->
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3 shadow-2xs">
-            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
-            <div>
-                <p class="text-xs font-bold text-emerald-900">Operasi Berhasil</p>
-                <p class="text-xs text-emerald-700 mt-0.5">{{ session('success') }}</p>
-            </div>
-        </div>
-    @endif
+   
 
     <!-- Header Action Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

@@ -391,6 +391,14 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
             }
         }
     </style>
+@if(request()->boolean('embed') || ($isPdfRender ?? false))
+<style>
+    .no-print, .toolbar, .pdf-viewer-bar { display: none !important; }
+    @page { margin: 10mm 12mm !important; }
+    body { background: #fff !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
+    .a4-page, .page-container, .page, .invoice-box { width: 100% !important; max-width: 100% !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; }
+</style>
+@endif
 </head>
 <body>
 
@@ -447,7 +455,7 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
         <!-- Watermark Latar Belakang Resmi (Logo & PT Dinamik Transindo Solusi) -->
         <div class="corporate-watermark">
             <div class="watermark-content">
-                <img src="{{ asset('images/logo-dts.png') }}" class="watermark-logo" alt="Watermark DTS">
+                <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo-dts.png'))) }}" class="watermark-logo" alt="Watermark DTS">
                 <div class="watermark-name">PT DINAMIK TRANSINDO SOLUSI</div>
                 <div class="watermark-tagline">LOGISTICS &bull; FREIGHT FORWARDING &bull; CUSTOMS CLEARANCE</div>
             </div>
@@ -465,7 +473,7 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
         <table class="header-table">
             <tr>
                 <td style="width: 98px; vertical-align: middle; text-align: left;">
-                    <img src="{{ asset('images/logo-dts.png') }}" style="width: 92px; height: auto; max-height: 92px; object-fit: contain; display: block;" alt="Logo DTS">
+                    <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo-dts.png'))) }}" style="width: 92px; height: auto; max-height: 92px; object-fit: contain; display: block;" alt="Logo DTS">
                 </td>
                 <td style="vertical-align: middle; text-align: center; padding: 0 4px;">
                     <div class="company-name" style="font-size: 14pt; font-weight: 900; letter-spacing: 0.5px; color: #0f172a; line-height: 1.2; white-space: nowrap;">PT. DINAMIK TRANSINDO SOLUSI</div>
@@ -634,6 +642,22 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
                             <td style="padding: 6px 0;">TOTAL TAGIHAN</td>
                             <td class="text-right" style="padding: 6px 0;">Rp {{ number_format($total, 0, ',', '.') }}</td>
                         </tr>
+                        @php
+                            $isDpInvoice = ($shipment->sistem_pembayaran ?? '') === 'Down Payment'
+                                || str_contains(strtolower($shipment->payment->metode_pembayaran ?? ''), 'down payment');
+                            $dpPaid = (float) ($shipment->payment->dp_amount ?? 0);
+                            $remainingDue = max(0, (float) $total - $dpPaid);
+                        @endphp
+                        @if($isDpInvoice)
+                        <tr style="border-top: 1px dashed #ccc; color: #047857; font-size: 9.5pt;">
+                            <td style="padding: 4px 0;">Uang Muka (DP) Telah Dibayarkan</td>
+                            <td class="text-right" style="padding: 4px 0;">- Rp {{ number_format($dpPaid, 0, ',', '.') }}</td>
+                        </tr>
+                        <tr style="border-top: 1px solid #000; font-weight: bold; font-size: 10.5pt; color: #b91c1c;">
+                            <td style="padding: 5px 0;">SISA TAGIHAN BELUM TERBAYARKAN</td>
+                            <td class="text-right" style="padding: 5px 0;">Rp {{ number_format($remainingDue, 0, ',', '.') }}</td>
+                        </tr>
+                        @endif
                     </table>
                 </td>
             </tr>
@@ -679,7 +703,7 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
 
                         <!-- NPWP Perusahaan -->
                         <div style="margin-top: 10px;">
-                            <img src="{{ asset('images/npwp.jpeg') }}" alt="NPWP PT. Dinamik Transindo Solusi" style="width: 230px; max-width: 100%; height: auto; border: 1px solid #999; display: block;">
+                            <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents(public_path('images/npwp.jpeg'))) }}" alt="NPWP PT. Dinamik Transindo Solusi" style="width: 230px; max-width: 100%; height: auto; border: 1px solid #999; display: block;">
                         </div>
                     @endif
                 </td>

@@ -1,6 +1,8 @@
 const configEl = document.getElementById('manager-dashboard-config');
 const config = configEl ? JSON.parse(configEl.textContent) : {};
-    const initManagerDashboardCharts = function () {
+    const initManagerDashboardCharts = async function () {
+        const Chart = window.Chart || (window.loadChartJs ? await window.loadChartJs() : null);
+        if (!Chart) return;
         // 1. Line Chart: Tren Bulanan
         const trendCtx = document.getElementById('trendChart');
         if (trendCtx) {

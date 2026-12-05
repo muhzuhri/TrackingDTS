@@ -107,12 +107,11 @@ async function initCsTrackingMap() {
     const config = readJsonScript('cs-lacak-resi-config', null);
     if (!mapEl || !config) return;
 
-    if (typeof window.L === 'undefined') {
+    const L = window.L || (window.loadLeaflet ? await window.loadLeaflet() : null);
+    if (!L) {
         console.warn('Leaflet belum dimuat.');
         return;
     }
-
-    const L = window.L;
     const stageNum = Number(config.stageNum || 3);
     const status = String(config.status || '').toLowerCase();
     const isDelivered = stageNum >= 5 || status.includes('delivered') || status.includes('terkirim') || status.includes('selesai');
@@ -395,20 +394,22 @@ async function initCsTrackingMap() {
             ? `<br><span style="color: #64748B; font-size: 11px;">Estimasi perjalanan segmen: ${config.activeSegmentDurationHours} jam &bull; Progres rute ~${config.segmentProgressPercent}%</span>`
             : '';
 
-        const fleetMarkerIcon = L.divIcon({
-            className: 'custom-map-marker',
-            html: buildFleetMarkerHtml({ isDelivered, isUdara: isUdaraActive, isDarat: isDaratActive }, fleetCoord, lastLegEndCoord || fleetCoord),
-            iconSize: [36, 36],
-            iconAnchor: [6, 32],
-        });
+        if (stageNum > 1) {
+            const fleetMarkerIcon = L.divIcon({
+                className: 'custom-map-marker',
+                html: buildFleetMarkerHtml({ isDelivered, isUdara: isUdaraActive, isDarat: isDaratActive }, fleetCoord, lastLegEndCoord || fleetCoord),
+                iconSize: [36, 36],
+                iconAnchor: [6, 32],
+            });
 
-        L.marker(fleetCoord, { icon: fleetMarkerIcon, zIndexOffset: 500 })
-            .addTo(map)
-            .bindPopup(
-                `<b>Posisi Aktual Armada:</b><br>${escapeHtml(activeArmadaName)}<br>` +
-                `<small style="color: #2563EB; font-weight: 600;">${escapeHtml(activeSegmentText)}</small>` +
-                progressInfo
-            );
+            L.marker(fleetCoord, { icon: fleetMarkerIcon, zIndexOffset: 500 })
+                .addTo(map)
+                .bindPopup(
+                    `<b>Posisi Aktual Armada:</b><br>${escapeHtml(activeArmadaName)}<br>` +
+                    `<small style="color: #2563EB; font-weight: 600;">${escapeHtml(activeSegmentText)}</small>` +
+                    progressInfo
+                );
+        }
 
         map.fitBounds(allBounds, {
             padding: [40, 40],
@@ -460,6 +461,10 @@ async function initCsTrackingMap() {
     }, 150);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        initCsTrackingMap();
+    });
+} else {
     initCsTrackingMap();
-});
+}

@@ -283,7 +283,7 @@ class AdminController extends Controller
     {
         $data = $this->shipmentService->getFinanceData($request->only(['search', 'status_pembayaran']));
 
-        return view('admin.keuangan.keuangan', $data);
+        return view('manager.keuangan.keuangan', $data);
     }
 
     /**
@@ -292,6 +292,28 @@ class AdminController extends Controller
     public function updatePaymentStatus(Request $request, int $id): RedirectResponse
     {
         $payment = Payment::findOrFail($id);
+
+        if ($request->filled('dp_amount')) {
+            $dpAmount = max(0, (float) $request->input('dp_amount'));
+            $payment->dp_amount = $dpAmount;
+            $payment->tanggal_pembayaran = $request->filled('tanggal_pembayaran')
+                ? Carbon::parse($request->input('tanggal_pembayaran'))
+                : Carbon::now();
+
+            if ($dpAmount >= (float) $payment->jumlah) {
+                $payment->status_pembayaran = 'Paid';
+            } elseif ($dpAmount > 0) {
+                $payment->status_pembayaran = 'DP';
+            } else {
+                $payment->status_pembayaran = 'Unpaid';
+                $payment->tanggal_pembayaran = null;
+            }
+            $payment->save();
+
+            return redirect()->back()
+                ->with('success', "Pembayaran DP untuk invoice {$payment->no_invoice} berhasil diperbarui (Rp " . number_format($dpAmount, 0, ',', '.') . " - {$payment->status_pembayaran})!");
+        }
+
         $newStatus = $request->input('status_pembayaran') ?: ($payment->status_pembayaran === 'Paid' ? 'Unpaid' : 'Paid');
 
         $payment->status_pembayaran = $newStatus;

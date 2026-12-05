@@ -1,7 +1,9 @@
 const configEl = document.getElementById('manager-kinerja-config');
 const config = configEl ? JSON.parse(configEl.textContent) : {};
 
-const initManagerKinerjaCharts = function () {
+const initManagerKinerjaCharts = async function () {
+    const Chart = window.Chart || (window.loadChartJs ? await window.loadChartJs() : null);
+    if (!Chart) return;
     const modaCtx = document.getElementById('modaPerformanceChart');
     if (modaCtx) {
         const rawRevenue = config.modaRevenue || [];

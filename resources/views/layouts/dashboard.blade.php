@@ -21,7 +21,7 @@
     </div>
 
     <!-- Sidebar Kiri: Lebar tetap w-64 (256px), Fixed Inset-y-0 Left-0 -->
-    <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col justify-between transform transition-transform duration-200 ease-in-out -translate-x-full lg:translate-x-0"
+    <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col justify-between overflow-y-auto transform transition-transform duration-200 ease-in-out -translate-x-full lg:translate-x-0"
            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
         
         <!-- Sidebar Header: Logo & Branding -->
@@ -127,30 +127,68 @@
         </main>
     </div>
 
-    <!-- Backdrop Blur + SVG Pulse Wave Loader (Ringan, tanpa teks & kotak) -->
+    <!-- Backdrop Blur + SVG Cargo Truck Loader (Ringan, tanpa teks & kotak) -->
     <style>
-        @keyframes pulseWave {
-            0% { stroke-dashoffset: 220; }
-            100% { stroke-dashoffset: 0; }
+        @keyframes truckBounce {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-2.5px); }
         }
-        .dts-pulse-wave-active {
-            stroke-dasharray: 90 130;
-            animation: pulseWave 1.15s linear infinite;
+        @keyframes roadDash {
+            0% { stroke-dashoffset: 0; }
+            100% { stroke-dashoffset: 48; }
+        }
+        @keyframes windFlow {
+            0% { transform: translateX(0); opacity: 0.85; }
+            100% { transform: translateX(-14px); opacity: 0; }
+        }
+        .dts-truck-body {
+            animation: truckBounce 0.45s infinite alternate ease-in-out;
+            will-change: transform;
+        }
+        .dts-road-dash {
+            stroke-dasharray: 14 10;
+            animation: roadDash 0.5s linear infinite;
+        }
+        .dts-wind-1 {
+            animation: windFlow 0.7s linear infinite;
+        }
+        .dts-wind-2 {
+            animation: windFlow 0.7s linear infinite 0.35s;
         }
     </style>
-    <div id="dts-glass-loader" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/10 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-300 ease-out">
-        <svg id="dts-glass-loader-svg" viewBox="0 0 120 60" class="w-44 h-24 scale-75 transition-transform duration-300 ease-out drop-shadow-[0_2px_10px_rgba(37,99,235,0.35)]" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <defs>
-                <linearGradient id="dtsPulseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#2563eb"/>
-                    <stop offset="50%" stop-color="#dc2626"/>
-                    <stop offset="100%" stop-color="#f59e0b"/>
-                </linearGradient>
-            </defs>
-            <path d="M 8 34 L 24 34 L 34 48 L 52 12 L 66 42 L 78 34 L 112 34"
-                  stroke="url(#dtsPulseGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" class="opacity-25"/>
-            <path d="M 8 34 L 24 34 L 34 48 L 52 12 L 66 42 L 78 34 L 112 34"
-                  stroke="url(#dtsPulseGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" class="dts-pulse-wave-active"/>
+    <div id="dts-glass-loader" class="fixed inset-0 z-50 flex items-center justify-center bg-white/65 opacity-0 pointer-events-none transition-opacity duration-150 ease-out">
+        <svg id="dts-glass-loader-svg" viewBox="0 0 140 80" class="w-44 h-24 scale-90 transition-transform duration-150 ease-out drop-shadow-[0_4px_12px_rgba(37,99,235,0.25)]" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Garis angin kecepatan di belakang kontainer -->
+            <line x1="22" y1="28" x2="8" y2="28" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" class="dts-wind-1"/>
+            <line x1="26" y1="38" x2="10" y2="38" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" class="dts-wind-2"/>
+
+            <!-- Badan truk & kabin -->
+            <g class="dts-truck-body">
+                <!-- Kontainer kargo -->
+                <rect x="26" y="18" width="60" height="36" rx="4" fill="#2563eb"/>
+                <rect x="26" y="18" width="60" height="10" rx="4" fill="#1d4ed8"/>
+                <!-- Aksen garis dinamis oranye-merah DTS -->
+                <path d="M 32 42 L 80 42" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M 32 47.5 L 66 47.5" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+
+                <!-- Kabin depan -->
+                <path d="M 88 26 L 106 26 C 110 26 113 28.5 114.5 32 L 119 42 C 120 44 120 46 120 48 L 120 52 C 120 53.5 118.8 54 117 54 L 88 54 Z" fill="#1d4ed8"/>
+                <!-- Kaca depan -->
+                <path d="M 93 30 L 105 30 C 107.5 30 109.5 31.5 110.5 34 L 113 40 L 93 40 Z" fill="#bae6fd"/>
+                <!-- Bumper & lampu -->
+                <rect x="115" y="45" width="5" height="3.5" rx="1" fill="#f97316"/>
+            </g>
+
+            <!-- Roda belakang & depan -->
+            <g>
+                <circle cx="44" cy="56" r="8" fill="#1e293b"/>
+                <circle cx="44" cy="56" r="3.5" fill="#e2e8f0"/>
+                <circle cx="104" cy="56" r="8" fill="#1e293b"/>
+                <circle cx="104" cy="56" r="3.5" fill="#e2e8f0"/>
+            </g>
+
+            <!-- Lintasan jalan bergerak -->
+            <line x1="12" y1="68" x2="128" y2="68" stroke="#64748b" stroke-width="3" stroke-linecap="round" class="dts-road-dash opacity-70"/>
         </svg>
     </div>
     <script>
@@ -208,6 +246,97 @@
             }
         });
     </script>
+    <!-- Modal Pratinjau Dokumen (PDF-style Viewer tanpa pindah halaman) -->
+    <div id="dts-doc-viewer-modal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 id="dts-doc-viewer-title" class="text-sm font-bold text-slate-900">Pratinjau Dokumen</h3>
+                        <p class="text-[11px] text-slate-500">Pratinjau langsung tanpa meninggalkan halaman</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a id="dts-doc-download-btn" href="#" download
+                       class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-2xs transition-colors cursor-pointer">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Unduh Dokumen</span>
+                    </a>
+                    <button type="button" id="dts-doc-close-btn"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors cursor-pointer">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        <span>Tutup</span>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 bg-slate-700 p-2 sm:p-3 overflow-hidden">
+                <iframe id="dts-doc-viewer-frame" src="about:blank" class="w-full h-[75vh] bg-white rounded-xl border border-slate-600 shadow-inner"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const modal = document.getElementById('dts-doc-viewer-modal');
+            const frame = document.getElementById('dts-doc-viewer-frame');
+            const titleEl = document.getElementById('dts-doc-viewer-title');
+            const closeBtn = document.getElementById('dts-doc-close-btn');
+            const downloadBtn = document.getElementById('dts-doc-download-btn');
+            let currentUrl = '';
+
+            window.openDtsDocViewer = function(url, title) {
+                if (!modal || !frame) return;
+                currentUrl = url;
+                if (titleEl) titleEl.textContent = title || 'Pratinjau Dokumen';
+                frame.src = url;
+                if (downloadBtn) {
+                    downloadBtn.href = url + (url.includes('?') ? '&' : '?') + 'download=1';
+                }
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                if (window.lucide) lucide.createIcons();
+            };
+
+            const closeViewer = () => {
+                if (!modal || !frame) return;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                frame.src = 'about:blank';
+                currentUrl = '';
+            };
+
+            if (closeBtn) closeBtn.addEventListener('click', closeViewer);
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeViewer();
+                });
+            }
+
+            if (downloadBtn) {
+                downloadBtn.addEventListener('click', () => {
+                    const orig = downloadBtn.innerHTML;
+                    downloadBtn.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Mengunduh...</span>';
+                    setTimeout(() => { downloadBtn.innerHTML = orig; }, 1500);
+                });
+            }
+
+            document.addEventListener('click', (e) => {
+                const a = e.target.closest('a[href]');
+                if (!a) return;
+                const href = a.getAttribute('href') || '';
+                if (href.includes('/print/')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const label = a.getAttribute('title') || a.textContent.trim() || 'Pratinjau Dokumen';
+                    window.openDtsDocViewer(a.href, label);
+                }
+            }, true);
+        })();
+    </script>
+
     @stack('scripts')
 </body>
 </html>

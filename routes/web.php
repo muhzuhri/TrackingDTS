@@ -148,6 +148,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('dashboard/admin')->name('dash
     Route::get('/pengajuan', fn () => redirect()->route('dashboard.admin.change-requests'))->name('.pengajuan');
     Route::post('/change-requests/{id}/escalate', [AdminController::class, 'escalateChangeRequest'])->name('.change-requests.escalate');
 
+    // Keuangan & Invoice (Dipindahkan ke Manager)
+    Route::get('/finance', [AdminController::class, 'finance'])->name('.finance');
+    Route::post('/finance/{id}/toggle', [AdminController::class, 'updatePaymentStatus'])->name('.finance.toggle');
+    Route::match(['put', 'post'], '/finance/{id}/status', [AdminController::class, 'updatePaymentStatus'])->name('.finance.updateStatus');
+
+    // Lacak Resi (Manager)
+    Route::get('/lacak', [CsController::class, 'tracking'])->name('.tracking');
+
     // Menu 7: Ganti Password (ProfileController Terpadu)
     Route::get('/password', [ProfileController::class, 'edit'])->name('.password');
     Route::put('/password', [ProfileController::class, 'update'])->name('.password.update');
@@ -226,6 +234,14 @@ Route::middleware(['auth', 'role:manager'])->prefix('dashboard/manager')->name('
     Route::put('/staf/{id}/reset-password', [ManagerController::class, 'resetStaffPassword'])->name('.staf.reset-password');
     Route::delete('/staff/{id}', [ManagerController::class, 'destroyStaff'])->name('.staff.destroy');
     Route::delete('/staf/{id}', [ManagerController::class, 'destroyStaff'])->name('.staf.destroy');
+
+    // Keuangan & Invoice (Dipindahkan ke Manager)
+    Route::get('/finance', [AdminController::class, 'finance'])->name('.finance');
+    Route::post('/finance/{id}/toggle', [AdminController::class, 'updatePaymentStatus'])->name('.finance.toggle');
+    Route::match(['put', 'post'], '/finance/{id}/status', [AdminController::class, 'updatePaymentStatus'])->name('.finance.updateStatus');
+
+    // Lacak Resi (Manager)
+    Route::get('/lacak', [CsController::class, 'tracking'])->name('.tracking');
 
     // Menu 7: Ganti Password (ProfileController Terpadu)
     Route::get('/password', [ProfileController::class, 'edit'])->name('.password');

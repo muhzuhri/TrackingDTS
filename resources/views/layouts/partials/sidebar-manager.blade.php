@@ -35,18 +35,50 @@
         <span>Overview</span>
     </a>
 
-    <!-- Laporan Pengiriman -->
-    <a href="{{ route('dashboard.manager.reports') }}"
-       class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.reports*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-        <i data-lucide="clipboard-list" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.reports*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
-        <span>Laporan Pengiriman</span>
+    <!-- Laporan (Dropdown 2 Sub-menu) -->
+    @php
+        $isReportActive = request()->routeIs('dashboard.manager.reports*', 'dashboard.manager.financial-report*');
+    @endphp
+    <div x-data="{ open: {{ $isReportActive ? 'true' : 'false' }} }" class="space-y-1">
+        <button type="button"
+                @click="open = !open"
+                class="w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer {{ $isReportActive ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+            <div class="flex items-center gap-3">
+                <i data-lucide="clipboard-list" class="w-4 h-4 {{ $isReportActive ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+                <span>Laporan</span>
+            </div>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+        </button>
+
+        <div x-show="open" x-cloak class="ml-4 pl-3 border-l border-slate-200 space-y-1">
+            <!-- Sub-menu 1: Laporan Pengiriman -->
+            <a href="{{ route('dashboard.manager.reports') }}"
+               class="flex items-center gap-2.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.reports*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <i data-lucide="clipboard-list" class="w-3.5 h-3.5 {{ request()->routeIs('dashboard.manager.reports*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+                <span>Laporan Pengiriman</span>
+            </a>
+
+            <!-- Sub-menu 2: Laporan Transaksi -->
+            <a href="{{ route('dashboard.manager.financial-report') }}"
+               class="flex items-center gap-2.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.financial-report*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 {{ request()->routeIs('dashboard.manager.financial-report*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+                <span>Laporan Transaksi</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Keuangan & Invoice -->
+    <a href="{{ route('dashboard.manager.finance') }}"
+       class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.finance*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+        <i data-lucide="receipt" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.finance*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+        <span>Keuangan</span>
     </a>
 
-    <!-- Laporan Total Transaksi & Penagihan -->
-    <a href="{{ route('dashboard.manager.financial-report') }}"
-       class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.financial-report*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-        <i data-lucide="file-spreadsheet" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.financial-report*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
-        <span>Laporan Transaksi</span>
+    <!-- Lacak Resi -->
+    <a href="{{ route('dashboard.manager.tracking') }}"
+       class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.tracking*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+        <i data-lucide="navigation" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.tracking*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+        <span>Lacak Resi</span>
     </a>
 
     <!-- Kinerja Layanan -->
@@ -56,47 +88,73 @@
         <span>Kinerja Layanan</span>
     </a>
 
-    <!-- Konfirmasi & Persetujuan Perubahan Data -->
-    <a href="{{ route('dashboard.manager.approvals') }}"
-       class="flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.approvals*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-        <div class="flex items-center gap-3">
-            <i data-lucide="shield-check" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
-            <span>Persetujuan Perubahan</span>
-        </div>
-        @if($mgrPendingCount > 0)
-            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white animate-pulse">
-                {{ $mgrPendingCount }}
-            </span>
-        @endif
-    </a>
+    <!-- Kelola Persetujuan (Dropdown 3 Sub-menu) -->
+    @php
+        $isApprovalActive = request()->routeIs('dashboard.manager.approvals*', 'dashboard.manager.invoice-approvals*', 'dashboard.manager.customer-approvals*');
+        $totalApprovalPending = ($mgrPendingCount ?? 0) + ($mgrPendingInvoiceCount ?? 0) + ($mgrPendingCustomerCount ?? 0);
+    @endphp
+    <div x-data="{ open: {{ $isApprovalActive ? 'true' : 'false' }} }" class="space-y-1">
+        <button type="button"
+                @click="open = !open"
+                class="w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer {{ $isApprovalActive ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+            <div class="flex items-center gap-3">
+                <i data-lucide="shield-check" class="w-4 h-4 {{ $isApprovalActive ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+                <span>Kelola Persetujuan</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                @if($totalApprovalPending > 0)
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white animate-pulse">
+                        {{ $totalApprovalPending }}
+                    </span>
+                @endif
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+            </div>
+        </button>
 
-    <!-- Persetujuan Dokumen Invoice -->
-    <a href="{{ route('dashboard.manager.invoice-approvals') }}"
-       class="flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.invoice-approvals*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-        <div class="flex items-center gap-3">
-            <i data-lucide="file-check" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.invoice-approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
-            <span>Persetujuan Invoice</span>
-        </div>
-        @if($mgrPendingInvoiceCount > 0)
-            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
-                {{ $mgrPendingInvoiceCount }}
-            </span>
-        @endif
-    </a>
+        <div x-show="open" x-cloak class="ml-4 pl-3 border-l border-slate-200 space-y-1">
+            <!-- Sub-menu 1: Persetujuan Perubahan -->
+            <a href="{{ route('dashboard.manager.approvals') }}"
+               class="flex items-center justify-between px-3 py-1.5 text-xs font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.approvals*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="git-pull-request" class="w-3.5 h-3.5 {{ request()->routeIs('dashboard.manager.approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+                    <span>Persetujuan Perubahan</span>
+                </div>
+                @if($mgrPendingCount > 0)
+                    <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">
+                        {{ $mgrPendingCount }}
+                    </span>
+                @endif
+            </a>
 
-    <!-- Persetujuan Akun Pelanggan -->
-    <a href="{{ route('dashboard.manager.customer-approvals') }}"
-       class="flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.customer-approvals*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-        <div class="flex items-center gap-3">
-            <i data-lucide="user-check" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.customer-approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
-            <span>Persetujuan Pelanggan</span>
+            <!-- Sub-menu 2: Persetujuan Invoice -->
+            <a href="{{ route('dashboard.manager.invoice-approvals') }}"
+               class="flex items-center justify-between px-3 py-1.5 text-xs font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.invoice-approvals*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="file-check" class="w-3.5 h-3.5 {{ request()->routeIs('dashboard.manager.invoice-approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+                    <span>Persetujuan Invoice</span>
+                </div>
+                @if($mgrPendingInvoiceCount > 0)
+                    <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white">
+                        {{ $mgrPendingInvoiceCount }}
+                    </span>
+                @endif
+            </a>
+
+            <!-- Sub-menu 3: Persetujuan Pelanggan -->
+            <a href="{{ route('dashboard.manager.customer-approvals') }}"
+               class="flex items-center justify-between px-3 py-1.5 text-xs font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.customer-approvals*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="user-check" class="w-3.5 h-3.5 {{ request()->routeIs('dashboard.manager.customer-approvals*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+                    <span>Persetujuan Pelanggan</span>
+                </div>
+                @if($mgrPendingCustomerCount > 0)
+                    <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white">
+                        {{ $mgrPendingCustomerCount }}
+                    </span>
+                @endif
+            </a>
         </div>
-        @if($mgrPendingCustomerCount > 0)
-            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-600 text-white animate-pulse">
-                {{ $mgrPendingCustomerCount }}
-            </span>
-        @endif
-    </a>
+    </div>
 
     <div class="pt-4 px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
         Administrasi Sistem

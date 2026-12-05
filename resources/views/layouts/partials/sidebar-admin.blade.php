@@ -53,11 +53,11 @@
         <span>Dokumen & B/L</span>
     </a>
 
-    <!-- Keuangan & Invoice -->
-    <a href="{{ route('dashboard.admin.finance') }}"
-       class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.admin.finance*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-indigo-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-        <i data-lucide="receipt" class="w-4 h-4 {{ request()->routeIs('dashboard.admin.finance*') ? 'text-indigo-600' : 'text-slate-400' }}"></i>
-        <span>Keuangan</span>
+    <!-- Lacak Resi -->
+    <a href="{{ route('dashboard.admin.tracking') }}"
+       class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.admin.tracking*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-indigo-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+        <i data-lucide="navigation" class="w-4 h-4 {{ request()->routeIs('dashboard.admin.tracking*') ? 'text-indigo-600' : 'text-slate-400' }}"></i>
+        <span>Lacak Resi</span>
     </a>
 
     <!-- Verifikasi Dokumen Invoice -->
