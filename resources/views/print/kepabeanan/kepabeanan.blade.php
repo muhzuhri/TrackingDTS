@@ -312,7 +312,7 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
         <!-- Watermark Latar Belakang Resmi (Logo & PT Dinamik Transindo Solusi) -->
         <div class="corporate-watermark">
             <div class="watermark-content">
-                <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo-dts.png'))) }}" class="watermark-logo" alt="Watermark DTS">
+                <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents(public_path('images/logo-dts.jpeg'))) }}" class="watermark-logo" alt="Watermark DTS">
                 <div class="watermark-name">PT DINAMIK TRANSINDO SOLUSI</div>
                 <div class="watermark-tagline">LOGISTICS &bull; FREIGHT FORWARDING &bull; CUSTOMS CLEARANCE</div>
             </div>
@@ -324,7 +324,7 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
         <table>
             <tr>
                 <td style="width: 105px; vertical-align: middle; text-align: left;">
-                    <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/logo-dts.png'))) }}" style="width: 95px; height: auto; max-height: 95px; object-fit: contain; display: block;" alt="Logo DTS">
+                    <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents(public_path('images/logo-dts.jpeg'))) }}" style="width: 95px; height: auto; max-height: 95px; object-fit: contain; display: block;" alt="Logo DTS">
                 </td>
                 <td style="vertical-align: middle; text-align: center; padding: 0 6px;">
                     <div class="company-name" style="font-size: 14pt; font-weight: 900; letter-spacing: 0.5px; color: #0f172a; line-height: 1.2; white-space: nowrap;">PT. DINAMIK TRANSINDO SOLUSI</div>
