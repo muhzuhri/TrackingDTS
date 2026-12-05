@@ -156,7 +156,7 @@
             animation: windFlow 0.7s linear infinite 0.35s;
         }
     </style>
-    <div id="dts-glass-loader" class="fixed inset-0 z-50 flex items-center justify-center bg-white/65 opacity-0 pointer-events-none transition-opacity duration-150 ease-out">
+    <div id="dts-glass-loader" class="fixed inset-0 lg:left-64 z-30 flex items-center justify-center bg-white/65 opacity-0 pointer-events-none transition-opacity duration-150 ease-out">
         <svg id="dts-glass-loader-svg" viewBox="0 0 140 80" class="w-44 h-24 scale-90 transition-transform duration-150 ease-out drop-shadow-[0_4px_12px_rgba(37,99,235,0.25)]" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <!-- Garis angin kecepatan di belakang kontainer -->
             <line x1="22" y1="28" x2="8" y2="28" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" class="dts-wind-1"/>
