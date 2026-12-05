@@ -92,6 +92,10 @@ class DocumentPrintController extends Controller
      */
     protected function renderPdfResponse(Request $request, string $view, array $data, string $filename): Response
     {
+        if (!extension_loaded('gd')) {
+            return response()->view($view, array_merge($data, ['isPdfRender' => false]));
+        }
+
         $pdf = Pdf::loadView($view, array_merge($data, ['isPdfRender' => true]))
             ->setOption([
                 'isRemoteEnabled' => true,
