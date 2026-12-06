@@ -463,7 +463,7 @@
 </div>
 
 <script type="application/json" id="cs-ubah-booking-config">
-    {!! json_encode([
+    @json([
         'items' => $shipment->items->map(function($it) {
             return [
                 'deskripsi' => $it->deskripsi,
@@ -480,7 +480,7 @@
         })->values()->all(),
         'dpp' => floatval($shipment->dpp > 0 ? $shipment->dpp : $shipment->total_tarif),
         'fasilitasFtz' => (bool) $shipment->fasilitas_ftz,
-    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
+    ])
 </script>
 @endsection
 

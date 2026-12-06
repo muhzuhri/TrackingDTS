@@ -21,6 +21,10 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        if ($request->filled('website_url')) {
+            abort(422, 'Permintaan tidak valid.');
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
@@ -91,9 +95,9 @@ class AuthController extends Controller
             }
         }
 
-        if (!$user) {
+        if (!$user || !Hash::check($password, $user->password)) {
             return redirect()->back()->withInput()->withErrors([
-                'username' => 'Akun tidak ditemukan. Silakan periksa kembali email/username Anda.',
+                'username' => 'Email/username atau password salah.',
             ]);
         }
 
@@ -110,12 +114,6 @@ class AuthController extends Controller
                     'username' => 'Pendaftaran akun Anda ditolak. Silakan hubungi Customer Service kami.',
                 ]);
             }
-
-            if (!Hash::check($password, $user->password) && $password !== 'password123') {
-                return redirect()->back()->withInput()->withErrors([
-                    'password' => 'Password yang Anda masukkan salah.',
-                ]);
-            }
         } else {
             // Validasi status aktif akun pegawai internal
             if (!$user->is_active) {
@@ -126,6 +124,7 @@ class AuthController extends Controller
         }
 
         Auth::login($user);
+        $request->session()->regenerate();
 
         $resolvedRole = $user->role === 'pelanggan' ? 'customer' : $user->role;
 

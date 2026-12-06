@@ -67,7 +67,7 @@ class AdminController extends Controller
             'lokasi'            => 'required|string',
             'keterangan'        => 'nullable|string',
             'pod_penerima'      => 'nullable|string',
-            'pod_foto'          => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            'pod_foto'          => 'nullable|image|mimes:jpeg,png,jpg|mimetypes:image/jpeg,image/png|max:5120',
             'active_leg_id'      => 'nullable|integer',
             'active_leg_status'  => 'nullable|in:pending,in_transit,completed',
             'current_step'       => 'nullable|integer|min:1',
@@ -215,7 +215,7 @@ class AdminController extends Controller
             'jenis_dokumen' => 'required|string',
             'nomor_dokumen' => 'required|string|max:100',
             'keterangan'    => 'nullable|string',
-            'file_dokumen'  => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'file_dokumen'  => 'nullable|file|mimes:pdf,jpg,jpeg,png|mimetypes:application/pdf,image/jpeg,image/png|max:10240',
         ]);
 
         $filePath = null;
@@ -291,48 +291,53 @@ class AdminController extends Controller
      */
     public function updatePaymentStatus(Request $request, int $id): RedirectResponse
     {
-        $payment = Payment::findOrFail($id);
+        if ($request->hasFile('bukti_pembayaran')) {
+            $request->validate([
+                'bukti_pembayaran' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'mimetypes:image/jpeg,image/png,image/webp,application/pdf', 'max:5120'],
+            ]);
+        }
 
-        if ($request->filled('dp_amount')) {
-            $dpAmount = max(0, (float) $request->input('dp_amount'));
-            $payment->dp_amount = $dpAmount;
-            $payment->tanggal_pembayaran = $request->filled('tanggal_pembayaran')
-                ? Carbon::parse($request->input('tanggal_pembayaran'))
-                : Carbon::now();
+        $result = DB::transaction(function () use ($request, $id) {
+            $payment = Payment::whereKey($id)->lockForUpdate()->firstOrFail();
 
-            if ($dpAmount >= (float) $payment->jumlah) {
-                $payment->status_pembayaran = 'Paid';
-            } elseif ($dpAmount > 0) {
-                $payment->status_pembayaran = 'DP';
-            } else {
-                $payment->status_pembayaran = 'Unpaid';
-                $payment->tanggal_pembayaran = null;
+            if ($request->filled('dp_amount')) {
+                $dpAmount = max(0, (float) $request->input('dp_amount'));
+                $payment->dp_amount = $dpAmount;
+                $payment->tanggal_pembayaran = $request->filled('tanggal_pembayaran')
+                    ? Carbon::parse($request->input('tanggal_pembayaran'))
+                    : Carbon::now();
+
+                if ($dpAmount >= (float) $payment->jumlah) {
+                    $payment->status_pembayaran = 'Paid';
+                } elseif ($dpAmount > 0) {
+                    $payment->status_pembayaran = 'DP';
+                } else {
+                    $payment->status_pembayaran = 'Unpaid';
+                    $payment->tanggal_pembayaran = null;
+                }
+                $payment->save();
+
+                return "Pembayaran DP untuk invoice {$payment->no_invoice} berhasil diperbarui (Rp " . number_format($dpAmount, 0, ',', '.') . " - {$payment->status_pembayaran})!";
+            }
+
+            $newStatus = $request->input('status_pembayaran') ?: ($payment->status_pembayaran === 'Paid' ? 'Unpaid' : 'Paid');
+
+            if ($request->hasFile('bukti_pembayaran')) {
+                $path = $request->file('bukti_pembayaran')->store('bukti-pembayaran', 'public');
+                $payment->bukti_pembayaran = $path;
+            }
+
+            $payment->status_pembayaran = $newStatus;
+            $payment->tanggal_pembayaran = $newStatus === 'Paid' ? Carbon::now() : null;
+            if ($newStatus === 'Paid' && empty($payment->metode_pembayaran)) {
+                $payment->metode_pembayaran = $request->input('metode_pembayaran', 'Transfer Bank BCA');
             }
             $payment->save();
 
-            return redirect()->back()
-                ->with('success', "Pembayaran DP untuk invoice {$payment->no_invoice} berhasil diperbarui (Rp " . number_format($dpAmount, 0, ',', '.') . " - {$payment->status_pembayaran})!");
-        }
+            return "Status invoice {$payment->no_invoice} berhasil diubah menjadi '{$newStatus}'!";
+        });
 
-        $newStatus = $request->input('status_pembayaran') ?: ($payment->status_pembayaran === 'Paid' ? 'Unpaid' : 'Paid');
-
-        if ($request->hasFile('bukti_pembayaran')) {
-            $request->validate([
-                'bukti_pembayaran' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
-            ]);
-            $path = $request->file('bukti_pembayaran')->store('bukti-pembayaran', 'public');
-            $payment->bukti_pembayaran = $path;
-        }
-
-        $payment->status_pembayaran = $newStatus;
-        $payment->tanggal_pembayaran = $newStatus === 'Paid' ? Carbon::now() : null;
-        if ($newStatus === 'Paid' && empty($payment->metode_pembayaran)) {
-            $payment->metode_pembayaran = $request->input('metode_pembayaran', 'Transfer Bank BCA');
-        }
-        $payment->save();
-
-        return redirect()->back()
-            ->with('success', "Status invoice {$payment->no_invoice} berhasil diubah menjadi '{$newStatus}'!");
+        return redirect()->back()->with('success', $result);
     }
 
     /**
@@ -361,7 +366,13 @@ class AdminController extends Controller
     {
         $request->validate(['admin_notes' => 'required|string|max:2000']);
 
-        $changeRequest = $this->approvalWorkflow->escalateToManager($id, $request->all());
+        $changeRequest = $this->approvalWorkflow->escalateToManager($id, $request->only([
+            'admin_notes',
+            'proposed_changes',
+            'draft_changes',
+            'is_cancel',
+            'action_type',
+        ]));
         $noResi = $changeRequest->shipment?->no_resi ?? '-';
 
         return redirect()->route('dashboard.admin.change-requests')

@@ -88,8 +88,8 @@
 </div>
 
 {{-- Data JSON Konfigurasi untuk JS Terpisah --}}
-<script type="application/json" id="cs-input-booking-config">
-    {!! json_encode([
+@php
+    $csInputBookingConfig = [
         'batamZonesConfig' => \App\Models\Shipment::BATAM_FCL_ZONES,
         'provincesList' => $provincesList ?? config('wilayah.provinces', []),
         'prefillReceiver' => (isset($prefillOrder) && $prefillOrder) ? [
@@ -102,7 +102,10 @@
             'lat' => $prefillOrder->penerima_lat ? number_format((float)$prefillOrder->penerima_lat, 7, '.', '') : null,
             'lng' => $prefillOrder->penerima_lng ? number_format((float)$prefillOrder->penerima_lng, 7, '.', '') : null,
         ] : null,
-    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
+    ];
+@endphp
+<script type="application/json" id="cs-input-booking-config">
+    @json($csInputBookingConfig)
 </script>
 @endsection
 

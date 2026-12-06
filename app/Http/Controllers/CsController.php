@@ -127,7 +127,7 @@ class CsController extends Controller
     public function storeBooking(StoreBookingRequest $request): RedirectResponse
     {
         try {
-            $data = $request->all();
+            $data = $request->validated();
 
             // Simpan file penawaran jika diunggah oleh CS
             if ($request->hasFile('file_penawaran')) {
@@ -189,8 +189,8 @@ class CsController extends Controller
             'location_name'  => 'required|string|max:255',
             'description'    => 'nullable|string|max:1000',
             'active_leg_id'  => 'nullable|integer',
-            'pickup_photo'   => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
-            'pod_photo'      => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
+            'pickup_photo'   => 'nullable|image|mimes:jpeg,png,jpg,webp|mimetypes:image/jpeg,image/png,image/webp|max:10240',
+            'pod_photo'      => 'nullable|image|mimes:jpeg,png,jpg,webp|mimetypes:image/jpeg,image/png,image/webp|max:10240',
             'pod_penerima'   => 'nullable|string|max:150',
             'happened_at'    => 'nullable|date',
         ]);

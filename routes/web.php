@@ -85,7 +85,7 @@ Route::middleware(['auth', 'role:cs'])->prefix('dashboard/cs')->name('dashboard.
 
     // Menu 6: Ganti Password (ProfileController Terpadu)
     Route::get('/password', [ProfileController::class, 'edit'])->name('.password');
-    Route::put('/password', [ProfileController::class, 'update'])->name('.password.update');
+    Route::put('/password', [ProfileController::class, 'update'])->middleware('throttle:password-update')->name('.password.update');
 });
 
 // Dokumen Kepabeanan Privat (Hanya Pegawai Aktif Terotentikasi)
@@ -158,7 +158,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('dashboard/admin')->name('dash
 
     // Menu 7: Ganti Password (ProfileController Terpadu)
     Route::get('/password', [ProfileController::class, 'edit'])->name('.password');
-    Route::put('/password', [ProfileController::class, 'update'])->name('.password.update');
+    Route::put('/password', [ProfileController::class, 'update'])->middleware('throttle:password-update')->name('.password.update');
 });
 
 // 6. Modul Pelanggan / Customer (B2B)
@@ -181,7 +181,7 @@ Route::middleware(['auth', 'role:customer'])->prefix('dashboard/customer')->name
 
     // Ganti Password Pelanggan
     Route::get('/password', [ProfileController::class, 'edit'])->name('.password');
-    Route::put('/password', [ProfileController::class, 'update'])->name('.password.update');
+    Route::put('/password', [ProfileController::class, 'update'])->middleware('throttle:password-update')->name('.password.update');
 });
 Route::middleware(['auth', 'role:manager'])->prefix('dashboard/manager')->name('dashboard.manager')->group(function () {
     // Menu 1: Overview
@@ -246,5 +246,5 @@ Route::middleware(['auth', 'role:manager'])->prefix('dashboard/manager')->name('
 
     // Menu 7: Ganti Password (ProfileController Terpadu)
     Route::get('/password', [ProfileController::class, 'edit'])->name('.password');
-    Route::put('/password', [ProfileController::class, 'update'])->name('.password.update');
+    Route::put('/password', [ProfileController::class, 'update'])->middleware('throttle:password-update')->name('.password.update');
 });

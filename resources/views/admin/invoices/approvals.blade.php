@@ -144,7 +144,6 @@
                             <td class="py-3.5 px-4">
                                 <span class="font-mono font-bold text-slate-900 block text-xs">{{ $sh->no_resi }}</span>
                                 <span class="text-[11px] text-slate-400">{{ $sh->created_at->format('d M Y, H:i') }} WIB</span>
-                                <span class="block text-[10px] text-slate-500 mt-0.5">Input: {{ $sh->creator?->name ?? 'CS' }}</span>
                             </td>
 
                             <td class="py-3.5 px-4">
@@ -164,7 +163,6 @@
                                         </span>
                                     </div>
                                     <p class="font-bold text-slate-800 text-xs">{{ $billTargetName }}</p>
-                                    <p class="text-[11px] text-slate-500">Shipper: {{ $sh->pengirim_nama }} &rarr; Consignee: {{ $sh->penerima_nama }}</p>
                                 </div>
                             </td>
 
@@ -197,47 +195,52 @@
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-4 text-center">
-                                <div class="flex items-center justify-center gap-2">
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                <div class="inline-flex items-center justify-center gap-1.5">
                                     <!-- Pratinjau Draft Invoice -->
                                     @if($sh->is_vendor)
                                         <a href="{{ route('print.invoice', $sh->id) }}?bill_to={{ $sh->invoice_bill_to === 'penerima' ? 'penerima' : 'pengirim' }}" target="_blank"
-                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors">
-                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                            <span>Pratinjau Klien</span>
+                                           title="Pratinjau Invoice Klien"
+                                           aria-label="Pratinjau Invoice Klien"
+                                           class="w-8 h-8 inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">
+                                            <i data-lucide="eye" class="w-4 h-4"></i>
                                         </a>
                                         <a href="{{ route('print.invoice', $sh->id) }}?bill_to=vendor" target="_blank"
-                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold transition-colors">
-                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                            <span>Pratinjau Vendor</span>
+                                           title="Pratinjau Invoice Vendor"
+                                           aria-label="Pratinjau Invoice Vendor"
+                                           class="w-8 h-8 inline-flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg transition-colors">
+                                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                                         </a>
                                     @else
                                         <a href="{{ route('print.invoice', $sh->id) }}" target="_blank"
-                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors">
-                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                            <span>Pratinjau Draft</span>
+                                           title="Pratinjau Draft Invoice"
+                                           aria-label="Pratinjau Draft Invoice"
+                                           class="w-8 h-8 inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors">
+                                            <i data-lucide="eye" class="w-4 h-4"></i>
                                         </a>
                                     @endif
 
                                     @if($sh->invoice_status === 'pending_admin')
                                         <!-- Tombol Teruskan ke Manager -->
-                                        <form action="{{ route('dashboard.admin.invoice-approvals.forward', $sh->id) }}" method="POST" onsubmit="return confirm('Verifikasi invoice ini dan teruskan ke General Manager untuk persetujuan akhir?')">
+                                        <form action="{{ route('dashboard.admin.invoice-approvals.forward', $sh->id) }}" method="POST" onsubmit="return confirm('Verifikasi invoice ini dan teruskan ke General Manager untuk persetujuan akhir?')" class="inline">
                                             @csrf
-                                            <button type="submit" 
-                                                    class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-2xs transition-colors cursor-pointer">
-                                                <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                                                <span>Kirim ke Manager</span>
+                                            <button type="submit"
+                                                    title="Kirim ke Manager"
+                                                    aria-label="Kirim ke Manager"
+                                                    class="w-8 h-8 inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-2xs transition-colors cursor-pointer">
+                                                <i data-lucide="send" class="w-4 h-4"></i>
                                             </button>
                                         </form>
 
                                         <!-- Tombol Tolak Invoice -->
-                                        <form action="{{ route('dashboard.admin.invoice-approvals.reject', $sh->id) }}" method="POST" onsubmit="var note = prompt('Masukkan alasan penolakan/revisi invoice ini:'); if(!note) return false; this.notes.value = note; return true;">
+                                        <form action="{{ route('dashboard.admin.invoice-approvals.reject', $sh->id) }}" method="POST" onsubmit="var note = prompt('Masukkan alasan penolakan/revisi invoice ini:'); if(!note) return false; this.notes.value = note; return true;" class="inline">
                                             @csrf
                                             <input type="hidden" name="notes" value="">
-                                            <button type="submit" 
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
-                                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                                                <span>Tolak</span>
+                                            <button type="submit"
+                                                    title="Tolak Invoice"
+                                                    aria-label="Tolak Invoice"
+                                                    class="w-8 h-8 inline-flex items-center justify-center bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg transition-colors cursor-pointer">
+                                                <i data-lucide="x" class="w-4 h-4"></i>
                                             </button>
                                         </form>
                                     @endif

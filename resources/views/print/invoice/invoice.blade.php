@@ -485,10 +485,15 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
                 </td>
                 <td style="width: 175px; text-align: right; vertical-align: middle;">
                     <table style="width: 100%; border-collapse: collapse; font-size: 8pt; font-family: Arial, sans-serif; white-space: nowrap;">
+                        @php
+                            $displayInvoiceNo = $billToType === 'vendor'
+                                ? str_replace('/INV/', '/VND/', $formattedInvoiceNo)
+                                : $formattedInvoiceNo;
+                        @endphp
                         <tr>
-                            <td style="text-align: right; padding: 1.5px 0; width: 28%; font-weight: bold; color: #222;">INV NO</td>
+                            <td style="text-align: right; padding: 1.5px 0; width: 28%; font-weight: bold; color: #222;">{{ $billToType === 'vendor' ? 'VND NO' : 'INV NO' }}</td>
                             <td style="text-align: center; width: 6%; font-weight: bold;">:</td>
-                            <td style="text-align: left; padding: 1.5px 0; width: 66%; font-weight: bold;">{{ $formattedInvoiceNo }}</td>
+                            <td style="text-align: left; padding: 1.5px 0; width: 66%; font-weight: bold;">{{ $displayInvoiceNo }}</td>
                         </tr>
                         <tr>
                             <td style="text-align: right; padding: 1.5px 0; font-weight: bold; color: #222;">Date</td>
@@ -554,7 +559,7 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
                         @if($shipment->no_bl)
                             <tr><td style="color:#555;">No. B/L</td><td>: {{ $shipment->no_bl }}</td></tr>
                         @endif
-                        <tr><td style="color:#555;">Rute Port</td><td>: {{ $shipment->port_of_loading ?: $shipment->kota_asal }} &rarr; {{ $shipment->port_of_discharge ?: $shipment->kota_tujuan }}</td></tr>
+                        <tr><td style="color:#555;">Rute Port</td><td>: {{ $shipment->port_of_loading ?: $shipment->kota_asal }} <span style="font-family: 'DejaVu Sans', sans-serif;">&rarr;</span> {{ $shipment->port_of_discharge ?: $shipment->kota_tujuan }}</td></tr>
                         @if($shipment->nama_kapal)
                             <tr><td style="color:#555;">Vessel / Voyage</td><td>: {{ $shipment->nama_kapal }} {{ $shipment->no_voyage ? '('.$shipment->no_voyage.')' : '' }}</td></tr>
                         @endif
@@ -643,18 +648,22 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
                             <td class="text-right" style="padding: 6px 0;">Rp {{ number_format($total, 0, ',', '.') }}</td>
                         </tr>
                         @php
-                            $isDpInvoice = ($shipment->sistem_pembayaran ?? '') === 'Down Payment'
-                                || str_contains(strtolower($shipment->payment->metode_pembayaran ?? ''), 'down payment');
+                            $dpTarget = $shipment->dp_target ?: ($shipment->invoice_bill_to ?? 'pengirim');
+                            $isDpInvoice = (($shipment->sistem_pembayaran ?? '') === 'Down Payment') && ($dpTarget === $billToType);
                             $dpPaid = (float) ($shipment->payment->dp_amount ?? 0);
+                            $dpPct = ((float) $total > 0 && $dpPaid > 0) ? round(($dpPaid / (float) $total) * 100) : null;
                             $remainingDue = max(0, (float) $total - $dpPaid);
                         @endphp
                         @if($isDpInvoice)
+                        @php
+                            $terbilang = trim(preg_replace('/\s+/', ' ', terbilangRupiah($remainingDue))) . ' Rupiah';
+                        @endphp
                         <tr style="border-top: 1px dashed #ccc; color: #047857; font-size: 9.5pt;">
-                            <td style="padding: 4px 0;">Uang Muka (DP) Telah Dibayarkan</td>
+                            <td style="padding: 4px 0;">Pembayaran DP {{ $dpPct ? ' ' . $dpPct . '%' : '' }}</td>
                             <td class="text-right" style="padding: 4px 0;">- Rp {{ number_format($dpPaid, 0, ',', '.') }}</td>
                         </tr>
                         <tr style="border-top: 1px solid #000; font-weight: bold; font-size: 10.5pt; color: #b91c1c;">
-                            <td style="padding: 5px 0;">SISA TAGIHAN BELUM TERBAYARKAN</td>
+                            <td style="padding: 5px 0;">SISA PELUNASAN</td>
                             <td class="text-right" style="padding: 5px 0;">Rp {{ number_format($remainingDue, 0, ',', '.') }}</td>
                         </tr>
                         @endif

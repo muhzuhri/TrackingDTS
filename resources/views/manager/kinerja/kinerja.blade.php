@@ -158,13 +158,13 @@
 
 <!-- Inisialisasi Chart.js -->
 <script type="application/json" id="manager-kinerja-config">
-{!! json_encode([
+@json([
     'modaRevenue' => $modaRevenue,
     'modaLabels' => $modaLabels,
     'modaMonthlyLabels' => $modaMonthlyLabels,
     'modaMonthlySeries' => $modaMonthlySeries,
     'modaVolume' => $modaVolume,
-]) !!}
+])
 </script>
 @vite(['resources/js/manager/kinerja/kinerja.js'])
 @endsection

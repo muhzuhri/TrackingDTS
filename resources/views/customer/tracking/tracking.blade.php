@@ -335,7 +335,7 @@
 @push('scripts')
 @if($shipmentData)
 <script id="cs-lacak-resi-config" type="application/json">
-    {!! json_encode([
+    @json([
         'resi' => $shipmentData['resi'] ?? '',
         'origin' => $shipmentData['origin'] ?? 'Batam',
         'destination' => $shipmentData['destination'] ?? 'Jakarta',
@@ -353,7 +353,7 @@
         'etaRaw' => $shipmentData['eta_raw'] ?? null,
         'cacheRouteUrl' => route('public.tracking.cacheRoute'),
         'csrfToken' => csrf_token(),
-    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
+    ])
 </script>
 @vite('resources/js/cs/lacak-resi/lacak-resi.js')
 @endif

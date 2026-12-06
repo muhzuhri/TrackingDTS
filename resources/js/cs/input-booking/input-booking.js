@@ -28,8 +28,8 @@ export function bookingApp() {
 
         // Moda layanan, pelabuhan & armada
         modaLayanan: 'Darat (Land Freight) - Min. 100 Kg',
-        portOfLoading: 'Pelabuhan Batu Ampar',
-        portOfDischarge: 'Pelabuhan Tanjung Priok',
+        portOfLoading: '',
+        portOfDischarge: '',
         namaKapal: '',
 
         // Multimodal / Multi-Leg Routing (Titik Transit & Live Preview Map)

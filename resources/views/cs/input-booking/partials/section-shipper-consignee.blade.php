@@ -336,7 +336,7 @@
                 Pilih pihak yang akan menjadi tujuan tagihan resmi (<em>Bill To</em>) pada lembar <strong>Commercial Invoice</strong>:
             </p>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <!-- 1. Pengirim -->
                 <label class="flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-all bg-white"
                        :class="invoiceBillTo === 'pengirim' ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/40 text-blue-900' : 'border-slate-300 text-slate-700 hover:bg-slate-50'">
@@ -354,16 +354,6 @@
                     <div>
                         <span class="block text-xs font-bold">2. Penerima (Consignee)</span>
                         <span class="block text-[11px] text-slate-500 mt-0.5">Ditagihkan ke perusahaan penerima / pembeli tujuan.</span>
-                    </div>
-                </label>
-
-                <!-- 3. Vendor (Third Party) -->
-                <label class="flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-all bg-white"
-                       :class="invoiceBillTo === 'vendor' ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/40 text-blue-900' : 'border-slate-300 text-slate-700 hover:bg-slate-50'">
-                    <input type="radio" name="invoice_bill_to" value="vendor" x-model="invoiceBillTo" @change="isVendor = true" class="w-4 h-4 text-blue-600 mt-0.5">
-                    <div>
-                        <span class="block text-xs font-bold">3. Vendor / Pihak Ketiga</span>
-                        <span class="block text-[11px] text-slate-500 mt-0.5">Ditagihkan ke agen logistik / vendor perantara.</span>
                     </div>
                 </label>
             </div>

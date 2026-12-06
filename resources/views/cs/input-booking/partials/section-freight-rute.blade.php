@@ -68,7 +68,9 @@
     </div>
 
     {{-- Baris 1: Moda Layanan, Port of Loading/Discharge, Hub Asal & Hub Tujuan --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+         x-data="{ paymentMethod: '{{ old('sistem_pembayaran', 'Cash / Tunai') }}', dpPercentage: '{{ old('dp_percentage', '30') }}', dpTarget: '{{ old('dp_target', 'pengirim') }}' }"
+         x-effect="if (dpTarget !== 'vendor' && (invoiceBillTo === 'pengirim' || invoiceBillTo === 'penerima')) { dpTarget = invoiceBillTo; }">
         <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Moda Layanan *</label>
             <select name="moda_layanan" x-model="modaLayanan" @change="onModaChange()" required
@@ -79,24 +81,11 @@
                 <option value="Udara (Air Freight)">Udara (Air Freight)</option>
                 <option value="Darat + Laut (Kombinasi)">Darat + Laut (Kombinasi)</option>
             </select>
-            <p class="text-[10px] mt-1 font-semibold"
-               :class="modaLayanan.includes('FCL') ? 'text-blue-600' : (modaLayanan.includes('Udara') && !modaLayanan.includes('Laut') ? 'text-purple-600' : 'text-slate-400')"
-               x-text="modaLayanan.includes('FCL') ? '📦 Kontainer penuh — spesifikasi kontainer wajib diisi.' : (modaLayanan.includes('Udara') && !modaLayanan.includes('Laut') ? '✈️ Muatan udara — armada pesawat kargo.' : '')">
-            </p>
-        </div>
+            
 
-        <div x-data="{ paymentMethod: '{{ old('sistem_pembayaran', 'Cash / Tunai') }}', dpPercentage: '{{ old('dp_percentage', '30') }}' }">
-            <label class="block text-xs font-bold text-slate-700 mb-1">Sistem Pembayaran *</label>
-            <div :class="paymentMethod === 'Down Payment' ? 'grid grid-cols-2 gap-2' : ''">
-                <select name="sistem_pembayaran" x-model="paymentMethod" required
-                        class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
-                    <option value="Cash / Tunai" {{ old('sistem_pembayaran') === 'Cash / Tunai' ? 'selected' : '' }}>Cash / Tunai</option>
-                    <option value="Down Payment" {{ old('sistem_pembayaran') === 'Down Payment' ? 'selected' : '' }}>Down Payment (DP)</option>
-                    <option value="Payment Term" {{ old('sistem_pembayaran') === 'Payment Term' ? 'selected' : '' }}>Payment Term</option>
-                </select>
-
-                <select x-show="paymentMethod === 'Down Payment'" x-cloak
-                        name="dp_percentage" x-model="dpPercentage"
+            <div x-show="paymentMethod === 'Down Payment'" x-cloak class="mt-2">
+                <label class="block text-[11px] font-bold text-amber-900 mb-1">Persentase DP *</label>
+                <select name="dp_percentage" x-model="dpPercentage"
                         :required="paymentMethod === 'Down Payment'"
                         :disabled="paymentMethod !== 'Down Payment'"
                         class="w-full px-3 py-2 text-xs bg-amber-50 border border-amber-300 rounded-lg text-amber-900 font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
@@ -104,7 +93,28 @@
                     <option value="50">DP 50%</option>
                 </select>
             </div>
-            <span class="text-[10px] text-slate-400" x-text="paymentMethod === 'Down Payment' ? 'Pilih persentase DP (30% atau 50% dari total tagihan).' : 'Pilih metode / termin pembayaran layanan freight.'"></span>
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Sistem Pembayaran *</label>
+            <select name="sistem_pembayaran" x-model="paymentMethod" required
+                    class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="Cash / Tunai" {{ old('sistem_pembayaran') === 'Cash / Tunai' ? 'selected' : '' }}>Cash / Tunai</option>
+                <option value="Down Payment" {{ old('sistem_pembayaran') === 'Down Payment' ? 'selected' : '' }}>Down Payment (DP)</option>
+                <option value="Payment Term" {{ old('sistem_pembayaran') === 'Payment Term' ? 'selected' : '' }}>Payment Term</option>
+            </select>
+            <div x-show="paymentMethod === 'Down Payment'" x-cloak class="mt-2">
+                <label class="block text-[11px] font-bold text-amber-900 mb-1">Target Pihak DP (Sesuai Penawaran) *</label>
+                <select name="dp_target"
+                        x-model="dpTarget"
+                        :required="paymentMethod === 'Down Payment'"
+                        :disabled="paymentMethod !== 'Down Payment'"
+                        class="w-full px-3 py-2 text-xs bg-amber-50 border border-amber-300 rounded-lg text-amber-900 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <option value="pengirim" x-show="invoiceBillTo === 'pengirim'">1. DP pada Pengirim (Shipper)</option>
+                    <option value="penerima" x-show="invoiceBillTo === 'penerima'">1. DP pada Penerima (Consignee / Collect)</option>
+                    <option value="vendor">2. DP pada Vendor (Biaya Armada)</option>
+                </select>
+            </div>
         </div>
 
         <div>
@@ -150,20 +160,20 @@
     {{-- Baris Jadwal: Tgl Berangkat (ETD), Tgl Tiba (ETA), & Tgl Tenggat Pembayaran (Due Date) --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
         <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Berangkat (ETD)</label>
-            <input type="date" name="etd" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Berangkat (ETD) *</label>
+            <input type="date" name="etd" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
             <span class="text-[10px] text-slate-400">Jadwal keberangkatan kargo (khusus internal/tracking).</span>
         </div>
 
         <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Tiba (ETA)</label>
-            <input type="date" name="eta" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Tiba (ETA) *</label>
+            <input type="date" name="eta" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
             <span class="text-[10px] text-slate-400">Estimasi tiba di tujuan (khusus internal/tracking).</span>
         </div>
 
         <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Tenggat Pembayaran (Due Date)</label>
-            <input type="date" name="tanggal_jatuh_tempo" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Tenggat Pembayaran (Due Date) *</label>
+            <input type="date" name="tanggal_jatuh_tempo" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
             <span class="text-[10px] text-slate-400">Jatuh tempo pembayaran invoice (tercantum di invoice).</span>
         </div>
     </div>

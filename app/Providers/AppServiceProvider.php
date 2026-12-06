@@ -97,5 +97,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('route-cache', function (Request $request) {
             return Limit::perMinute(60)->by($request->ip());
         });
+
+        RateLimiter::for('password-update', function (Request $request) {
+            return Limit::perMinute(5)->by((string) ($request->user()?->id ?: $request->ip()));
+        });
     }
 }

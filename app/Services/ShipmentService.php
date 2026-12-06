@@ -285,6 +285,9 @@ class ShipmentService
                 'tarif_freight'        => $pricing['tarif_freight'],
                 'jasa_dokumen'         => $pricing['jasa_dokumen'],
                 'sistem_pembayaran'    => $data['sistem_pembayaran'] ?? 'Cash / Tunai',
+                'dp_target'            => ($data['sistem_pembayaran'] ?? '') === 'Down Payment'
+                    ? ($data['dp_target'] ?? ($data['invoice_bill_to'] ?? 'pengirim'))
+                    : null,
                 'harga_bm'             => $pricing['harga_bm'],
                 'persen_bm'            => $pricing['persen_bm'],
                 'total_bm'             => $pricing['total_bm'],
@@ -408,8 +411,7 @@ class ShipmentService
                     'destination_lat'  => $destLat,
                     'destination_lng'  => $destLng,
                     'armada_name'      => $data['nama_kapal'] ?? null,
-                    'status'           => 'in_transit',
-                    'started_at'       => now(),
+                    'status'           => 'pending',
                 ]);
             }
 

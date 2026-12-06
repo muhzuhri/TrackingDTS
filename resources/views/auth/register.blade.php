@@ -65,6 +65,7 @@
 
                 <form action="{{ route('register.post') }}" method="POST" class="space-y-4">
                     @csrf
+                    <input type="text" name="website_url" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
 
                     <div>
                         <label for="name" class="block text-xs font-semibold text-slate-700 mb-1.5">

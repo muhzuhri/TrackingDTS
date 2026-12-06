@@ -12,7 +12,7 @@
   ],
   "env": {
     "APP_ENV": "production",
-    "APP_DEBUG": "true",
+    "APP_DEBUG": "false",
     "LOG_CHANNEL": "stderr",
     "VIEW_COMPILED_PATH": "/tmp",
     "APP_SERVICES_CACHE": "/tmp/services.php",
@@ -20,6 +20,7 @@
     "APP_CONFIG_CACHE": "/tmp/config.php",
     "APP_ROUTES_CACHE": "/tmp/routes.php",
     "SESSION_DRIVER": "cookie",
+    "SESSION_SECURE_COOKIE": "true",
     "CACHE_STORE": "array",
     "MYSQL_ATTR_SSL_CA": "/etc/ssl/certs/ca-certificates.crt"
   }

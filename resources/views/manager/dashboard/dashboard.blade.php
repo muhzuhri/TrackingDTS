@@ -260,7 +260,7 @@
 
 <!-- Inisialisasi Chart.js -->
 <script type="application/json" id="manager-dashboard-config">
-{!! json_encode([
+@json([
     'revenue12Labels' => $revenue12Labels,
     'revenue12Paid' => $revenue12Paid,
     'revenue12Unpaid' => $revenue12Unpaid,
@@ -271,7 +271,7 @@
     'shipment12Total' => $shipment12Total,
     'shipment12ByModa' => $shipment12ByModa,
     'shipmentYearlyByModa' => $shipmentYearlyByModa,
-]) !!}
+])
 </script>
 @vite(['resources/js/manager/dashboard/dashboard.js'])
 @endsection

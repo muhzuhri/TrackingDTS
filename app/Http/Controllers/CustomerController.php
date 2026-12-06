@@ -124,9 +124,9 @@ class CustomerController extends Controller
     {
         $validated = $request->validate([
             'nomor_penawaran'    => ['required', 'string', 'max:100'],
-            'file_penawaran'     => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'file_penawaran'     => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'mimetypes:application/pdf,image/jpeg,image/png', 'max:10240'],
             'nomor_po'           => ['required', 'string', 'max:100'],
-            'file_po'            => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'file_po'            => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'mimetypes:application/pdf,image/jpeg,image/png', 'max:10240'],
             'penerima_nama'      => ['required', 'string', 'max:255'],
             'penerima_pic'       => ['nullable', 'string', 'max:255'],
             'penerima_telepon'   => ['required', 'string', 'max:50'],
@@ -230,9 +230,9 @@ class CustomerController extends Controller
 
         $validated = $request->validate([
             'nomor_penawaran'    => ['required', 'string', 'max:100'],
-            'file_penawaran'     => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'file_penawaran'     => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'mimetypes:application/pdf,image/jpeg,image/png', 'max:10240'],
             'nomor_po'           => ['required', 'string', 'max:100'],
-            'file_po'            => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'file_po'            => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'mimetypes:application/pdf,image/jpeg,image/png', 'max:10240'],
             'penerima_nama'      => ['required', 'string', 'max:255'],
             'penerima_pic'       => ['nullable', 'string', 'max:255'],
             'penerima_telepon'   => ['required', 'string', 'max:50'],

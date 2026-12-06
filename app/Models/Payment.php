@@ -9,7 +9,16 @@ class Payment extends Model
 {
     use HasFactory;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'shipment_id',
+        'no_invoice',
+        'jumlah',
+        'dp_amount',
+        'status_pembayaran',
+        'metode_pembayaran',
+        'bukti_pembayaran',
+        'tanggal_pembayaran',
+    ];
 
     protected $casts = [
         'jumlah' => 'decimal:2',
