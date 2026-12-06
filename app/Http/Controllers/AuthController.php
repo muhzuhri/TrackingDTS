@@ -209,6 +209,6 @@ class AuthController extends Controller
     {
         Auth::logout();
         session()->forget('auth_user');
-        return redirect()->route('public.home')->with('info', 'Anda telah berhasil logout.');
+        return redirect()->route('login')->with('info', 'Anda telah berhasil logout.');
     }
 }

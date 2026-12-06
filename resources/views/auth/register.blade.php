@@ -5,69 +5,47 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Daftar Akun Pelanggan - PT Dinamik Transindo Solusi (DTS)</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-dts.png') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8 selection:bg-blue-100 selection:text-blue-900">
+<body class="bg-slate-200/70 text-slate-800 font-sans antialiased min-h-screen flex items-center justify-center p-4 sm:p-6 selection:bg-blue-100 selection:text-blue-900">
 
-    <div class="w-full max-w-4xl bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
-        
-        <!-- Sisi Kiri: Informasi Pendaftaran Pelanggan B2B -->
-        <div class="lg:col-span-5 bg-slate-100/80 p-8 sm:p-10 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col justify-between">
-            <div>
-                <!-- Brand Header -->
-                <div class="flex items-center gap-3 mb-8">
-                    <div class="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
-                        <i data-lucide="ship" class="w-5 h-5"></i>
-                    </div>
+    <div class="w-full max-w-4xl bg-white rounded-3xl border border-slate-200/80 shadow-2xl shadow-slate-400/40 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+
+        <!-- Sisi Kiri: Brand Minimalis (Sama dengan Login) -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-blue-900 via-blue-950 to-slate-900 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-red-600/15 blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-amber-500/15 blur-3xl pointer-events-none"></div>
+
+            <div class="relative z-10">
+                <div class="flex items-center gap-3 mb-10">
+                    <img src="{{ asset('images/logo-dts-trans.png') }}" alt="Logo DTS" class="w-14 h-14 object-contain shrink-0">
                     <div>
-                        <span class="text-base font-bold tracking-tight text-slate-900">DTS <span class="text-blue-600">LOGISTICS</span></span>
-                        <p class="text-[11px] text-slate-500 font-semibold tracking-wider uppercase">Portal Pelanggan B2B</p>
+                        <span class="text-base font-bold tracking-tight text-white">DTS <span class="text-amber-400">LOGISTICS</span></span>
+                        <p class="text-[10px] text-blue-200/80 font-semibold tracking-widest uppercase">Enterprise Portal</p>
                     </div>
                 </div>
 
-                <div class="space-y-4">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded bg-white text-slate-700 border border-slate-200 shadow-2xs">
-                        <i data-lucide="building-2" class="w-3.5 h-3.5 text-blue-600"></i>
-                        Registrasi Mitra Pengirim
-                    </span>
-
-                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
-                        Akses Portal Booking & Tracking Pengiriman Mandiri
-                    </h2>
-
-                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        Daftarkan akun perusahaan Anda untuk memudahkan pengajuan pengiriman kargo, memantau pergerakan kontainer, serta mengakses dokumen pengiriman FTZ secara real-time.
-                    </p>
-
-                    <div class="mt-6 pt-6 border-t border-slate-200 space-y-3">
-                        <div class="flex items-start gap-2.5 text-xs text-slate-600">
-                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
-                            <span>Verifikasi Akun Cepat & Transparan oleh Tim Admin Operasional</span>
-                        </div>
-                        <div class="flex items-start gap-2.5 text-xs text-slate-600">
-                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
-                            <span>Integrasi nomor penawaran & Purchase Order (PO) langsung dengan CS</span>
-                        </div>
-                        <div class="flex items-start gap-2.5 text-xs text-slate-600">
-                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
-                            <span>Pilih titik lokasi penerima presisi dengan peta Leaflet interaktif</span>
-                        </div>
-                    </div>
-                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug text-white">
+                    Logistik &amp; Kepabeanan Terpadu
+                </h1>
+                <p class="mt-3 text-sm text-slate-300 leading-relaxed">
+                    Daftarkan akun perusahaan Anda untuk mengajukan pengiriman kargo dan memantau kontainer secara real-time.
+                </p>
             </div>
 
-            <div class="pt-8 text-xs text-slate-500">
-                <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-700 font-semibold">
+            <div class="relative z-10 pt-10">
+                <a href="{{ route('public.home') }}" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white transition-colors">
                     <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                    <span>Sudah punya akun? Masuk</span>
+                    <span>Kembali ke Beranda</span>
                 </a>
-                <p class="mt-2 text-[11px] text-slate-400">&copy; {{ date('Y') }} PT Dinamik Transindo Solusi.</p>
+                <p class="mt-3 text-[11px] text-slate-500">&copy; {{ date('Y') }} PT Dinamik Transindo Solusi</p>
             </div>
         </div>
 
         <!-- Sisi Kanan: Form Register -->
-        <div class="lg:col-span-7 bg-white p-8 sm:p-12 flex flex-col justify-center">
+        <div class="lg:col-span-7 bg-white p-8 sm:p-10 flex flex-col justify-center">
             <div class="max-w-md w-full mx-auto space-y-6">
                 <div>
                     <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Daftar Akun Baru</h2>
