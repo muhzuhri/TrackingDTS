@@ -259,19 +259,22 @@
 </div>
 
 <!-- Inisialisasi Chart.js -->
+@php
+    $managerDashboardConfig = [
+        'revenue12Labels' => $revenue12Labels,
+        'revenue12Paid' => $revenue12Paid,
+        'revenue12Unpaid' => $revenue12Unpaid,
+        'yearlyLabels' => $yearlyLabels,
+        'yearlyRevenuePaid' => $yearlyRevenuePaid,
+        'yearlyRevenueUnpaid' => $yearlyRevenueUnpaid,
+        'yearlyCounts' => $yearlyCounts,
+        'shipment12Total' => $shipment12Total,
+        'shipment12ByModa' => $shipment12ByModa,
+        'shipmentYearlyByModa' => $shipmentYearlyByModa,
+    ];
+@endphp
 <script type="application/json" id="manager-dashboard-config">
-@json([
-    'revenue12Labels' => $revenue12Labels,
-    'revenue12Paid' => $revenue12Paid,
-    'revenue12Unpaid' => $revenue12Unpaid,
-    'yearlyLabels' => $yearlyLabels,
-    'yearlyRevenuePaid' => $yearlyRevenuePaid,
-    'yearlyRevenueUnpaid' => $yearlyRevenueUnpaid,
-    'yearlyCounts' => $yearlyCounts,
-    'shipment12Total' => $shipment12Total,
-    'shipment12ByModa' => $shipment12ByModa,
-    'shipmentYearlyByModa' => $shipmentYearlyByModa,
-])
+@json($managerDashboardConfig)
 </script>
 @vite(['resources/js/manager/dashboard/dashboard.js'])
 @endsection
