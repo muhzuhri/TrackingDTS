@@ -17,7 +17,7 @@
                 <div>
                     <h3 class="text-sm font-bold text-slate-900">Alur Kontrol Perubahan Data (CS &rarr; Admin &rarr; Manager)</h3>
                     <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                        Data booking yang disimpan terkunci otomatis. Setiap perubahan data atau pembatalan kargo diverifikasi terlebih dahulu oleh <strong>Admin Operasional</strong>, lalu disetujui secara resmi oleh <strong>General Manager</strong> sebelum diterapkan ke database.
+                        Data booking yang disimpan terkunci otomatis. Setiap perubahan data diverifikasi terlebih dahulu oleh <strong>Admin Operasional</strong>, lalu disetujui secara resmi oleh <strong>General Manager</strong> sebelum diterapkan ke database.
                     </p>
                 </div>
             </div>
@@ -55,7 +55,7 @@
                         <th scope="col" class="py-3 px-3 w-[220px]">Keputusan Manager</th>
                         <th scope="col" class="py-3 px-3 w-[120px]">Status Alur Kerja</th>
                         <th scope="col" class="py-3 px-3 w-[100px] whitespace-nowrap">Tgl Pengajuan</th>
-                        <th scope="col" class="py-3 px-3 w-[80px] text-right">Aksi</th>
+                        <th scope="col" class="py-3 pl-3 pr-6 w-[96px] text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 bg-white">
@@ -158,7 +158,7 @@
                             </td>
 
                             <!-- Tombol Aksi Ikon Responsif -->
-                            <td class="py-3 px-3 whitespace-nowrap text-right">
+                            <td class="py-3 pl-3 pr-6 whitespace-nowrap text-right">
                                 <div class="inline-flex items-center justify-end gap-1">
                                     <button type="button"
                                             @click="openDetailModal({{ $cr->id }})"
@@ -173,7 +173,7 @@
                                            target="_blank"
                                            title="Cetak Invoice Terbaru Hasil Revisi"
                                            aria-label="Cetak Invoice Terbaru"
-                                           class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors">
+                                           class="w-8 h-8 mr-5 inline-flex items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors">
                                             <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                                         </a>
                                     @endif

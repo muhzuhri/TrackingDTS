@@ -200,9 +200,9 @@
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-800 font-bold uppercase tracking-wider text-[11px]">
                     <tr>
                         <th scope="col" class="py-3.5 px-4">Tiket & No. Resi</th>
-                        <th scope="col" class="py-3.5 px-4">Pengirim / Pemohon CS</th>
+                        <th scope="col" class="py-3.5 px-4">Pengirim CS</th>
                         <th scope="col" class="py-3.5 px-4">Pesan Rincian dari CS</th>
-                        <th scope="col" class="py-3.5 px-4">Catatan Admin & Draft</th>
+                        <th scope="col" class="py-3.5 px-4">Catatan Admin </th>
                         <th scope="col" class="py-3.5 px-4">Status Alur Kerja</th>
                         <th scope="col" class="py-3.5 px-4 text-center">Tindakan Admin</th>
                     </tr>
@@ -225,15 +225,7 @@
                             <td class="py-3.5 px-4">
                                 <p class="font-bold text-slate-900">{{ optional($cr->requester)->name ?? 'Customer Service' }}</p>
                                 <span class="text-[10px] text-slate-400 block">{{ $cr->created_at->format('d/m/Y H:i') }} WIB</span>
-                                @if($cr->cs_request_type === 'delete')
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-200 mt-1">
-                                        Usul Pembatalan
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200 mt-1">
-                                        Usul Perubahan
-                                    </span>
-                                @endif
+                                
                             </td>
 
                             <td class="py-3.5 px-3 max-w-[180px] xl:max-w-[210px]">
@@ -247,11 +239,7 @@
                                     <p class="text-xs text-slate-700 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200/80 truncate" title="{{ $cr->admin_notes }}">
                                         {{ $cr->admin_notes }}
                                     </p>
-                                    @if($cr->proposed_data)
-                                        <span class="text-[10px] font-semibold text-indigo-700 block mt-1 truncate">
-                                            &bull; Draft usulan tersimpan
-                                        </span>
-                                    @endif
+                                    
                                 @else
                                     <span class="text-[11px] text-amber-700 font-semibold flex items-center gap-1 whitespace-nowrap">
                                         <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
@@ -280,7 +268,7 @@
                                 @endif
                             </td>
 
-                            <td class="py-3.5 px-3 text-right whitespace-nowrap">
+                            <td class="py-3.5 px-3 text-center whitespace-nowrap">
                                 <script>window.dtsCr = window.dtsCr || {}; window.dtsCr[{{ $cr->id }}] = @json($cr);</script>
                                 @if($cr->status === 'pending_admin' && $cr->shipment)
                                     <button type="button"

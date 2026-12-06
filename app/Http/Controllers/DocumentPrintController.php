@@ -52,8 +52,8 @@ class DocumentPrintController extends Controller
         $user = auth()->user();
         $isStaffApprover = $user && in_array($user->role, ['admin', 'manager']);
 
-        // Jika invoice belum approved dan pengakses bukan staf verifikator/approver:
-        if (!$isApproved && !$isStaffApprover) {
+        // Jika invoice belum approved dan pengakses bukan staf verifikator/approver (kecuali arsip revisi lama):
+        if (!$isApproved && !$isStaffApprover && !$revisionInfo) {
             return view('print.invoice.pending-approval', compact('shipment'));
         }
 

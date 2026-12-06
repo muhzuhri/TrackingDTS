@@ -8,11 +8,7 @@
     <!-- Header & Breadcrumb -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 text-xs text-slate-500 mb-1">
-                <span>Customer Service</span>
-                <span>/</span>
-                <span class="text-slate-800 font-medium">Persetujuan Pelanggan</span>
-            </div>
+            
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Verifikasi Pendaftaran Akun Pelanggan</h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
                 Periksa kelengkapan data pendaftaran akun mitra pelanggan baru, lalu ajukan ke General Manager untuk konfirmasi persetujuan akhir.

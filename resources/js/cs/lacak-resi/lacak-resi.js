@@ -30,6 +30,32 @@ function escapeHtml(text) {
 }
 
 /**
+ * Komponen Alpine.js untuk halaman pelacakan resi CS (modal checkpoint, foto, & detail tahapan).
+ */
+export function csTrackingPage(initialMacroStatus = 'Dalam Perjalanan & Transit') {
+    return {
+        showCheckpointModal: false,
+        showPhotoModal: false,
+        showStageDetailModal: false,
+        selectedStageDetail: null,
+        photoModalTitle: '',
+        photoModalUrl: '',
+        selectedMacroStatus: initialMacroStatus,
+        openPhoto(url, title) {
+            this.photoModalUrl = url;
+            this.photoModalTitle = title;
+            this.showPhotoModal = true;
+        },
+        openStageDetail(detail) {
+            this.selectedStageDetail = detail;
+            this.showStageDetailModal = true;
+        },
+    };
+}
+
+window.csTrackingPage = csTrackingPage;
+
+/**
  * Komponen Alpine.js untuk toggle layar penuh kartu peta Leaflet.
  */
 export function csRouteMapCard() {

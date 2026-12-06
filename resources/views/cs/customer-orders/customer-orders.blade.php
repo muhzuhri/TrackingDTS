@@ -25,11 +25,7 @@
     <!-- Header & Breadcrumb -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 text-xs text-slate-500 mb-1">
-                <span>Customer Service</span>
-                <span>/</span>
-                <span class="text-slate-800 font-medium">Pengajuan Pelanggan</span>
-            </div>
+            
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Daftar Pengajuan Pengiriman dari Pelanggan</h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
                 Pesanan yang diajukan oleh mitra/pelanggan via portal pelanggan. Klik "Proses ke Booking" untuk otomatis mengisi form booking kargo.
@@ -99,12 +95,12 @@
             <table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
-                        <th class="py-3 px-4">Referensi Penawaran & PO</th>
-                        <th class="py-3 px-4">Nama Pelanggan (Pemohon)</th>
+                        <th class="py-3 px-4">Nomor Penawaran & PO</th>
+                        <th class="py-3 px-4">Nama Pelanggan</th>
                         <th class="py-3 px-4">Tujuan / Penerima (Consignee)</th>
                         <th class="py-3 px-4">Waktu Pengajuan</th>
                         <th class="py-3 px-4 text-center">Status</th>
-                        <th class="py-3 px-4 text-center">Aksi / Tindakan</th>
+                        <th class="py-3 px-4 text-center">Aksi </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -208,25 +204,21 @@
                                     <button type="button" @click='openDetailModal(@json($orderJson))'
                                             class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg text-xs transition-colors cursor-pointer" title="Lihat Informasi Detail Pengajuan">
                                         <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-600"></i>
-                                        <span>Detail</span>
                                     </button>
 
                                     @if(in_array($order->status, ['menunggu_cs', 'revision_needed']))
                                         <a href="{{ route('dashboard.cs.booking.create', ['from_order' => $order->id]) }}"
                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs shadow-2xs transition-colors cursor-pointer" title="Proses ke Booking">
                                             <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-                                            <span>Proses Booking</span>
                                         </a>
                                         <button type="button" @click="openRevisionModal({{ $order->id }}, '{{ addslashes($order->nomor_po) }}')"
                                                 class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-semibold rounded-lg text-xs transition-colors cursor-pointer" title="Minta Revisi Dokumen/Data ke Pelanggan">
                                             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                            <span>Minta Revisi</span>
                                         </button>
                                     @elseif($order->shipment)
                                         <a href="{{ route('public.tracking', ['resi' => $order->shipment->no_resi]) }}" target="_blank"
                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold rounded-lg text-xs transition-colors">
                                             <i data-lucide="external-link" class="w-3 h-3"></i>
-                                            <span>Lihat Resi</span>
                                         </a>
                                     @endif
                                 </div>

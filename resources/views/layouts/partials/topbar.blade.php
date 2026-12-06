@@ -20,13 +20,7 @@
     <!-- Right Controls: Profile Dropdown & Action Buttons -->
     <div class="flex items-center gap-3">
         
-        <!-- Tombol Lihat Website Publik -->
-        <a href="{{ route('public.home') }}" 
-           target="_blank" 
-           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-2xs transition-colors">
-            <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-500"></i>
-            <span class="hidden sm:inline">Web Publik</span>
-        </a>
+        
 
         <!-- Profil & Role Menu Dropdown (Alpine.js) -->
         <div class="relative" x-data="{ profileOpen: false }" @click.outside="profileOpen = false">

@@ -161,6 +161,8 @@
 {!! json_encode([
     'modaRevenue' => $modaRevenue,
     'modaLabels' => $modaLabels,
+    'modaMonthlyLabels' => $modaMonthlyLabels,
+    'modaMonthlySeries' => $modaMonthlySeries,
     'modaVolume' => $modaVolume,
 ]) !!}
 </script>

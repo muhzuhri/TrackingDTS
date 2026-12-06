@@ -7,16 +7,7 @@
 @section('content')
 <div class="space-y-6">
 
-    <!-- Alert Notifikasi -->
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3 shadow-2xs">
-            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
-            <div>
-                <p class="text-xs font-bold text-emerald-900">Operasi Berhasil</p>
-                <p class="text-xs text-emerald-700 mt-0.5">{{ session('success') }}</p>
-            </div>
-        </div>
-    @endif
+    
 
     <!-- Panel Filter Interaktif & Tombol Ekspor CSV -->
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
@@ -85,10 +76,12 @@
                     <input type="date" name="end_date" value="{{ request('end_date') }}" class="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md text-slate-800">
                 </div>
 
-                <a href="{{ route('dashboard.manager.reports.exportCsv', request()->query()) }}"
-                   class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-2xs transition-colors shrink-0">
-                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
-                    Ekspor CSV (Excel Compatible)
+                <a href="{{ route('dashboard.manager.reports.pdf', request()->query()) }}"
+                   target="_blank"
+                   title="Laporan Terpusat Pengiriman Logistik"
+                   class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition-colors shrink-0">
+                    <i data-lucide="file-down" class="w-4 h-4"></i>
+                    Download / Cetak PDF
                 </a>
             </div>
         </form>
@@ -258,8 +251,11 @@
                                     <a href="{{ route('print.resi', $s->id) }}" target="_blank" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 border border-slate-200 transition-colors" title="Cetak Surat Jalan" aria-label="Cetak Surat Jalan">
                                         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                                     </a>
-                                    <a href="{{ route('print.invoice', $s->id) }}" target="_blank" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 border border-indigo-200 transition-colors" title="Cetak Invoice" aria-label="Cetak Invoice">
+                                    <a href="{{ route('print.invoice', $s->id) }}" target="_blank" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 border border-indigo-200 transition-colors" title="Cetak Invoice Pengirim / Penerima" aria-label="Cetak Invoice Pengirim / Penerima">
                                         <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                                    </a>
+                                    <a href="{{ route('print.invoice', ['id' => $s->id, 'bill_to' => 'vendor']) }}" target="_blank" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors" title="Cetak Invoice Khusus Vendor" aria-label="Cetak Invoice Khusus Vendor">
+                                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                                     </a>
                                     <a href="{{ route('print.customs', $s->id) }}" target="_blank" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors" title="Cetak Lembar Kepabeanan" aria-label="Cetak Lembar Kepabeanan">
                                         <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>

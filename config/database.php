@@ -60,9 +60,11 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-                PDO::ATTR_PERSISTENT => env('DB_PERSISTENT', true),
-            ]) : [],
+                Mysql::ATTR_SSL_CA => ($ca = env('MYSQL_ATTR_SSL_CA', '/etc/ssl/certs/ca-certificates.crt')) && file_exists($ca) ? $ca : null,
+                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false,
+                PDO::ATTR_PERSISTENT => false,
+                PDO::ATTR_TIMEOUT => 10,
+            ], static fn ($value): bool => $value !== null) : [],
         ],
 
         'mariadb' => [
@@ -81,9 +83,11 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-                PDO::ATTR_PERSISTENT => env('DB_PERSISTENT', true),
-            ]) : [],
+                Mysql::ATTR_SSL_CA => ($ca = env('MYSQL_ATTR_SSL_CA', '/etc/ssl/certs/ca-certificates.crt')) && file_exists($ca) ? $ca : null,
+                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false,
+                PDO::ATTR_PERSISTENT => false,
+                PDO::ATTR_TIMEOUT => 10,
+            ], static fn ($value): bool => $value !== null) : [],
         ],
 
         'pgsql' => [

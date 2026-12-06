@@ -73,10 +73,10 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">Moda Layanan *</label>
             <select name="moda_layanan" x-model="modaLayanan" @change="onModaChange()" required
                     class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
-                <option value="Darat (Land Freight) - Min. 100 Kg">Darat (Land Freight) - Min. 100 Kg</option>
-                <option value="Laut LCL (Sea Freight) - Min. 2 CBM">Laut LCL (Sea Freight) - Min. 2 CBM</option>
+                <option value="Darat (Land Freight)">Darat (Land Freight)</option>
+                <option value="Laut LCL (Sea Freight)">Laut LCL (Sea Freight)</option>
                 <option value="Laut FCL (Full Container)">Laut FCL (Full Container)</option>
-                <option value="Udara (Air Freight) - Min. 10 Kg">Udara (Air Freight) - Min. 10 Kg</option>
+                <option value="Udara (Air Freight)">Udara (Air Freight)</option>
                 <option value="Darat + Laut (Kombinasi)">Darat + Laut (Kombinasi)</option>
             </select>
             <p class="text-[10px] mt-1 font-semibold"
@@ -91,7 +91,7 @@
                 <select name="sistem_pembayaran" x-model="paymentMethod" required
                         class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
                     <option value="Cash / Tunai" {{ old('sistem_pembayaran') === 'Cash / Tunai' ? 'selected' : '' }}>Cash / Tunai</option>
-                    <option value="Down Payment" {{ old('sistem_pembayaran') === 'Down Payment' ? 'selected' : '' }}>Down Payment</option>
+                    <option value="Down Payment" {{ old('sistem_pembayaran') === 'Down Payment' ? 'selected' : '' }}>Down Payment (DP)</option>
                     <option value="Payment Term" {{ old('sistem_pembayaran') === 'Payment Term' ? 'selected' : '' }}>Payment Term</option>
                 </select>
 
@@ -256,22 +256,7 @@
                 </template>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
-                <p class="text-[10px] text-blue-600 font-medium">
-                    💡 Tips: Bisa tempel (paste) beberapa nomor sekaligus dipisahkan koma atau spasi pada kotak cepat di bawah.
-                </p>
-                <button type="button" @click="addContainerSlot()" class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 self-start sm:self-auto">
-                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Tambah Nomor Kontainer
-                </button>
-            </div>
-
-            {{-- Tempel Cepat Nomor Kontainer --}}
-            <div class="pt-2">
-                <input type="text" x-model="bulkPasteInput" @keydown.enter.prevent="applyBulkPaste()" placeholder="Tempel banyak nomor kontainer di sini lalu tekan Enter (contoh: SPIL8821904, SPIL8821905)" class="w-full px-3 py-1.5 text-xs bg-slate-100/80 border border-slate-300 rounded-lg text-slate-700 font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
-            </div>
-
-            {{-- Hidden input no_kontainer yang dikirim ke backend --}}
-            <input type="hidden" name="no_kontainer" :value="containerString">
+            
         </div>
 
         {{-- Preview badge ringkasan --}}

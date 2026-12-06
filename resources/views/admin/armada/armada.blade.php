@@ -2,7 +2,6 @@
 
 @section('title', 'Manajemen Armada - Admin DTS')
 @section('page_title', 'Manajemen Armada & Transportasi')
-@section('page_subtitle', 'Monitoring status truk penyeberangan Ro-Ro, kapal kontainer Batu Ampar, tongkang kabil & slot air cargo')
 
 @section('content')
 <div class="space-y-6" x-data="{

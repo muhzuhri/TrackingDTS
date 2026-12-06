@@ -666,9 +666,10 @@ class ShipmentService
      *
      * @return array<string, mixed>
      */
-    public function getExecutiveOverview(): array
+    public function getExecutiveOverview(?int $selectedYear = null): array
     {
         $now = Carbon::now();
+        $selectedYear = $selectedYear ?: $now->year;
         $lastMonthDate = $now->copy()->subMonth();
 
         $shipmentAgg = Shipment::selectRaw("
@@ -749,13 +750,23 @@ class ShipmentService
             ->groupBy('yr')
             ->pluck('total', 'yr');
 
+        $yearlyRevenueUnpaidMap = Payment::where('status_pembayaran', 'Unpaid')
+            ->where('created_at', '>=', $fiveYearsStart)
+            ->selectRaw("YEAR(created_at) as yr, COALESCE(SUM(jumlah), 0) as total")
+            ->groupBy('yr')
+            ->pluck('total', 'yr');
+
         $yearlyLabels = [];
         $yearlyCounts = [];
         $yearlyRevenue = [];
+        $yearlyRevenuePaid = [];
+        $yearlyRevenueUnpaid = [];
         for ($y = $now->year - 4; $y <= $now->year; $y++) {
             $yearlyLabels[] = (string) $y;
             $yearlyCounts[] = (int) ($yearlyShipmentMap[$y] ?? 0);
             $yearlyRevenue[] = (float) ($yearlyRevenueMap[$y] ?? 0);
+            $yearlyRevenuePaid[] = (float) ($yearlyRevenueMap[$y] ?? 0);
+            $yearlyRevenueUnpaid[] = (float) ($yearlyRevenueUnpaidMap[$y] ?? 0);
         }
 
         $statusDistribution = [
@@ -766,9 +777,82 @@ class ShipmentService
             'Selesai (Delivered)' => $deliveredCount,
         ];
 
+        $minPaymentYear = (int) (Payment::min(\Illuminate\Support\Facades\DB::raw('YEAR(created_at)')) ?? $now->year);
+        $minShipmentYear = (int) (Shipment::min(\Illuminate\Support\Facades\DB::raw('YEAR(created_at)')) ?? $now->year);
+        $startYear = min($minPaymentYear ?: $now->year, $minShipmentYear ?: $now->year, $now->year);
+        $endYear = max($now->year, $selectedYear);
+        $availableYears = range($startYear, $endYear);
+
+        $yearPaidMap = Payment::where('status_pembayaran', 'Paid')
+            ->whereYear('created_at', $selectedYear)
+            ->selectRaw('MONTH(created_at) as m, COALESCE(SUM(jumlah), 0) as total')
+            ->groupBy('m')
+            ->pluck('total', 'm');
+        $yearUnpaidMap = Payment::where('status_pembayaran', 'Unpaid')
+            ->whereYear('created_at', $selectedYear)
+            ->selectRaw('MONTH(created_at) as m, COALESCE(SUM(jumlah), 0) as total')
+            ->groupBy('m')
+            ->pluck('total', 'm');
+
+        $revenue12Labels = [];
+        $revenue12Paid = [];
+        $revenue12Unpaid = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $revenue12Labels[] = Carbon::createFromDate($selectedYear, $m, 1)->translatedFormat('M');
+            $revenue12Paid[] = (float) ($yearPaidMap[$m] ?? 0);
+            $revenue12Unpaid[] = (float) ($yearUnpaidMap[$m] ?? 0);
+        }
+
+        $yearTotalShipmentsMap = Shipment::whereYear('created_at', $selectedYear)
+            ->selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
+            ->groupBy('m')
+            ->pluck('cnt', 'm');
+
+        $shipment12Total = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $shipment12Total[] = (int) ($yearTotalShipmentsMap[$m] ?? 0);
+        }
+
+        $modasList = ['Laut FCL', 'Laut LCL', 'Darat', 'Udara', 'Kombinasi'];
+        $shipment12ByModa = [];
+        $shipmentYearlyByModa = [];
+        foreach ($modasList as $moda) {
+            $baseQ = Shipment::query();
+            if ($moda === 'Kombinasi') {
+                $baseQ->where(function ($sub) {
+                    $sub->where('moda_layanan', 'like', '%Kombinasi%')
+                        ->orWhere('moda_layanan', 'like', '%+%');
+                });
+            } else {
+                $baseQ->where('moda_layanan', 'like', $moda . '%')
+                    ->where('moda_layanan', 'not like', '%Kombinasi%')
+                    ->where('moda_layanan', 'not like', '%+%');
+            }
+
+            $mMap = (clone $baseQ)->whereYear('created_at', $selectedYear)
+                ->selectRaw('MONTH(created_at) as m, COUNT(*) as cnt')
+                ->groupBy('m')
+                ->pluck('cnt', 'm');
+            $mArr = [];
+            for ($m = 1; $m <= 12; $m++) {
+                $mArr[] = (int) ($mMap[$m] ?? 0);
+            }
+            $shipment12ByModa[$moda] = $mArr;
+
+            $yMap = (clone $baseQ)->where('created_at', '>=', $fiveYearsStart)
+                ->selectRaw('YEAR(created_at) as yr, COUNT(*) as cnt')
+                ->groupBy('yr')
+                ->pluck('cnt', 'yr');
+            $yArr = [];
+            for ($y = $now->year - 4; $y <= $now->year; $y++) {
+                $yArr[] = (int) ($yMap[$y] ?? 0);
+            }
+            $shipmentYearlyByModa[$moda] = $yArr;
+        }
+
         $recentShipments = Shipment::with(['payment', 'items'])->orderBy('id', 'desc')->take(10)->get();
 
-        return compact(
+        return array_merge(compact(
             'stats',
             'monthlyLabels',
             'monthlyCounts',
@@ -776,9 +860,19 @@ class ShipmentService
             'yearlyLabels',
             'yearlyCounts',
             'yearlyRevenue',
+            'yearlyRevenuePaid',
+            'yearlyRevenueUnpaid',
             'statusDistribution',
-            'recentShipments'
-        );
+            'recentShipments',
+            'availableYears',
+            'selectedYear',
+            'revenue12Labels',
+            'revenue12Paid',
+            'revenue12Unpaid',
+            'shipment12Total',
+            'shipment12ByModa',
+            'shipmentYearlyByModa'
+        ), $this->buildModaMonthlySeries($now));
     }
 
     /**
@@ -795,8 +889,19 @@ class ShipmentService
 
         foreach ($modas as $moda) {
             $modaLabels[] = $moda;
-            $modaVolume[] = Shipment::where('moda_layanan', 'like', $moda . '%')->count();
-            $modaRevenue[] = (float) Shipment::where('moda_layanan', 'like', $moda . '%')->sum('total_tarif');
+            $q = Shipment::query();
+            if ($moda === 'Kombinasi') {
+                $q->where(function ($sub) {
+                    $sub->where('moda_layanan', 'like', '%Kombinasi%')
+                        ->orWhere('moda_layanan', 'like', '%+%');
+                });
+            } else {
+                $q->where('moda_layanan', 'like', $moda . '%')
+                    ->where('moda_layanan', 'not like', '%Kombinasi%')
+                    ->where('moda_layanan', 'not like', '%+%');
+            }
+            $modaVolume[] = (clone $q)->count();
+            $modaRevenue[] = (float) (clone $q)->sum('total_tarif');
         }
 
         $topRoutes = Shipment::select('kota_asal', 'kota_tujuan', DB::raw('count(*) as total_volume'), DB::raw('sum(total_tarif) as total_omzet'))
@@ -821,7 +926,61 @@ class ShipmentService
 
         $bcPending = max(0, $totalBC - ($bcCleared + $bcRejected));
 
-        return compact('modaLabels', 'modaVolume', 'modaRevenue', 'topRoutes', 'totalBC', 'bcCleared', 'bcRejected', 'bcPending');
+        $modaMonthly = $this->buildModaMonthlySeries(Carbon::now());
+
+        return array_merge(
+            compact('modaLabels', 'modaVolume', 'modaRevenue', 'topRoutes', 'totalBC', 'bcCleared', 'bcRejected', 'bcPending'),
+            $modaMonthly
+        );
+    }
+
+    /**
+     * Susun data line chart bulanan (6 bulan terakhir) per moda layanan.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildModaMonthlySeries(Carbon $now): array
+    {
+        $sixMonthsStart = $now->copy()->subMonths(5)->startOfMonth();
+        $labels = [];
+        $ymKeys = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $d = $now->copy()->subMonths($i);
+            $ymKeys[] = $d->format('Y-m');
+            $labels[] = $d->translatedFormat('M Y');
+        }
+
+        $modas = ['Laut FCL', 'Laut LCL', 'Darat', 'Udara', 'Kombinasi'];
+        $series = [];
+
+        foreach ($modas as $moda) {
+            $q = Shipment::where('created_at', '>=', $sixMonthsStart);
+            if ($moda === 'Kombinasi') {
+                $q->where(function ($sub) {
+                    $sub->where('moda_layanan', 'like', '%Kombinasi%')
+                        ->orWhere('moda_layanan', 'like', '%+%');
+                });
+            } else {
+                $q->where('moda_layanan', 'like', $moda . '%')
+                    ->where('moda_layanan', 'not like', '%Kombinasi%')
+                    ->where('moda_layanan', 'not like', '%+%');
+            }
+
+            $map = $q->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as ym, COUNT(*) as cnt")
+                ->groupBy('ym')
+                ->pluck('cnt', 'ym');
+
+            $data = [];
+            foreach ($ymKeys as $ym) {
+                $data[] = (int) ($map[$ym] ?? 0);
+            }
+            $series[$moda] = $data;
+        }
+
+        return [
+            'modaMonthlyLabels' => $labels,
+            'modaMonthlySeries' => $series,
+        ];
     }
 
     /**

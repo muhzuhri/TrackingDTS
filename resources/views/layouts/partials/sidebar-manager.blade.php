@@ -35,43 +35,18 @@
         <span>Overview</span>
     </a>
 
-    <!-- Laporan (Dropdown 2 Sub-menu) -->
-    @php
-        $isReportActive = request()->routeIs('dashboard.manager.reports*', 'dashboard.manager.financial-report*');
-    @endphp
-    <div x-data="{ open: {{ $isReportActive ? 'true' : 'false' }} }" class="space-y-1">
-        <button type="button"
-                @click="open = !open"
-                class="w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer {{ $isReportActive ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-            <div class="flex items-center gap-3">
-                <i data-lucide="clipboard-list" class="w-4 h-4 {{ $isReportActive ? 'text-emerald-600' : 'text-slate-400' }}"></i>
-                <span>Laporan</span>
-            </div>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
-        </button>
+    <!-- Laporan Pengiriman -->
+    <a href="{{ route('dashboard.manager.reports') }}"
+       class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.reports*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+        <i data-lucide="clipboard-list" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.reports*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+        <span>Laporan Pengiriman</span>
+    </a>
 
-        <div x-show="open" x-cloak class="ml-4 pl-3 border-l border-slate-200 space-y-1">
-            <!-- Sub-menu 1: Laporan Pengiriman -->
-            <a href="{{ route('dashboard.manager.reports') }}"
-               class="flex items-center gap-2.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.reports*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-                <i data-lucide="clipboard-list" class="w-3.5 h-3.5 {{ request()->routeIs('dashboard.manager.reports*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
-                <span>Laporan Pengiriman</span>
-            </a>
-
-            <!-- Sub-menu 2: Laporan Transaksi -->
-            <a href="{{ route('dashboard.manager.financial-report') }}"
-               class="flex items-center gap-2.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.financial-report*') ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 {{ request()->routeIs('dashboard.manager.financial-report*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
-                <span>Laporan Transaksi</span>
-            </a>
-        </div>
-    </div>
-
-    <!-- Keuangan & Invoice -->
-    <a href="{{ route('dashboard.manager.finance') }}"
-       class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.finance*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-        <i data-lucide="receipt" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.finance*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
-        <span>Keuangan</span>
+    <!-- Laporan Transaksi -->
+    <a href="{{ route('dashboard.manager.financial-report') }}"
+       class="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('dashboard.manager.financial-report*') ? 'bg-slate-100 text-slate-900 font-semibold border-l-2 border-emerald-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4 {{ request()->routeIs('dashboard.manager.financial-report*') ? 'text-emerald-600' : 'text-slate-400' }}"></i>
+        <span>Laporan Transaksi</span>
     </a>
 
     <!-- Lacak Resi -->

@@ -43,24 +43,7 @@
             <!-- Role Badge Banner -->
             @php
                 $role = session('auth_user.role', request()->segment(2) ?? 'cs');
-                $roleLabels = [
-                    'cs' => ['label' => 'Customer Service', 'badge' => 'bg-sky-50 text-sky-700 border-sky-200'],
-                    'admin' => ['label' => 'Admin Operasional & BC', 'badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200'],
-                    'manager' => ['label' => 'General Manager', 'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
-                    'manajer' => ['label' => 'General Manager', 'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
-                    'customer' => ['label' => 'Pelanggan / Mitra B2B', 'badge' => 'bg-amber-50 text-amber-700 border-amber-200'],
-                    'pelanggan' => ['label' => 'Pelanggan / Mitra B2B', 'badge' => 'bg-amber-50 text-amber-700 border-amber-200'],
-                ];
-                $activeRoleInfo = $roleLabels[$role] ?? $roleLabels['cs'];
             @endphp
-            <div class="px-6 py-3 border-b border-slate-100 bg-slate-50/70">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-slate-500">Aktor Aktif:</span>
-                    <span class="px-2 py-0.5 text-[11px] font-semibold rounded border {{ $activeRoleInfo['badge'] }}">
-                        {{ $activeRoleInfo['label'] }}
-                    </span>
-                </div>
-            </div>
 
             <!-- Navigation Links Berdasarkan Peran -->
             <div class="px-3 py-4">
@@ -257,14 +240,14 @@
                     </div>
                     <div>
                         <h3 id="dts-doc-viewer-title" class="text-sm font-bold text-slate-900">Pratinjau Dokumen</h3>
-                        <p class="text-[11px] text-slate-500">Pratinjau langsung tanpa meninggalkan halaman</p>
+                        
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
                     <a id="dts-doc-download-btn" href="#" download
                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-2xs transition-colors cursor-pointer">
                         <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                        <span>Unduh Dokumen</span>
+                        <span>Unduh</span>
                     </a>
                     <button type="button" id="dts-doc-close-btn"
                             class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors cursor-pointer">
@@ -273,8 +256,8 @@
                     </button>
                 </div>
             </div>
-            <div class="flex-1 bg-slate-700 p-2 sm:p-3 overflow-hidden">
-                <iframe id="dts-doc-viewer-frame" src="about:blank" class="w-full h-[75vh] bg-white rounded-xl border border-slate-600 shadow-inner"></iframe>
+            <div class=" bg-slate-700  overflow-hidden">
+                <iframe id="dts-doc-viewer-frame" src="about:blank" class="w-full h-[75vh] bg-white border border-slate-600 shadow-inner"></iframe>
             </div>
         </div>
     </div>
@@ -328,7 +311,7 @@
                 const a = e.target.closest('a[href]');
                 if (!a) return;
                 const href = a.getAttribute('href') || '';
-                if (href.includes('/print/')) {
+                if (href.includes('/print/') || href.includes('/financial-report/pdf') || href.includes('/reports/pdf')) {
                     e.preventDefault();
                     e.stopPropagation();
                     const label = a.getAttribute('title') || a.textContent.trim() || 'Pratinjau Dokumen';

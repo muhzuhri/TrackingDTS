@@ -194,7 +194,7 @@
                                         </template>
                                     </td>
                                     <td class="py-3 px-3 text-right whitespace-nowrap">
-                                        <div class="inline-flex flex-col gap-2 items-end py-0.5" x-show="rev.previous_data && activeShipment">
+                                        <div class="inline-flex flex-col gap-2 items-end py-0.5" x-show="activeShipment">
                                             <a :href="activeShipment ? ('/print/resi/' + activeShipment.id + '?rev=' + rev.id) : '#'" target="_blank"
                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs">
                                                 <i data-lucide="printer" class="w-3 h-3 text-slate-500"></i> Resi Lama
@@ -208,7 +208,7 @@
                                                 <i data-lucide="shield-check" class="w-3 h-3 text-slate-500"></i> PPJK Lama
                                             </a>
                                         </div>
-                                        <span x-show="!rev.previous_data" class="text-[11px] text-slate-400">-</span>
+                                        <span x-show="!activeShipment" class="text-[11px] text-slate-400">-</span>
                                     </td>
                                 </tr>
                             </template>

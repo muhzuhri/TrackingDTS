@@ -8,11 +8,6 @@
     <!-- Header & Breadcrumb -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 text-xs text-slate-500 mb-1">
-                <span>Admin Operasional</span>
-                <span>/</span>
-                <span class="text-slate-800 font-medium">Verifikasi Invoice</span>
-            </div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Verifikasi & Review Penerbitan Invoice Komersial</h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
                 Setiap dokumen Commercial Invoice yang diinput oleh CS harus diverifikasi kelengkapan entitas penagihan (Bill To) & DPP/PPN sebelum diteruskan ke General Manager.

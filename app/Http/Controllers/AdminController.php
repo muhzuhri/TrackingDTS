@@ -29,7 +29,7 @@ class AdminController extends Controller
     public function index(): View
     {
         $stats = $this->shipmentService->getAdminDashboardStats();
-        $recentShipments = Shipment::with(['payment', 'history', 'trackingHistory', 'items'])
+        $recentShipments = Shipment::with(['payment', 'history', 'trackingHistory', 'items', 'legs'])
             ->orderBy('id', 'desc')
             ->take(10)
             ->get();
@@ -315,6 +315,14 @@ class AdminController extends Controller
         }
 
         $newStatus = $request->input('status_pembayaran') ?: ($payment->status_pembayaran === 'Paid' ? 'Unpaid' : 'Paid');
+
+        if ($request->hasFile('bukti_pembayaran')) {
+            $request->validate([
+                'bukti_pembayaran' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            ]);
+            $path = $request->file('bukti_pembayaran')->store('bukti-pembayaran', 'public');
+            $payment->bukti_pembayaran = $path;
+        }
 
         $payment->status_pembayaran = $newStatus;
         $payment->tanggal_pembayaran = $newStatus === 'Paid' ? Carbon::now() : null;

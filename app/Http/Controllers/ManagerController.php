@@ -30,9 +30,11 @@ class ManagerController extends Controller
     /**
      * Menu 1: Overview Eksekutif & Analitik.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('manager.dashboard.dashboard', $this->shipmentService->getExecutiveOverview());
+        $year = $request->filled('year') ? (int) $request->query('year') : null;
+
+        return view('manager.dashboard.dashboard', $this->shipmentService->getExecutiveOverview($year));
     }
 
     /**
@@ -50,6 +52,33 @@ class ManagerController extends Controller
     }
 
     /**
+     * Download / Cetak PDF Laporan Terpusat Pengiriman Logistik.
+     */
+    public function reportsPdf(Request $request)
+    {
+        $query = $this->shipmentService->buildReportQuery($request->only(['search', 'moda', 'status', 'start_date', 'end_date']));
+        $shipments = $query->get();
+        $totalTarifFilter = (clone $query)->sum('total_tarif');
+        $totalKoliFilter = (clone $query)->sum('total_pcs');
+        $totalBeratFilter = (clone $query)->sum('total_berat');
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('manager.laporan.pdf', compact(
+            'shipments',
+            'totalTarifFilter',
+            'totalKoliFilter',
+            'totalBeratFilter',
+            'startDate',
+            'endDate'
+        ))->setPaper('a4', 'portrait');
+
+        $filename = 'Laporan_Pengiriman_' . now()->format('Ymd_His') . '.pdf';
+
+        return $request->boolean('download') ? $pdf->download($filename) : $pdf->stream($filename);
+    }
+
+    /**
      * Menu Baru: Laporan Total Transaksi & Penagihan (Ringkasan Eksekutif).
      */
     public function financialReport(Request $request): View
@@ -60,9 +89,16 @@ class ManagerController extends Controller
     /**
      * Halaman Cetak / Download PDF Laporan Total Transaksi & Penagihan.
      */
-    public function financialReportPdf(Request $request): View
+    public function financialReportPdf(Request $request)
     {
-        return view('manager.laporan-keuangan.pdf', $this->buildFinancialReportData($request));
+        $data = $this->buildFinancialReportData($request);
+        $data['isPdfRender'] = true;
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('manager.laporan-keuangan.pdf', $data)
+            ->setPaper('a4', 'portrait');
+
+        $filename = 'Laporan_Transaksi_' . now()->format('Ymd_His') . '.pdf';
+
+        return $request->boolean('download') ? $pdf->download($filename) : $pdf->stream($filename);
     }
 
     /**
@@ -74,9 +110,25 @@ class ManagerController extends Controller
     {
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
+        $search = trim((string) $request->query('search', ''));
 
         $shipmentQuery = Shipment::with('payment')->orderBy('id', 'desc');
         $paymentQuery = \App\Models\Payment::query();
+
+        if ($search !== '') {
+            $shipmentQuery->where(function ($q) use ($search) {
+                $q->where('no_resi', 'like', "%{$search}%")
+                    ->orWhere('pengirim_nama', 'like', "%{$search}%")
+                    ->orWhere('penerima_nama', 'like', "%{$search}%")
+                    ->orWhere('moda_layanan', 'like', "%{$search}%");
+            });
+            $paymentQuery->whereHas('shipment', function ($q) use ($search) {
+                $q->where('no_resi', 'like', "%{$search}%")
+                    ->orWhere('pengirim_nama', 'like', "%{$search}%")
+                    ->orWhere('penerima_nama', 'like', "%{$search}%")
+                    ->orWhere('moda_layanan', 'like', "%{$search}%");
+            });
+        }
 
         if (!empty($startDate)) {
             $shipmentQuery->whereDate('created_at', '>=', $startDate);
@@ -103,6 +155,7 @@ class ManagerController extends Controller
             'shipments',
             'startDate',
             'endDate',
+            'search',
             'totalShipments',
             'totalKoli',
             'totalBerat',

@@ -3,7 +3,6 @@
     <div class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
             <h3 class="text-base font-bold text-slate-900">1. Data Pihak Shipper & Consignee (B2B)</h3>
-            <p class="text-xs text-slate-500">Nama perusahaan, PIC penanggung jawab, alamat, dan wilayah pengiriman asal & tujuan.</p>
         </div>
         
     </div>
@@ -13,7 +12,7 @@
         <div class="bg-slate-50/80 p-5 rounded-xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-200 pb-2">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-blue-700 flex items-center gap-1.5">
-                    <i data-lucide="building-2" class="w-4 h-4"></i> Pengirim / Shipper (Batam FTZ)
+                    <i data-lucide="building-2" class="w-4 h-4"></i> Pengirim / Shipper 
                 </h4>
                 <span class="text-[10px] text-slate-400 font-semibold">Origin</span>
             </div>
@@ -542,8 +541,8 @@
         <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Status Ketersediaan Invoice / Faktur Klien *</label>
             <select name="status_invoice_pelanggan" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
-                <option value="Ada">Ada (Invoice Klien Tersedia / Terlampir)</option>
-                <option value="Tidak Ada" selected>Tidak Ada (Tanpa Invoice Pelanggan)</option>
+                <option value="Ada">Ada Invoice Klien</option>
+                <option value="Tidak Ada" selected>Tidak Ada Invoice Klien</option>
             </select>
             <span class="text-[10px] text-slate-400">Informasi kelengkapan berkas faktur klien.</span>
         </div>

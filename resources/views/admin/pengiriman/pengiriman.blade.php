@@ -86,21 +86,7 @@
                 </div>
             </div>
 
-            <!-- Filter Status Operasional -->
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Status Operasional</label>
-                <select name="status" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
-                    <option value="">Semua Status Operasional</option>
-                    <option value="Booking" {{ request('status') == 'Booking' ? 'selected' : '' }}>Tahap 1: Booking</option>
-                    <option value="Pick Up" {{ request('status') == 'Pick Up' ? 'selected' : '' }}>Tahap 2: Pick Up</option>
-                    <option value="On Process" {{ request('status') == 'On Process' ? 'selected' : '' }}>Tahap 3: On Process</option>
-                    <option value="Customs Clearance" {{ request('status') == 'Customs Clearance' ? 'selected' : '' }}>Tahap 4: Customs Clearance</option>
-                    <option value="In Transit" {{ request('status') == 'In Transit' ? 'selected' : '' }}>Tahap 5: In Transit</option>
-                    <option value="Berthing" {{ request('status') == 'Berthing' ? 'selected' : '' }}>Tahap 6: Berthing</option>
-                    <option value="Delivery" {{ request('status') == 'Delivery' ? 'selected' : '' }}>Tahap 7: Delivery</option>
-                    <option value="Delivered" {{ request('status') == 'Delivered' ? 'selected' : '' }}>Tahap 8: Delivered</option>
-                </select>
-            </div>
+            
 
             <!-- Action Buttons -->
             <div class="flex items-end gap-2">

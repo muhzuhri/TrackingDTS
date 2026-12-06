@@ -2,7 +2,6 @@
 
 @section('title', 'Dokumen & B/L - Admin DTS')
 @section('page_title', 'Dokumen Kepabeanan & Bill of Lading')
-@section('page_subtitle', 'Pengarsipan B/L resmi, Airway Bill (AWB), manifest kapal, packing list & persetujuan PPFTZ-03 Batam')
 
 @section('content')
 <div class="space-y-6" x-data="{
@@ -68,7 +67,6 @@
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
         <div class="p-5 border-b border-slate-200">
             <h3 class="text-base font-bold text-slate-900">Arsip Dokumen Pengiriman & B/L</h3>
-            <p class="text-xs text-slate-500">Seluruh dokumen legalitas kepabeanan Free Trade Zone (FTZ-03) dan pengapalan kargo.</p>
         </div>
 
         <div class="overflow-x-auto">

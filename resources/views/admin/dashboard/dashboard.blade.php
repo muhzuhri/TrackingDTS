@@ -2,7 +2,6 @@
 
 @section('title', 'Dashboard Admin - Operasional & Bea Cukai DTS')
 @section('page_title', 'Monitoring Operasional & Bea Cukai')
-@section('page_subtitle', 'Pengawasan armada pelabuhan/bandara, jalur pabean PPFTZ-03, dan status kontainer Batam')
 
 @section('content')
 <div class="space-y-6">
@@ -23,18 +22,8 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h2 class="text-xl font-bold text-slate-900">Halo, {{ Auth::user()->name ?? 'Bambang Triyono' }} 🚢</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Pengendalian operasional logistik pelabuhan Batu Ampar, Sekupang & Bandara Hang Nadim.</p>
         </div>
-        <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
-                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
-                CEISA 4.0 PPFTZ: Terhubung
-            </span>
-            <a href="{{ route('dashboard.admin.shipments') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs transition-colors">
-                <i data-lucide="boxes" class="w-4 h-4"></i>
-                Kelola Semua Resi
-            </a>
-        </div>
+        
     </div>
 
     <!-- 4 Operational KPI Cards Putih Berborder Tipis -->
@@ -51,7 +40,6 @@
                 <span class="text-2xl font-extrabold text-slate-900 tabular-nums">{{ $stats['need_pickup'] }}</span>
                 <span class="text-xs font-semibold text-sky-600">Armada Siaga</span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-1">Order booking siap dijemput dari shipper</p>
         </div>
 
         <!-- 2. Proses Bea Cukai -->
@@ -66,7 +54,6 @@
                 <span class="text-2xl font-extrabold text-slate-900 tabular-nums">{{ $stats['customs_process'] }}</span>
                 <span class="text-xs font-semibold text-amber-600">Pabean FTZ</span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-1">PPFTZ-03 & pemeriksaan fisik KPU BC Batam</p>
         </div>
 
         <!-- 3. Dalam Transit -->
@@ -81,7 +68,6 @@
                 <span class="text-2xl font-extrabold text-slate-900 tabular-nums">{{ $stats['in_transit'] }}</span>
                 <span class="text-xs font-semibold text-indigo-600">Laut & Udara</span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-1">Pelayaran Batu Ampar, Ro-Ro & Udara</p>
         </div>
 
         <!-- 4. Tagihan Unpaid -->
@@ -96,7 +82,6 @@
                 <span class="text-2xl font-extrabold text-slate-900 tabular-nums">{{ $stats['unpaid_count'] }}</span>
                 <span class="text-xs font-semibold text-rose-600">Rp {{ number_format($stats['unpaid_sum'], 0, ',', '.') }}</span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-1">Hold rilis sebelum pembayaran valid</p>
         </div>
     </div>
 
@@ -105,18 +90,8 @@
         <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h3 class="text-base font-bold text-slate-900">Monitoring Operasional Armada & Bea Cukai Batam</h3>
-                <p class="text-xs text-slate-500">Status aktual 8 tahap pergerakan kargo dan kepatuhan pabean FTZ-03 Batam.</p>
             </div>
-            <div class="flex items-center gap-3">
-                <a href="{{ route('dashboard.admin.documents') }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 hover:underline">
-                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                    Dokumen & B/L &rarr;
-                </a>
-                <a href="{{ route('dashboard.admin.fleet') }}" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1 hover:underline">
-                    <i data-lucide="truck" class="w-3.5 h-3.5"></i>
-                    Manajemen Armada &rarr;
-                </a>
-            </div>
+            
         </div>
 
         <!-- Table Responsive -->
@@ -127,8 +102,7 @@
                         <th scope="col" class="py-3 px-4">No. Resi & Tanggal</th>
                         <th scope="col" class="py-3 px-4">Pengirim & Penerima</th>
                         <th scope="col" class="py-3 px-4">Rute & Moda</th>
-                        <th scope="col" class="py-3 px-4">Status Operasional (8 Tahap)</th>
-                        <th scope="col" class="py-3 px-4">Bea Cukai FTZ</th>
+                        <th scope="col" class="py-3 px-4">Status Operasional</th>
                         <th scope="col" class="py-3 px-4">Status Bayar</th>
                         <th scope="col" class="py-3 px-4 text-center">Aksi</th>
                     </tr>
@@ -178,12 +152,17 @@
                             <!-- 8-Stage Progress -->
                             <td class="py-3.5 px-4">
                                 <div class="space-y-1.5 min-w-[180px] max-w-xs">
-                                    <div class="flex items-center justify-between text-[11px]">
-                                        <span class="font-semibold text-slate-800">{{ $shipment->status }}</span>
-                                        <span class="text-slate-400 font-bold tabular-nums">Tahap {{ $stageNum }}/8</span>
+                                    @php
+                                        $totalSteps = ($shipment->legs && $shipment->legs->count() > 0) ? ($shipment->legs->count() * 2 + 2) : ($shipment->total_steps ?? 8);
+                                        $currentStep = $shipment->current_step ?? $stageNum;
+                                        $barPercent = $totalSteps > 0 ? min(100, max(5, round(($currentStep / $totalSteps) * 100))) : 0;
+                                    @endphp
+                                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                                        <span class="font-semibold text-slate-800 whitespace-nowrap max-w-[200px] truncate" title="{{ $shipment->current_step_label ?? $shipment->status }}">{{ $shipment->current_step_label ?? $shipment->status }}</span>
+                                        <span class="text-slate-500 font-bold tabular-nums shrink-0 bg-slate-100 px-1.5 py-0.5 rounded">Tahap {{ $currentStep }}/{{ $totalSteps }}</span>
                                     </div>
                                     <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                                        <div class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: {{ $stagePercent }}%"></div>
+                                        <div class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: {{ $barPercent }}%"></div>
                                     </div>
                                     <span class="text-[10px] text-slate-400 block truncate">
                                         {{ optional($shipment->trackingHistory->first() ?? $shipment->history->first())->lokasi ?? 'Hub Logistik Batam' }}
@@ -191,33 +170,7 @@
                                 </div>
                             </td>
 
-                            <!-- Status Bea Cukai -->
-                            <td class="py-3.5 px-4 whitespace-nowrap">
-                                @php
-                                    $bc = $shipment->status_bea_cukai ?? 'Pending';
-                                @endphp
-                                @if(str_contains(strtolower($bc), 'selesai') || str_contains(strtolower($bc), 'cleared') || str_contains(strtolower($bc), 'approved') || str_contains(strtolower($bc), 'hijau'))
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <i data-lucide="shield-check" class="w-3 h-3"></i>
-                                        {{ $bc }}
-                                    </span>
-                                @elseif(str_contains(strtolower($bc), 'merah') || str_contains(strtolower($bc), 'rejected') || str_contains(strtolower($bc), 'tolak'))
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                        <i data-lucide="alert-octagon" class="w-3 h-3"></i>
-                                        {{ $bc }}
-                                    </span>
-                                @elseif(str_contains(strtolower($bc), 'fisik') || str_contains(strtolower($bc), 'inspection') || str_contains(strtolower($bc), 'verifikasi'))
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                        <i data-lucide="search" class="w-3 h-3"></i>
-                                        {{ $bc }}
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                                        <i data-lucide="clock" class="w-3 h-3"></i>
-                                        {{ $bc }}
-                                    </span>
-                                @endif
-                            </td>
+                            
 
                             <!-- Status Pembayaran -->
                             <td class="py-3.5 px-4 whitespace-nowrap">

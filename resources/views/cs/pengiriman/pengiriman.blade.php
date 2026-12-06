@@ -12,7 +12,6 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h2 class="text-base font-bold text-slate-900">Filter & Arsip Data Kargo</h2>
-                <p class="text-xs text-slate-500">Semua data kargo yang telah disimpan terkunci demi integritas kepabeanan & logistik.</p>
             </div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('dashboard.cs.change-requests') }}" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors">
@@ -78,7 +77,7 @@
                         <th class="py-3 px-3">Biaya Tarif</th>
                         <th class="py-3 px-3">Status Pengiriman</th>
                         <th class="py-3 px-3">Bayar</th>
-                        <th class="py-3 px-3 text-right">Aksi</th>
+                        <th class="py-3 px-3 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 bg-white">
@@ -113,7 +112,6 @@
                             <!-- Koli & Berat -->
                             <td class="py-3 px-3 whitespace-nowrap font-bold text-slate-800 tabular-nums">
                                 {{ rtrim(rtrim(number_format($item->total_berat, 2, ',', '.'), '0'), ',') }} Kg
-                                <span class="block text-[10px] text-slate-400 font-normal">{{ $item->total_pcs }} Pcs ({{ $item->total_volume }} m³)</span>
                             </td>
 
                             <!-- Tarif -->
@@ -297,9 +295,7 @@
                     <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-700"></i>
                     <span>Sistem Kontrol Integritas Data (3-Level Workflow)</span>
                 </div>
-                <p class="text-[11px] text-amber-800 leading-relaxed">
-                    Data kargo yang telah disimpan terkunci secara resmi. Pengajuan ini akan diteruskan ke <strong>Admin Operasional</strong> untuk penyusunan draft, kemudian diverifikasi dan dieksekusi setelah mendapat persetujuan final dari <strong>General Manager</strong>.
-                </p>
+               
             </div>
 
             <form :action="'{{ url('dashboard/cs/pengiriman') }}/' + (selectedShipment ? selectedShipment.id : '') + '/change-request'" 
@@ -317,7 +313,7 @@
                               rows="4" 
                               required 
                               x-model="csMessage"
-                              placeholder="Tuliskan secara jelas data yang perlu diubah. Contoh: Mohon ubah berat barang dari 570 Kg menjadi 620 Kg dan revisi tarif menjadi Rp 15.000.000 sesuai PO pelanggan terbaru..." 
+                              placeholder="Tuliskan secara jelas data yang perlu diubah..." 
                               class="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 leading-relaxed"></textarea>
                 </div>
 

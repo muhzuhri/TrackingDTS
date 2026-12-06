@@ -91,126 +91,75 @@
         </div>
     </div>
 
-    <!-- 2 Grafik Analitik Chart.js Bersih -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Grafik Tren Bulanan (2 Kolom) -->
-        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900">Tren Volume Pengiriman Bulanan</h3>
-                    <p class="text-xs text-slate-500">Pergerakan total pengiriman logistik dalam 6 bulan terakhir.</p>
-                </div>
-                <span class="px-2 py-1 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    Data Riil Database
-                </span>
-            </div>
-            <div class="h-64 w-full">
-                <canvas id="trendChart"></canvas>
-            </div>
-        </div>
-
-        <!-- Grafik Distribusi Status (1 Kolom) -->
-
-        <!-- Grafik Donat Distribusi Status (1 Kolom) -->
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900">Distribusi Status Kargo</h3>
-                    <p class="text-xs text-slate-500">Persentase tahap operasional saat ini.</p>
-                </div>
-            </div>
-            <div class="h-64 flex items-center justify-center">
-                <canvas id="statusChart"></canvas>
-            </div>
-        </div>
-    </div>
-
-    <!-- Baris 2 Grafik: Pendapatan Bulanan & Pengiriman/Pendapatan Tahunan -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Grafik Pendapatan Bulanan -->
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900">Tren Pendapatan Bulanan (Lunas)</h3>
-                    <p class="text-xs text-slate-500">Akumulasi pembayaran lunas dalam 6 bulan terakhir (Juta Rp).</p>
-                </div>
-                <span class="px-2 py-1 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                    Juta Rp
-                </span>
-            </div>
-            <div class="h-64 w-full">
-                <canvas id="monthlyRevenueChart"></canvas>
-            </div>
-        </div>
-
-        <!-- Grafik Pengiriman & Pendapatan Tahunan -->
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900">Pengiriman & Pendapatan Tahunan</h3>
-                    <p class="text-xs text-slate-500">Perbandingan volume pengiriman & pendapatan lunas 5 tahun terakhir.</p>
-                </div>
-                <div class="flex items-center gap-3 text-[11px] font-semibold">
-                    <span class="flex items-center gap-1 text-indigo-600">
-                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Pengiriman
-                    </span>
-                    <span class="flex items-center gap-1 text-emerald-600">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Pendapatan
-                    </span>
-                </div>
-            </div>
-            <div class="h-64 w-full">
-                <canvas id="yearlyChart"></canvas>
-            </div>
-        </div>
-    </div>
-
-    <!-- Baris 3: Perbandingan Total Nilai Transaksi vs Total Tagihan Invoice -->
+    <!-- Grafik 1: Tren Volume Pengiriman -->
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
             <div>
-                <h3 class="text-sm font-bold text-slate-900">Perbandingan Nilai Transaksi vs Tagihan Invoice</h3>
-                <p class="text-xs text-slate-500">Perbedaan antara total tarif pengiriman (shipments) dan total tagihan yang tercatat pada invoice (payments).</p>
+                <h3 class="text-sm font-bold text-slate-900">Tren Volume Pengiriman ({{ $selectedYear }})</h3>
+                <p class="text-xs text-slate-500">Pergerakan volume pengiriman logistik berdasarkan periode dan moda layanan.</p>
             </div>
-            <span class="px-2 py-1 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 self-start sm:self-auto">
-                Rekonsiliasi Keuangan
-            </span>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                <select id="trendPeriodFilter" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
+                    <option value="monthly">Bulanan</option>
+                    <option value="yearly">Tahunan</option>
+                </select>
+
+                <form method="GET" action="{{ route('dashboard.manager') }}" class="inline-flex items-center gap-1.5">
+                    <label for="trendYearFilter" class="text-slate-500">Tahun:</label>
+                    <select id="trendYearFilter" name="year" onchange="this.form.submit()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
+                        @foreach($availableYears as $yr)
+                            <option value="{{ $yr }}" {{ (int) $selectedYear === (int) $yr ? 'selected' : '' }}>{{ $yr }}</option>
+                        @endforeach
+                    </select>
+                </form>
+
+                <select id="trendModaFilter" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
+                    <option value="total">Total Pengiriman</option>
+                    <option value="all_moda">Semua Moda (Multi-Garis)</option>
+                    <option value="Laut FCL">Laut FCL</option>
+                    <option value="Laut LCL">Laut LCL</option>
+                    <option value="Darat">Darat</option>
+                    <option value="Udara">Udara</option>
+                    <option value="Kombinasi">Kombinasi</option>
+                </select>
+            </div>
         </div>
+        <div class="h-72 w-full">
+            <canvas id="trendChart"></canvas>
+        </div>
+    </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
-            <!-- Ringkasan Angka -->
-            <div class="space-y-3">
-                <div class="p-3.5 rounded-lg bg-indigo-50/70 border border-indigo-100">
-                    <p class="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider">Total Nilai Transaksi (Tarif)</p>
-                    <p class="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
-                        Rp {{ number_format($stats['total_transaction_value'], 0, ',', '.') }}
-                    </p>
-                </div>
-                <div class="p-3.5 rounded-lg bg-sky-50/70 border border-sky-100">
-                    <p class="text-[11px] font-semibold text-sky-700 uppercase tracking-wider">Total Tagihan Invoice</p>
-                    <p class="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">
-                        Rp {{ number_format($stats['total_invoice_billed'], 0, ',', '.') }}
-                    </p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">
-                        Lunas: <span class="font-semibold text-emerald-600">Rp {{ number_format($stats['total_revenue_paid'], 0, ',', '.') }}</span>
-                        &bull; Belum Lunas: <span class="font-semibold text-rose-600">Rp {{ number_format($stats['total_revenue_unpaid'], 0, ',', '.') }}</span>
-                    </p>
-                </div>
-                @php
-                    $selisihTransaksiInvoice = $stats['total_transaction_value'] - $stats['total_invoice_billed'];
-                @endphp
-                <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                    <p class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Selisih (Belum Ditagihkan / Penyesuaian)</p>
-                    <p class="text-base font-extrabold {{ $selisihTransaksiInvoice == 0 ? 'text-emerald-600' : 'text-amber-600' }} mt-0.5 tabular-nums">
-                        Rp {{ number_format($selisihTransaksiInvoice, 0, ',', '.') }}
-                    </p>
-                </div>
+    <!-- Grafik 3: Tren Pendapatan Bulanan (12 Bulan / Tahunan + Filter Tahun & Status) -->
+    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900">Tren Pendapatan Bulanan ({{ $selectedYear }})</h3>
+                <p class="text-xs text-slate-500">Akumulasi tagihan Lunas &amp; Belum Lunas selama 12 bulan (nominal Rupiah penuh).</p>
             </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                <select id="revenuePeriodFilter" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/20">
+                    <option value="monthly">Bulanan</option>
+                    <option value="yearly">Tahunan</option>
+                </select>
 
-            <!-- Grafik Perbandingan -->
-            <div class="lg:col-span-2 h-64 w-full">
-                <canvas id="transactionVsInvoiceChart"></canvas>
+                <form method="GET" action="{{ route('dashboard.manager') }}" class="inline-flex items-center gap-1.5">
+                    <label for="yearFilter" class="text-slate-500">Tahun:</label>
+                    <select id="yearFilter" name="year" onchange="this.form.submit()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/20">
+                        @foreach($availableYears as $yr)
+                            <option value="{{ $yr }}" {{ (int) $selectedYear === (int) $yr ? 'selected' : '' }}>{{ $yr }}</option>
+                        @endforeach
+                    </select>
+                </form>
+
+                <select id="revenueStatusFilter" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/20">
+                    <option value="all">Semua</option>
+                    <option value="paid">Lunas</option>
+                    <option value="unpaid">Belum Lunas</option>
+                </select>
             </div>
+        </div>
+        <div class="h-72 w-full">
+            <canvas id="monthlyRevenueChart"></canvas>
         </div>
     </div>
 
@@ -312,14 +261,16 @@
 <!-- Inisialisasi Chart.js -->
 <script type="application/json" id="manager-dashboard-config">
 {!! json_encode([
-    'monthlyLabels' => $monthlyLabels,
-    'monthlyCounts' => $monthlyCounts,
-    'statusLabels' => array_keys($statusDistribution),
-    'statusData' => array_values($statusDistribution),
-    'monthlyRevenue' => $monthlyRevenue,
-    'yearlyRevenue' => $yearlyRevenue,
+    'revenue12Labels' => $revenue12Labels,
+    'revenue12Paid' => $revenue12Paid,
+    'revenue12Unpaid' => $revenue12Unpaid,
     'yearlyLabels' => $yearlyLabels,
+    'yearlyRevenuePaid' => $yearlyRevenuePaid,
+    'yearlyRevenueUnpaid' => $yearlyRevenueUnpaid,
     'yearlyCounts' => $yearlyCounts,
+    'shipment12Total' => $shipment12Total,
+    'shipment12ByModa' => $shipment12ByModa,
+    'shipmentYearlyByModa' => $shipmentYearlyByModa,
 ]) !!}
 </script>
 @vite(['resources/js/manager/dashboard/dashboard.js'])

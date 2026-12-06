@@ -10,11 +10,8 @@
 
     <!-- Top Action Bar -->
     <div class="flex items-center justify-between pb-2">
-        <a href="{{ route('dashboard.cs') }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            <span>Kembali ke Dashboard CS</span>
-        </a>
-        <div class="flex items-center gap-2">
+        
+        <div class="flex items-center justify-end w-full">
             <span class="text-xs text-slate-500">Nomor Resi Berikutnya:</span>
             <span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs font-extrabold text-blue-700 tabular-nums">
                 {{ $nextResi }}

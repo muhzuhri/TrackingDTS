@@ -191,6 +191,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('dashboard/manager')->name('
     Route::get('/reports', [ManagerController::class, 'reports'])->name('.reports');
     Route::get('/laporan', fn () => redirect()->route('dashboard.manager.reports'))->name('.laporan');
     Route::get('/reports/export-csv', [ManagerController::class, 'exportCsv'])->name('.reports.exportCsv');
+    Route::get('/reports/pdf', [ManagerController::class, 'reportsPdf'])->name('.reports.pdf');
     Route::get('/laporan/export-csv', [ManagerController::class, 'exportCsv'])->name('.laporan.export-csv');
     Route::delete('/reports/{id}', [ManagerController::class, 'destroyShipment'])->name('.reports.destroy');
     Route::delete('/laporan/{id}', [ManagerController::class, 'destroyShipment'])->name('.laporan.destroy');

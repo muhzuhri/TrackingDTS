@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +28,31 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }
+
+        // Auto-retry ringan untuk koneksi TiDB Cloud yang sempat terputus saat idle/handshake
+        DB::connection('mysql')->setReconnector(function ($connection): void {
+            $attempts = 0;
+            while (true) {
+                try {
+                    DB::purge('mysql');
+                    $connection->reconnect();
+
+                    return;
+                } catch (\Throwable $e) {
+                    $attempts++;
+                    $msg = $e->getMessage();
+                    $isTransient = str_contains($msg, 'forcibly closed')
+                        || str_contains($msg, 'server has gone away')
+                        || str_contains($msg, 'Lost connection');
+
+                    if (!$isTransient || $attempts >= 2) {
+                        throw $e;
+                    }
+
+                    usleep(100000);
+                }
+            }
+        });
 
         RateLimiter::for('register', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
