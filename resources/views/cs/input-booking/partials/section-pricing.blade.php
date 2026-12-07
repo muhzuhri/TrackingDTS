@@ -174,7 +174,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Jasa Dokumen (PPJK / Handling) (Rp) <span class="font-normal text-slate-400">(Opsional)</span></label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Jasa Dokumen <span class="font-normal text-slate-400">(Opsional)</span></label>
                     <div class="flex items-center gap-2">
                         <div class="relative flex-1">
                             <span class="absolute left-3 top-2.5 text-xs font-bold text-slate-400">Rp</span>

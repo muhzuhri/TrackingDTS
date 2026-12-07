@@ -12,7 +12,7 @@
     <div class="flex items-center justify-between pb-2">
         
         <div class="flex items-center justify-end w-full">
-            <span class="text-xs text-slate-500">Nomor Resi Berikutnya:</span>
+            <span class="text-xs text-slate-500">Nomor Resi Berikutnya : </span>
             <span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs font-extrabold text-blue-700 tabular-nums">
                 {{ $nextResi }}
             </span>

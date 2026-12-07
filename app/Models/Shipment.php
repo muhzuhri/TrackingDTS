@@ -99,11 +99,27 @@ class Shipment extends Model
     }
 
     /**
-     * Relasi ke pembayaran
+     * Relasi ke pembayaran invoice klien (default untuk kompatibilitas)
      */
     public function payment()
     {
-        return $this->hasOne(Payment::class);
+        return $this->hasOne(Payment::class)->where('invoice_type', 'client');
+    }
+
+    /**
+     * Relasi ke seluruh pembayaran (klien & vendor)
+     */
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Relasi ke pembayaran khusus invoice vendor
+     */
+    public function vendorPayment()
+    {
+        return $this->hasOne(Payment::class)->where('invoice_type', 'vendor');
     }
 
     /**

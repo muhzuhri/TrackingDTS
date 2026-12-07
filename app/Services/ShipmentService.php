@@ -315,23 +315,50 @@ class ShipmentService
 
             $isDp = ($data['sistem_pembayaran'] ?? '') === 'Down Payment';
             $dpPercentage = in_array((int) ($data['dp_percentage'] ?? 0), [30, 50], true) ? (int) $data['dp_percentage'] : 0;
-            $dpAmount = $isDp
+            $dpAmountRaw = $isDp
                 ? ($dpPercentage > 0 ? round((float) $pricing['total_tarif'] * ($dpPercentage / 100)) : max(0, (float) ($data['dp_amount'] ?? 0)))
                 : 0;
-            $paymentStatus = 'Unpaid';
-            if ($isDp && $dpAmount > 0) {
-                $paymentStatus = $dpAmount >= (float) $pricing['total_tarif'] ? 'Paid' : 'DP';
+            $dpTarget = $shipment->dp_target ?: ($shipment->invoice_bill_to ?? 'pengirim');
+
+            $clientDpAmount = ($isDp && $dpTarget !== 'vendor') ? $dpAmountRaw : 0;
+            $clientDpPct = ($isDp && $dpTarget !== 'vendor' && $dpPercentage > 0) ? $dpPercentage : null;
+            $clientStatus = ($clientDpAmount > 0)
+                ? ($clientDpAmount >= (float) $pricing['total_tarif'] ? 'Paid' : 'DP')
+                : 'Unpaid';
+
+            if ($shipment->invoice_bill_to !== 'vendor') {
+                Payment::create([
+                    'shipment_id'        => $shipment->id,
+                    'invoice_type'       => 'client',
+                    'no_invoice'         => 'INV-' . str_replace('DTS-', '', $shipment->no_resi),
+                    'jumlah'             => $pricing['total_tarif'],
+                    'dp_amount'          => $clientDpAmount,
+                    'dp_percentage'      => $clientDpPct,
+                    'metode_pembayaran'  => $data['sistem_pembayaran'] ?? 'Cash / Tunai',
+                    'status_pembayaran'  => $clientStatus,
+                    'tanggal_pembayaran' => $clientDpAmount > 0 ? now() : null,
+                ]);
             }
 
-            Payment::create([
-                'shipment_id'        => $shipment->id,
-                'no_invoice'         => 'INV-' . str_replace('DTS-', '', $shipment->no_resi),
-                'jumlah'             => $pricing['total_tarif'],
-                'dp_amount'          => $dpAmount,
-                'metode_pembayaran'  => $data['sistem_pembayaran'] ?? 'Cash / Tunai',
-                'status_pembayaran'  => $paymentStatus,
-                'tanggal_pembayaran' => ($isDp && $dpAmount > 0) ? now() : null,
-            ]);
+            if ($shipment->is_vendor || $shipment->invoice_bill_to === 'vendor') {
+                $vendorDpAmount = ($isDp && $dpTarget === 'vendor') ? $dpAmountRaw : 0;
+                $vendorDpPct = ($isDp && $dpTarget === 'vendor' && $dpPercentage > 0) ? $dpPercentage : null;
+                $vendorStatus = ($vendorDpAmount > 0)
+                    ? ($vendorDpAmount >= (float) $pricing['total_tarif'] ? 'Paid' : 'DP')
+                    : 'Unpaid';
+
+                Payment::create([
+                    'shipment_id'        => $shipment->id,
+                    'invoice_type'       => 'vendor',
+                    'no_invoice'         => 'VND-' . str_replace('DTS-', '', $shipment->no_resi),
+                    'jumlah'             => $pricing['total_tarif'],
+                    'dp_amount'          => $vendorDpAmount,
+                    'dp_percentage'      => $vendorDpPct,
+                    'metode_pembayaran'  => $data['sistem_pembayaran'] ?? 'Cash / Tunai',
+                    'status_pembayaran'  => $vendorStatus,
+                    'tanggal_pembayaran' => $vendorDpAmount > 0 ? now() : null,
+                ]);
+            }
 
             ShipmentHistory::create([
                 'shipment_id' => $shipment->id,

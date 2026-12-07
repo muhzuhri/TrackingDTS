@@ -11,9 +11,11 @@ class Payment extends Model
 
     protected $fillable = [
         'shipment_id',
+        'invoice_type',
         'no_invoice',
         'jumlah',
         'dp_amount',
+        'dp_percentage',
         'status_pembayaran',
         'metode_pembayaran',
         'bukti_pembayaran',
