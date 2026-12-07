@@ -18,6 +18,19 @@
         </label>
     </div>
 
+    <div x-show="enablePajakKepabeanan" x-cloak class="p-3.5 rounded-xl bg-blue-50/50 border border-blue-200">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Dokumen Kepabeanan *</label>
+        <select name="jenis_dokumen"
+                :required="enablePajakKepabeanan"
+                :disabled="!enablePajakKepabeanan"
+                class="w-full sm:w-72 px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="">-- Pilih Jenis Dokumen --</option>
+            <option value="PPFTZ 01" {{ old('jenis_dokumen') === 'PPFTZ 01' ? 'selected' : '' }}>PPFTZ 01</option>
+            <option value="PPFTZ 02" {{ old('jenis_dokumen') === 'PPFTZ 02' ? 'selected' : '' }}>PPFTZ 02</option>
+            <option value="PPFTZ 03" {{ old('jenis_dokumen') === 'PPFTZ 03' ? 'selected' : '' }}>PPFTZ 03</option>
+        </select>
+    </div>
+
     <div x-show="enablePajakKepabeanan" x-cloak class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <!-- 1. KOLOM BEA MASUK (BM) -->
         <div class="bg-amber-50/40 border border-amber-200 rounded-xl p-4 space-y-3">
@@ -161,17 +174,18 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Jasa Dokumen (PPJK / Handling) (Rp)</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Jasa Dokumen (PPJK / Handling) (Rp) <span class="font-normal text-slate-400">(Opsional)</span></label>
                     <div class="flex items-center gap-2">
                         <div class="relative flex-1">
                             <span class="absolute left-3 top-2.5 text-xs font-bold text-slate-400">Rp</span>
                             <input type="number" x-model.number="jasaDokumen" min="0" placeholder="0" class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
                         </div>
                         <div class="w-20">
-                            <input type="number" x-model.number="jasaDokumenQty" min="1" placeholder="Qty" title="Jumlah" class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 text-center font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <input type="number" x-model.number="jasaDokumenQty" min="0" placeholder="Qty" title="Jumlah (Opsional)" class="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 text-center font-mono font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
                         </div>
                     </div>
-                    <input type="hidden" name="jasa_dokumen" :value="totalJasaDokumen + totalBiayaBl">
+                    <input type="hidden" name="jasa_dokumen" :value="totalJasaDokumen">
+                    <input type="hidden" name="biaya_bl" :value="totalBiayaBl">
                     <span class="text-[10px] text-slate-500 block mt-1" x-text="'Subtotal Jasa Dokumen: Rp ' + totalJasaDokumen.toLocaleString('id-ID')"></span>
                 </div>
             </div>

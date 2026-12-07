@@ -254,6 +254,7 @@ class ShipmentService
                 'file_po_pelanggan'    => $data['file_po_pelanggan'] ?? null,
                 'no_invoice_pelanggan' => $data['no_invoice_pelanggan'] ?? null,
                 'no_sipdec'            => $data['no_sipdec'] ?? null,
+                'jenis_dokumen'        => $data['jenis_dokumen'] ?? null,
                 'no_surat_dishub'      => $data['no_surat_dishub'] ?? null,
                 'no_sppb'              => $data['no_sppb'] ?? null,
 
@@ -284,6 +285,7 @@ class ShipmentService
                 'total_tarif'          => $pricing['total_tarif'],
                 'tarif_freight'        => $pricing['tarif_freight'],
                 'jasa_dokumen'         => $pricing['jasa_dokumen'],
+                'biaya_bl'             => (float) ($data['biaya_bl'] ?? 0),
                 'sistem_pembayaran'    => $data['sistem_pembayaran'] ?? 'Cash / Tunai',
                 'dp_target'            => ($data['sistem_pembayaran'] ?? '') === 'Down Payment'
                     ? ($data['dp_target'] ?? ($data['invoice_bill_to'] ?? 'pengirim'))

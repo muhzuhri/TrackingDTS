@@ -466,8 +466,8 @@
         <table class="shipment-meta-table">
             <tr>
                 <td style="padding: 6px 10px; border-right: 1px solid #ccc; width: 35%;">
-                    <span style="color:#555;">Port Loading &rarr; Discharge:</span><br>
-                    <strong>{{ $shipment->port_of_loading ?: $shipment->kota_asal }} &rarr; {{ $shipment->port_of_discharge ?: $shipment->kota_tujuan }}</strong>
+                    <span style="color:#555;">Port Loading <span style="font-family: 'DejaVu Sans', sans-serif;">&rarr;</span> Discharge:</span><br>
+                    <strong>{{ $shipment->port_of_loading ?: $shipment->kota_asal }} <span style="font-family: 'DejaVu Sans', sans-serif;">&rarr;</span> {{ $shipment->port_of_discharge ?: $shipment->kota_tujuan }}</strong>
                     @if($shipment->is_batam_local && $shipment->zona_batam)
                         <div style="font-size: 7.5pt; color:#333; margin-top:2px;">FCL Lokal Batam ({{ $shipment->zona_batam }})</div>
                     @endif
@@ -484,15 +484,6 @@
                 <td style="padding: 6px 10px; width: 20%;">
                     <span style="color:#555;">No. PO Klien:</span><br>
                     <strong>{{ $shipment->no_po_pelanggan ?: '-' }}</strong>
-                    @if($shipment->no_sppb)
-                        <div style="font-size: 7.5pt; margin-top: 2px;"><span style="color:#555;">SPPB:</span> <strong>{{ $shipment->no_sppb }}</strong></div>
-                    @endif
-                    @if($shipment->no_sipdec)
-                        <div style="font-size: 7.5pt; margin-top: 1px;"><span style="color:#b45309;">SIPDEC:</span> <strong>{{ $shipment->no_sipdec }}</strong></div>
-                    @endif
-                    @if($shipment->no_surat_dishub)
-                        <div style="font-size: 7.5pt; margin-top: 1px;"><span style="color:#555;">Dishub:</span> <strong>{{ $shipment->no_surat_dishub }}</strong></div>
-                    @endif
                 </td>
             </tr>
         </table>
@@ -546,7 +537,7 @@
                             <td class="text-center">{{ $it->panjang > 0 ? $fmtNum($it->panjang) : '-' }}</td>
                             <td class="text-center">{{ $it->lebar > 0 ? $fmtNum($it->lebar) : '-' }}</td>
                             <td class="text-center">{{ $it->tinggi > 0 ? $fmtNum($it->tinggi) : '-' }}</td>
-                            <td class="text-right">{{ $itemVol > 0 ? round($itemVol) : '-' }}</td>
+                            <td class="text-right">{{ $itemVol > 0 ? ($isLclResi ? number_format($itemVol, 2) . ' m³' : round($itemVol)) : '-' }}</td>
                             <td class="text-right">{{ $fmtNum($it->berat) }}</td>
                         @endif
                     </tr>
@@ -571,7 +562,7 @@
                     <td class="text-center">{{ $shipment->total_pcs }} Koli</td>
                     @if(!str_contains($shipment->moda_layanan, 'FCL'))
                         <td colspan="3" class="text-center">-</td>
-                        <td class="text-right">{{ $totalVolResi > 0 ? round($totalVolResi) . ($isLclResi ? ' m³' : ' Kg') : '-' }}</td>
+                        <td class="text-right">{{ $totalVolResi > 0 ? ($isLclResi ? number_format($totalVolResi, 2) . ' m³' : round($totalVolResi)) : '-' }}</td>
                     @endif
                     <td class="text-right">{{ $fmtNum($shipment->total_berat) }} Kg</td>
                 </tr>
@@ -580,6 +571,30 @@
         </div> <!-- /doc-top-body -->
 
         <div class="doc-bottom-body">
+        <!-- DOKUMEN KEPABEANAN & PERIZINAN -->
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 8.5pt;">
+            <thead>
+                <tr style="background: #f3f4f6;">
+                    @if(!empty($shipment->jenis_dokumen))
+                        <th style="border: 1px solid #000; padding: 5px 8px; text-align: center; font-weight: bold;">Jenis Dokumen</th>
+                    @endif
+                    <th style="border: 1px solid #000; padding: 5px 8px; text-align: center; font-weight: bold;">No. SPPB</th>
+                    <th style="border: 1px solid #000; padding: 5px 8px; text-align: center; font-weight: bold;">No. Dishub</th>
+                    <th style="border: 1px solid #000; padding: 5px 8px; text-align: center; font-weight: bold;">No. Ship Dec</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    @if(!empty($shipment->jenis_dokumen))
+                        <td style="border: 1px solid #000; padding: 5px 8px; text-align: center; font-weight: bold;">{{ $shipment->jenis_dokumen }}</td>
+                    @endif
+                    <td style="border: 1px solid #000; padding: 5px 8px; text-align: center;">{{ $shipment->no_sppb ?: '-' }}</td>
+                    <td style="border: 1px solid #000; padding: 5px 8px; text-align: center;">{{ $shipment->no_ijin_dishub ?: ($shipment->no_surat_dishub ?: '-') }}</td>
+                    <td style="border: 1px solid #000; padding: 5px 8px; text-align: center;">{{ $shipment->no_sipdec ?: '-' }}</td>
+                </tr>
+            </tbody>
+        </table>
+
         <!-- SYARAT & KETENTUAN PENGIRIMAN -->
         <div class="terms-box">
             <strong>KETENTUAN PENGIRIMAN:</strong><br>

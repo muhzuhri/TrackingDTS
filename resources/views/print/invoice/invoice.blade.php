@@ -577,18 +577,41 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
         </table>
 
         <!-- TABEL RINCIAN TAGIHAN -->
+        @php
+            $isLclInv = str_contains(strtolower($shipment->moda_layanan ?? ''), 'lcl');
+            $invTotalVol = 0;
+            foreach ($shipment->items as $invIt) {
+                $p = (float) ($invIt->panjang ?? 0);
+                $l = (float) ($invIt->lebar ?? 0);
+                $t = (float) ($invIt->tinggi ?? 0);
+                $q = max(1, (int) ($invIt->qty ?? $invIt->qty_unit ?? 1));
+                if ($p > 0 && $l > 0 && $t > 0) {
+                    $invTotalVol += $isLclInv ? (($p * $l * $t) / 1000000) * $q : (($p * $l * $t) / 6000) * $q;
+                }
+            }
+            $invVolDisplay = $invTotalVol > 0
+                ? ($isLclInv ? number_format($invTotalVol, 2) . ' m³' : (string) round($invTotalVol))
+                : '-';
+        @endphp
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 35px;" class="text-center">NO</th>
+                    <th style="width: 32px;" class="text-center">NO</th>
                     <th>DESKRIPSI BIAYA / RINCIAN JASA</th>
-                    <th style="width: 110px;" class="text-center">KUANTITAS</th>
-                    <th style="width: 140px;" class="text-right">JUMLAH (IDR)</th>
+                    <th style="width: 85px;" class="text-center">KUANTITAS</th>
+                    <th style="width: 72px;" class="text-center">VOLUME</th>
+                    <th style="width: 72px;" class="text-center">BERAT (KG)</th>
+                    <th style="width: 120px;" class="text-right">JUMLAH (IDR)</th>
                 </tr>
             </thead>
             <tbody>
+                @php
+                    $rowNo = 1;
+                    $blAmt = (float) ($shipment->biaya_bl ?? 0);
+                @endphp
+                @if($freightAmt > 0 || ($dokAmt <= 0 && $blAmt <= 0))
                 <tr>
-                    <td class="text-center">1</td>
+                    <td class="text-center">{{ $rowNo++ }}</td>
                     <td>
                         @if($shipment->is_batam_local && str_contains((string) $shipment->moda_layanan, 'FCL') && $batamZoneInvoiceDesc)
                             <strong>Jasa Trucking FCL Lokal Batam - {{ $batamZoneInvoiceDesc }}</strong><br>
@@ -611,19 +634,41 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
                             {{ $shipment->total_pcs }} Koli
                         @endif
                     </td>
+                    <td class="text-center">{{ $invVolDisplay }}</td>
+                    <td class="text-center">{{ number_format($shipment->total_berat, 0, ',', '.') }}</td>
                     <td class="text-right bold">{{ number_format($freightAmt, 0, ',', '.') }}</td>
                 </tr>
+                @endif
+                @if($dokAmt > 0)
                 <tr>
-                    <td class="text-center">2</td>
+                    <td class="text-center">{{ $rowNo++ }}</td>
                     <td>
-                        <strong>Jasa Dokumen Kepabeanan (PPJK) & Handling Batam FTZ</strong><br>
+                        <strong>Jasa Dokumen Kepabeanan (PPJK) &amp; Handling Batam FTZ</strong><br>
                         <span style="font-size: 8pt; color: #444;">Pengurusan dokumen administrasi pengeluaran kargo pelabuhan</span>
                     </td>
                     <td class="text-center">1 Berkas</td>
+                    <td class="text-center">-</td>
+                    <td class="text-center">-</td>
                     <td class="text-right bold">
-                        {{ $dokAmt > 0 ? number_format($dokAmt, 0, ',', '.') : '0' }}
+                        {{ number_format($dokAmt, 0, ',', '.') }}
                     </td>
                 </tr>
+                @endif
+                @if($blAmt > 0)
+                <tr>
+                    <td class="text-center">{{ $rowNo++ }}</td>
+                    <td>
+                        <strong>Biaya Bill of Lading (B/L)</strong><br>
+                        <span style="font-size: 8pt; color: #444;">Penerbitan dokumen Bill of Lading pengiriman kargo</span>
+                    </td>
+                    <td class="text-center">1 Dokumen</td>
+                    <td class="text-center">-</td>
+                    <td class="text-center">-</td>
+                    <td class="text-right bold">
+                        {{ number_format($blAmt, 0, ',', '.') }}
+                    </td>
+                </tr>
+                @endif
             </tbody>
         </table>
 

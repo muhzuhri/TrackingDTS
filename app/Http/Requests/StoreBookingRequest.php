@@ -112,6 +112,9 @@ class StoreBookingRequest extends FormRequest
             'nilai_pajak_ppn'      => 'nullable|numeric|min:0',
             'tarif_freight'        => 'nullable|numeric|min:0',
             'jasa_dokumen'         => 'nullable|numeric|min:0',
+            'biaya_bl'             => 'nullable|numeric|min:0',
+            'jasa_dokumen_qty'     => 'nullable|integer|min:0',
+            'jenis_dokumen'        => 'nullable|in:PPFTZ 01,PPFTZ 02,PPFTZ 03',
 
             'items'                => 'required|array|min:1',
             'items.*.deskripsi'    => 'required|string|max:255',
