@@ -30,6 +30,7 @@ export function bookingApp() {
         modaLayanan: 'Darat (Land Freight) - Min. 100 Kg',
         portOfLoading: '',
         portOfDischarge: '',
+        jenisDokumen: '',
         namaKapal: '',
 
         // Multimodal / Multi-Leg Routing (Titik Transit & Live Preview Map)

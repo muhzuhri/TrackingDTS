@@ -1,5 +1,14 @@
 @php
-$totalPajakPabean = ($shipment->total_bm ?? 0) + ($shipment->total_pph ?? 0) + ($shipment->total_ppn ?? 0);
+$qtyTotal = max(1, (int) ($shipment->total_pcs ?? 1));
+$jenisDoc = trim((string) ($shipment->jenis_dokumen ?? ''));
+$ppnNominal = $shipment->fasilitas_ftz ? 0 : (float) ($shipment->total_ppn ?? 0);
+if ($jenisDoc === 'PPFTZ 02') {
+    $totalPajakPabean = 0;
+} elseif ($jenisDoc === 'PPFTZ 03') {
+    $totalPajakPabean = $ppnNominal;
+} else {
+    $totalPajakPabean = (float) ($shipment->total_bm ?? 0) + (float) ($shipment->total_pph ?? 0) + $ppnNominal;
+}
 $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $shipment->no_resi;
 @endphp
 <!DOCTYPE html>
@@ -385,7 +394,7 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
                 <tr>
                     <th style="width: 35px;" class="text-center">NO</th>
                     <th>KOMPONEN PUNGUTAN PABEAN</th>
-                    <th style="width: 130px;" class="text-right">NILAI CIF DASAR (IDR)</th>
+                    <th style="width: 130px;" class="text-right">HARGA BARANG (IDR)</th>
                     <th style="width: 80px;" class="text-center">TARIF (%)</th>
                     <th style="width: 140px;" class="text-right">NILAI PUNGUTAN (IDR)</th>
                 </tr>
@@ -398,7 +407,7 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
                         <strong>Bea Masuk (BM)</strong><br>
                         <span style="font-size: 8pt; color: #444;">Pungutan bea masuk pengeluaran barang FTZ Batam ke TLDDP</span>
                     </td>
-                    <td class="text-right">{{ number_format($shipment->harga_bm ?? 0, 0, ',', '.') }}</td>
+                    <td class="text-right">{{ number_format(($shipment->harga_bm ?? 0) * $qtyTotal, 0, ',', '.') }}</td>
                     <td class="text-center bold">{{ $shipment->persen_bm ?? 7.5 }}%</td>
                     <td class="text-right bold">{{ number_format($shipment->total_bm ?? 0, 0, ',', '.') }}</td>
                 </tr>
@@ -410,7 +419,7 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
                         <strong>PPH Pasal 22 / 23 Impor</strong><br>
                         <span style="font-size: 8pt; color: #444;">Pajak penghasilan atas transaksi barang pabean</span>
                     </td>
-                    <td class="text-right">{{ number_format($shipment->harga_pph ?? 0, 0, ',', '.') }}</td>
+                    <td class="text-right">{{ number_format(($shipment->harga_pph ?? 0) * $qtyTotal, 0, ',', '.') }}</td>
                     <td class="text-center bold">{{ $shipment->persen_pph ?? 2.5 }}%</td>
                     <td class="text-right bold">{{ number_format($shipment->total_pph ?? 0, 0, ',', '.') }}</td>
                 </tr>
@@ -428,7 +437,7 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
                             @endif
                         </span>
                     </td>
-                    <td class="text-right">{{ number_format($shipment->harga_ppn ?? 0, 0, ',', '.') }}</td>
+                    <td class="text-right">{{ number_format(($shipment->harga_ppn ?? 0) * $qtyTotal, 0, ',', '.') }}</td>
                     <td class="text-center bold">{{ $shipment->persen_ppn ?? 11 }}%</td>
                     <td class="text-right bold">
                         {{ $shipment->fasilitas_ftz ? '0' : number_format($shipment->total_ppn ?? 0, 0, ',', '.') }}
@@ -437,7 +446,16 @@ $docNo = "BC-DTS/" . date('Ymd', strtotime($shipment->created_at)) . "/" . $ship
 
                 <!-- TOTAL PUNGUTAN -->
                 <tr style="background: #fafafa; font-weight: bold; border-top: 1.5px solid #000;">
-                    <td colspan="4" class="text-right" style="padding: 10px;">TOTAL PUNGUTAN KEPABEANAN (BM + PPH + PPN):</td>
+                    <td colspan="4" class="text-right" style="padding: 10px;">
+                        TOTAL PUNGUTAN KEPABEANAN
+                        @if($jenisDoc === 'PPFTZ 02')
+                            (PPFTZ 02 — Tidak Dipungut):
+                        @elseif($jenisDoc === 'PPFTZ 03')
+                            (PPFTZ 03 — PPN Saja):
+                        @else
+                            (BM + PPH + PPN):
+                        @endif
+                    </td>
                     <td class="text-right" style="padding: 10px; font-size: 10.5pt;">Rp {{ number_format($totalPajakPabean, 0, ',', '.') }}</td>
                 </tr>
             </tbody>

@@ -21,6 +21,7 @@
     <div x-show="enablePajakKepabeanan" x-cloak class="p-3.5 rounded-xl bg-blue-50/50 border border-blue-200">
         <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Dokumen Kepabeanan *</label>
         <select name="jenis_dokumen"
+                x-model="jenisDokumen"
                 :required="enablePajakKepabeanan"
                 :disabled="!enablePajakKepabeanan"
                 class="w-full sm:w-72 px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
@@ -262,6 +263,31 @@
                     <span class="text-2xl font-black text-blue-700 font-mono tabular-nums" x-text="'Rp ' + totalTagihan.toLocaleString('id-ID')">
                         Rp 0
                     </span>
+                </div>
+
+                <!-- Section Baru: Rincian Pajak Kepabeanan (Khusus PPFTZ 01 / saat Pajak Aktif) -->
+                <div x-show="enablePajakKepabeanan && jenisDokumen === 'PPFTZ 01'" x-cloak
+                     class="mt-3 pt-3 border-t border-dashed border-amber-300 bg-amber-50/60 p-3 rounded-lg space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-amber-900 uppercase tracking-wider pb-1 border-b border-amber-200">
+                        <span>Rincian Pajak Kepabeanan (PPFTZ 01)</span>
+                        <span>Lembar Pabean</span>
+                    </div>
+                    <div class="flex items-center justify-between text-slate-700">
+                        <span>Bea Masuk (BM):</span>
+                        <span class="font-bold font-mono tabular-nums" x-text="'Rp ' + (totalBm || 0).toLocaleString('id-ID')">Rp 0</span>
+                    </div>
+                    <div class="flex items-center justify-between text-slate-700">
+                        <span>PPH Pasal 22/23:</span>
+                        <span class="font-bold font-mono tabular-nums" x-text="'Rp ' + (totalPph || 0).toLocaleString('id-ID')">Rp 0</span>
+                    </div>
+                    <div class="flex items-center justify-between text-slate-700">
+                        <span>PPN Kepabeanan:</span>
+                        <span class="font-bold font-mono tabular-nums" x-text="fasilitasFtz ? 'Rp 0 (Bebas FTZ)' : 'Rp ' + (totalPpn || 0).toLocaleString('id-ID')">Rp 0</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1.5 border-t border-amber-200 font-extrabold text-amber-900">
+                        <span>Total Pungutan Kepabeanan:</span>
+                        <span class="font-mono tabular-nums" x-text="'Rp ' + ((totalBm || 0) + (totalPph || 0) + (fasilitasFtz ? 0 : (totalPpn || 0))).toLocaleString('id-ID')">Rp 0</span>
+                    </div>
                 </div>
 
             </div>
