@@ -110,5 +110,8 @@
 @endsection
 
 @push('scripts')
+    @if(session('success'))
+        <script>try { localStorage.removeItem('dts_cs_booking_draft_v1'); } catch (e) {}</script>
+    @endif
     @vite('resources/js/cs/input-booking/input-booking.js')
 @endpush

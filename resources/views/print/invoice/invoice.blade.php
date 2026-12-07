@@ -523,7 +523,7 @@ $isStaffApprover = isset($isStaffApprover) ? $isStaffApprover : (auth()->check()
         <table class="info-grid">
             <tr>
                 <td style="width: 55%; padding-right: 25px;">
-                    <div class="label">{{ $billToType === 'vendor' ? 'DIBAYARKAN KEPADA (PAYMENT TO):' : 'TAGIHAN KEPADA (BILL TO):' }}</div>
+                    <div class="label">{{ $billToType === 'vendor' ? 'DITAGIHKAN KEPADA (BILL TO):' : 'TAGIHAN KEPADA (BILL TO):' }}</div>
                     @if($billToType === 'vendor' && $shipment->vendor_nama)
                         <div class="bold" style="font-size: 10.5pt;">{{ $shipment->vendor_nama }}</div>
                         @if($shipment->vendor_npwp) <div>NPWP: {{ $shipment->vendor_npwp }}</div> @endif

@@ -1185,3 +1185,74 @@ export function bookingApp() {
 }
 
 window.bookingApp = bookingApp;
+
+(function initBookingAutoDraft() {
+    const DRAFT_KEY = 'dts_cs_booking_draft_v1';
+    const setup = () => {
+        const form = document.querySelector('form[action*="/booking"]');
+        if (!form) return;
+
+        // Restore draft if available
+        try {
+            const raw = localStorage.getItem(DRAFT_KEY);
+            if (raw) {
+                const draft = JSON.parse(raw);
+                Object.entries(draft).forEach(([name, value]) => {
+                    const els = form.querySelectorAll(`[name="${CSS.escape(name)}"]`);
+                    els.forEach((el) => {
+                        if (el.type === 'file' || el.type === 'hidden') return;
+                        if (el.type === 'radio') {
+                            el.checked = (el.value === String(value));
+                            if (el.checked) el.dispatchEvent(new Event('change', { bubbles: true }));
+                        } else if (el.type === 'checkbox') {
+                            el.checked = Boolean(value);
+                            el.dispatchEvent(new Event('change', { bubbles: true }));
+                        } else if (!el.value) {
+                            el.value = value;
+                            el.dispatchEvent(new Event('input', { bubbles: true }));
+                            el.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    });
+                });
+            }
+        } catch (e) {}
+
+        // Save draft on input/change
+        let timer = null;
+        let isSubmitting = false;
+        const saveDraft = () => {
+            if (isSubmitting) return;
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                const data = {};
+                form.querySelectorAll('input, select, textarea').forEach((el) => {
+                    if (!el.name || el.type === 'file' || el.type === 'hidden' || el.name === '_token') return;
+                    if (el.type === 'radio') {
+                        if (el.checked) data[el.name] = el.value;
+                    } else if (el.type === 'checkbox') {
+                        data[el.name] = el.checked;
+                    } else {
+                        data[el.name] = el.value;
+                    }
+                });
+                try {
+                    localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+                } catch (e) {}
+            }, 300);
+        };
+
+        form.addEventListener('input', saveDraft);
+        form.addEventListener('change', saveDraft);
+        form.addEventListener('submit', () => {
+            isSubmitting = true;
+            clearTimeout(timer);
+            try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+        }, { capture: true });
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setup);
+    } else {
+        setup();
+    }
+})();

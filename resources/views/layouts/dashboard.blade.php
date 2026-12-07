@@ -422,6 +422,9 @@
         })();
     </script>
 
+    @if(session('success'))
+        <script>try { localStorage.removeItem('dts_cs_booking_draft_v1'); } catch (e) {}</script>
+    @endif
     @stack('scripts')
 </body>
 </html>

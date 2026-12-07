@@ -221,7 +221,13 @@
                                         <i data-lucide="info" class="w-3.5 h-3.5"></i>
                                     </button>
                                     <!-- Pratinjau Draft Invoice -->
-                                    @if($sh->is_vendor)
+                                    @if($sh->invoice_bill_to === 'vendor')
+                                        <a href="{{ route('print.invoice', $sh->id) }}?bill_to=vendor" target="_blank"
+                                           class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors"
+                                           title="Pratinjau Invoice Vendor">
+                                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                                        </a>
+                                    @elseif($sh->is_vendor)
                                         <a href="{{ route('print.invoice', $sh->id) }}?bill_to={{ $sh->invoice_bill_to === 'penerima' ? 'penerima' : 'pengirim' }}" target="_blank"
                                            class="w-8 h-8 inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors"
                                            title="Pratinjau Draft Klien"

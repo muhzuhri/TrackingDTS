@@ -198,7 +198,15 @@
                                     </a>
 
                                     <!-- Cetak Invoice (Pending / Approved) -->
-                                    @if($item->is_vendor)
+                                    @if($item->invoice_bill_to === 'vendor')
+                                        <a href="{{ route('print.invoice', $item->id) }}?bill_to=vendor" 
+                                           target="_blank" 
+                                           title="Invoice Khusus Vendor"
+                                           aria-label="Cetak Invoice Vendor"
+                                           class="relative w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-colors {{ ($item->invoice_status ?? 'approved') === 'approved' ? 'text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border-indigo-200' : 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-300' }}">
+                                            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+                                        </a>
+                                    @elseif($item->is_vendor)
                                         <a href="{{ route('print.invoice', $item->id) }}?bill_to={{ $item->invoice_bill_to === 'penerima' ? 'penerima' : 'pengirim' }}" 
                                            target="_blank" 
                                            title="Invoice Pengirim / Penerima"

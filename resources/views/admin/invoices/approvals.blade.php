@@ -198,7 +198,14 @@
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <div class="inline-flex items-center justify-center gap-1.5">
                                     <!-- Pratinjau Draft Invoice -->
-                                    @if($sh->is_vendor)
+                                    @if($sh->invoice_bill_to === 'vendor')
+                                        <a href="{{ route('print.invoice', $sh->id) }}?bill_to=vendor" target="_blank"
+                                           title="Pratinjau Invoice Vendor"
+                                           aria-label="Pratinjau Invoice Vendor"
+                                           class="w-8 h-8 inline-flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg transition-colors">
+                                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                                        </a>
+                                    @elseif($sh->is_vendor)
                                         <a href="{{ route('print.invoice', $sh->id) }}?bill_to={{ $sh->invoice_bill_to === 'penerima' ? 'penerima' : 'pengirim' }}" target="_blank"
                                            title="Pratinjau Invoice Klien"
                                            aria-label="Pratinjau Invoice Klien"

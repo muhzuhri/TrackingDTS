@@ -70,7 +70,7 @@
     {{-- Baris 1: Moda Layanan, Port of Loading/Discharge, Hub Asal & Hub Tujuan --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
          x-data="{ paymentMethod: '{{ old('sistem_pembayaran', 'Cash / Tunai') }}', dpPercentage: '{{ old('dp_percentage', '30') }}', dpTarget: '{{ old('dp_target', 'pengirim') }}' }"
-         x-effect="if (dpTarget !== 'vendor' && (invoiceBillTo === 'pengirim' || invoiceBillTo === 'penerima')) { dpTarget = invoiceBillTo; }">
+         x-effect="if (invoiceBillTo === 'vendor') { dpTarget = 'vendor'; } else if (dpTarget !== 'vendor' && (invoiceBillTo === 'pengirim' || invoiceBillTo === 'penerima')) { dpTarget = invoiceBillTo; }">
         <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Moda Layanan *</label>
             <select name="moda_layanan" x-model="modaLayanan" @change="onModaChange()" required
