@@ -247,14 +247,6 @@
                     <span class="font-bold text-slate-900 font-mono tabular-nums" x-text="'Rp ' + totalJasa.toLocaleString('id-ID')">Rp 0</span>
                 </div>
 
-                <div class="flex items-center justify-between text-slate-600">
-                    <span>3. PPN / Fasilitas FTZ Kode 070:</span>
-                    <span class="font-bold font-mono tabular-nums"
-                          :class="fasilitasFtz ? 'text-emerald-700' : 'text-slate-900'"
-                          x-text="fasilitasFtz ? 'Rp 0 (Bebas PPN FTZ 070)' : 'Rp ' + invoicePpn.toLocaleString('id-ID')">
-                    </span>
-                </div>
-
                 <div class="pt-2 border-t border-slate-300 flex items-center justify-between">
                     <div>
                         <span class="text-xs font-extrabold uppercase text-slate-800 block">GRAND TOTAL INVOICE (RP):</span>

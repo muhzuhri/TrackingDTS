@@ -360,6 +360,18 @@ class AdminController extends Controller
     }
 
     /**
+     * Halaman Penuh: Verifikasi & Draft Perubahan Data (Mirip Input Booking CS).
+     */
+    public function editChangeRequest(int $id): View
+    {
+        $changeRequest = \App\Models\ChangeRequest::with(['shipment.items', 'shipment.legs', 'requester'])->findOrFail($id);
+        $shipment = $changeRequest->shipment;
+        $provincesList = config('wilayah.provinces', []);
+
+        return view('admin.pengajuan-perubahan.edit', compact('changeRequest', 'shipment', 'provincesList'));
+    }
+
+    /**
      * Tindak Lanjut Admin: Draft Usulan Perubahan & Eskalasi ke Manager.
      */
     public function escalateChangeRequest(Request $request, int $id): RedirectResponse

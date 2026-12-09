@@ -145,6 +145,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('dashboard/admin')->name('dash
 
     // Menu 6: Pengajuan Perubahan CS (Verifikasi & Eskalasi ke Manager)
     Route::get('/change-requests', [AdminController::class, 'changeRequests'])->name('.change-requests');
+    Route::get('/change-requests/{id}/edit', [AdminController::class, 'editChangeRequest'])->name('.change-requests.edit');
     Route::get('/pengajuan', fn () => redirect()->route('dashboard.admin.change-requests'))->name('.pengajuan');
     Route::post('/change-requests/{id}/escalate', [AdminController::class, 'escalateChangeRequest'])->name('.change-requests.escalate');
 

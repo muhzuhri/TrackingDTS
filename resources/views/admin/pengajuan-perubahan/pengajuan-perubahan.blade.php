@@ -1,4 +1,4 @@
-﻿@extends('layouts.dashboard')
+@extends('layouts.dashboard')
 
 @section('title', 'Pengajuan Perubahan CS - Admin DTS')
 @section('page_title', 'Verifikasi Pengajuan Perubahan Data')
@@ -271,13 +271,12 @@
                             <td class="py-3.5 px-3 text-center whitespace-nowrap">
                                 <script>window.dtsCr = window.dtsCr || {}; window.dtsCr[{{ $cr->id }}] = @json($cr);</script>
                                 @if($cr->status === 'pending_admin' && $cr->shipment)
-                                    <button type="button"
-                                            @click="openProcessModal(window.dtsCr[{{ $cr->id }}])"
-                                            title="Proses & Ajukan ke Manager"
-                                            aria-label="Proses & Ajukan"
-                                            class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition-colors">
+                                    <a href="{{ route('dashboard.admin.change-requests.edit', $cr->id) }}"
+                                       title="Proses & Ajukan ke Manager"
+                                       aria-label="Proses & Ajukan"
+                                       class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition-colors">
                                         <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                    </button>
+                                    </a>
                                 @else
                                     <button type="button"
                                             @click="openDetailModal(window.dtsCr[{{ $cr->id }}])"

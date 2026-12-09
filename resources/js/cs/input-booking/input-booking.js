@@ -1149,6 +1149,23 @@ export function bookingApp() {
         },
 
         init() {
+            if (config.prefillBooking) {
+                const pb = config.prefillBooking;
+                Object.entries(pb).forEach(([k, v]) => {
+                    if (v !== undefined && v !== null) {
+                        if (k === 'items' && Array.isArray(v) && v.length > 0) {
+                            this.items = v;
+                        } else if (k !== 'items') {
+                            this[k] = v;
+                        }
+                    }
+                });
+                this.$nextTick(() => {
+                    if (!this.tarifFreight && this.tarifDasarPerUnit > 0 && typeof this.recalculateUnitTariff === 'function') {
+                        this.recalculateUnitTariff();
+                    }
+                });
+            }
             this.$nextTick(() => {
                 this.initAllMaps();
                 this.initPreviewMap();
