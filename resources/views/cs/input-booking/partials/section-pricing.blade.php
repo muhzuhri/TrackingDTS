@@ -126,18 +126,10 @@
                 <span class="text-[10px] text-slate-400">Rumus: (Harga &times; Qty) &times; Tarif %</span>
             </div>
 
-            <div class="pt-0.5">
-                <label class="flex items-center gap-1.5 cursor-pointer">
-                    <input type="checkbox" name="fasilitas_ftz" value="1" x-model="fasilitasFtz" class="w-3.5 h-3.5 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
-                    <span class="text-[11px] font-bold text-blue-900">Bebas PPN (FTZ Batam PP 41/2021)</span>
-                </label>
-            </div>
-
             <div class="pt-2 border-t border-blue-200 flex items-center justify-between">
                 <span class="text-xs font-bold text-blue-900">Total PPN:</span>
-                <span class="text-xs font-black font-mono tabular-nums"
-                      :class="fasilitasFtz ? 'text-emerald-700' : 'text-blue-900'"
-                      x-text="fasilitasFtz ? 'Rp 0 (Bebas FTZ)' : 'Rp ' + calculatedPpn.toLocaleString('id-ID')">Rp 0</span>
+                <span class="text-xs font-black font-mono tabular-nums text-blue-900"
+                      x-text="'Rp ' + calculatedPpn.toLocaleString('id-ID')">Rp 0</span>
             </div>
         </div>
     </div>
@@ -218,9 +210,12 @@
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                 <div>
                     <span class="text-xs font-bold text-slate-700 block">Total Pajak Pabean (BM + PPH + PPN):</span>
-                    <span class="text-[10px] text-slate-400">Khusus Lembar Kepabeanan (Tidak Masuk Invoice)</span>
+                    <span class="text-[10px]"
+                          :class="jenisDokumen === 'PPFTZ 02' ? 'text-emerald-700 font-semibold' : (jenisDokumen === 'PPFTZ 03' ? 'text-amber-700 font-semibold' : 'text-slate-400')"
+                          x-text="jenisDokumen === 'PPFTZ 02' ? 'PPFTZ 02: Semua pajak dibebaskan (tidak ditagihkan)' : (jenisDokumen === 'PPFTZ 03' ? 'PPFTZ 03: Hanya PPN yang ditagihkan (BM & PPH dibebaskan)' : 'Khusus Lembar Kepabeanan (Tidak Masuk Invoice)')"></span>
                 </div>
-                <span class="text-sm font-extrabold text-slate-800 font-mono tabular-nums" x-text="'Rp ' + totalPajak.toLocaleString('id-ID')">Rp 0</span>
+                <span class="text-sm font-extrabold text-slate-800 font-mono tabular-nums"
+                      x-text="jenisDokumen === 'PPFTZ 02' ? 'Rp 0' : (jenisDokumen === 'PPFTZ 03' ? 'Rp ' + (calculatedPpn || 0).toLocaleString('id-ID') : 'Rp ' + totalPajak.toLocaleString('id-ID'))">Rp 0</span>
             </div>
         </div>
 
@@ -257,28 +252,29 @@
                     </span>
                 </div>
 
-                <!-- Section Baru: Rincian Pajak Kepabeanan (Khusus PPFTZ 01 / saat Pajak Aktif) -->
-                <div x-show="enablePajakKepabeanan && jenisDokumen === 'PPFTZ 01'" x-cloak
+                <!-- Section Baru: Rincian Pajak Kepabeanan -->
+                <div x-show="enablePajakKepabeanan && jenisDokumen" x-cloak
                      class="mt-3 pt-3 border-t border-dashed border-amber-300 bg-amber-50/60 p-3 rounded-lg space-y-1.5">
                     <div class="flex items-center justify-between text-[11px] font-bold text-amber-900 uppercase tracking-wider pb-1 border-b border-amber-200">
-                        <span>Rincian Pajak Kepabeanan (PPFTZ 01)</span>
+                        <span x-text="'Rincian Pajak Kepabeanan (' + jenisDokumen + ')'"></span>
                         <span>Lembar Pabean</span>
                     </div>
                     <div class="flex items-center justify-between text-slate-700">
                         <span>Bea Masuk (BM):</span>
-                        <span class="font-bold font-mono tabular-nums" x-text="'Rp ' + (totalBm || 0).toLocaleString('id-ID')">Rp 0</span>
+                        <span class="font-bold font-mono tabular-nums" x-text="'Rp ' + (calculatedBm || 0).toLocaleString('id-ID')">Rp 0</span>
                     </div>
                     <div class="flex items-center justify-between text-slate-700">
                         <span>PPH Pasal 22/23:</span>
-                        <span class="font-bold font-mono tabular-nums" x-text="'Rp ' + (totalPph || 0).toLocaleString('id-ID')">Rp 0</span>
+                        <span class="font-bold font-mono tabular-nums" x-text="'Rp ' + (calculatedPph || 0).toLocaleString('id-ID')">Rp 0</span>
                     </div>
                     <div class="flex items-center justify-between text-slate-700">
                         <span>PPN Kepabeanan:</span>
-                        <span class="font-bold font-mono tabular-nums" x-text="fasilitasFtz ? 'Rp 0 (Bebas FTZ)' : 'Rp ' + (totalPpn || 0).toLocaleString('id-ID')">Rp 0</span>
+                        <span class="font-bold font-mono tabular-nums" x-text="'Rp ' + (calculatedPpn || 0).toLocaleString('id-ID')">Rp 0</span>
                     </div>
                     <div class="flex items-center justify-between pt-1.5 border-t border-amber-200 font-extrabold text-amber-900">
                         <span>Total Pungutan Kepabeanan:</span>
-                        <span class="font-mono tabular-nums" x-text="'Rp ' + ((totalBm || 0) + (totalPph || 0) + (fasilitasFtz ? 0 : (totalPpn || 0))).toLocaleString('id-ID')">Rp 0</span>
+                        <span class="font-mono tabular-nums"
+                              x-text="jenisDokumen === 'PPFTZ 02' ? 'Rp 0 (Dibebaskan)' : (jenisDokumen === 'PPFTZ 03' ? 'Rp ' + (calculatedPpn || 0).toLocaleString('id-ID') + ' (PPN Saja)' : 'Rp ' + ((calculatedBm || 0) + (calculatedPph || 0) + (calculatedPpn || 0)).toLocaleString('id-ID'))">Rp 0</span>
                     </div>
                 </div>
 

@@ -696,7 +696,6 @@ export function bookingApp() {
         },
 
         get calculatedPpn() {
-            if (this.fasilitasFtz) return 0;
             const subtotal = (parseFloat(this.hargaPpn) || 0) * this.totalQty;
             return Math.round((subtotal * (parseFloat(this.persenPpn) || 0)) / 100);
         },
